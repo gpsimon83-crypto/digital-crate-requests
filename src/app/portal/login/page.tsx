@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { createClient, setRememberPreference } from "@/lib/supabase/client";
 import { Logo } from "@/components/site/logo";
+import { LegalLinks } from "@/components/site/legal-links";
 
 export default function PortalLoginPage() {
   return (
@@ -129,7 +130,7 @@ function LoginForm() {
 
           <p className="mt-6 text-center text-[11px] text-muted">
             Booked an event but no account yet?{" "}
-            <Link href="/portal/signup" className="text-gold hover:text-gold-light">
+            <Link href="/portal/signup" className="text-gold underline underline-offset-2 hover:text-gold-light">
               Create one
             </Link>
           </p>
@@ -138,6 +139,7 @@ function LoginForm() {
               Back to cratesdjs.com
             </Link>
           </p>
+          <LegalLinks className="mt-4" />
         </div>
       </div>
     </div>

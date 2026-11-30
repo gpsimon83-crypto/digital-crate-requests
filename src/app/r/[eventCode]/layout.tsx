@@ -1,6 +1,7 @@
 import { BottomNav } from "@/components/guest/bottom-nav";
 import { FloatingParticles } from "@/components/ui/floating-particles";
 import { Logo } from "@/components/site/logo";
+import { LegalLinks } from "@/components/site/legal-links";
 
 export default function GuestLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -16,6 +17,7 @@ export default function GuestLayout({ children }: { children: React.ReactNode })
           </span>
         </div>
         {children}
+        <LegalLinks className="mt-8 px-5" />
       </div>
       <BottomNav />
     </div>

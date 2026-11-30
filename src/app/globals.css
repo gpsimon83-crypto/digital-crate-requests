@@ -8,7 +8,7 @@
   --panel: #F5EFE4;
   --card: #FFFDF8;
   --foreground: #161616;
-  --muted: #6F6A61;
+  --muted: #655F56; /* 4.5:1 or better on every light surface (WCAG AA) */
   --border: #E8DFD0;
 
   /* Brand gold */
@@ -16,6 +16,9 @@
   --gold-light: #E5B647;
   --gold-dim: #9A6A12;
   --gold-soft: #F6E8C8;
+  /* Gold for text on light surfaces: --gold itself is 2.5:1 on cream, below the
+     4.5:1 WCAG AA needs for normal text. Fills, borders and icons keep --gold. */
+  --gold-text: #875D0E;
 
   /* Status colors — used only for request/payment status pills */
   --status-pending: #D79A32;
@@ -403,7 +406,7 @@ body {
   font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--gold-soft);
+  color: #161616; /* readable on the gold fill (6:1) */
   border: none;
   cursor: pointer;
   background: var(--gold);
@@ -668,3 +671,9 @@ html[data-project-theme-dark] {
   --chip-wait-fg: #e8cf96; --chip-wait-bg: #2a2416; --chip-wait-bd: #4d4228; --chip-wait-dot: #c9a24c;
   --chip-bad-fg: #f0b3ab; --chip-bad-bg: #2b1a19; --chip-bad-bd: #553230; --chip-bad-dot: #d0675b;
 }
+
+/* Accessible gold text (see --gold-text). Unlayered, so it wins over the Tailwind utility. */
+.text-gold { color: var(--gold-text, var(--gold)); }
+.text-neon-cyan { color: var(--gold-text, var(--gold)); }
+.text-neon-gold { color: var(--gold-text, var(--gold)); }
+[data-project-theme-dark], [data-portal-theme-dark] { --gold-text: var(--gold); }

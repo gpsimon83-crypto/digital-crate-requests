@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Mail, Lock, User, Ticket, Eye, EyeOff, ArrowRight, ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/site/logo";
 import { createClient } from "@/lib/supabase/client";
+import { AgreeNote, LegalLinks } from "@/components/site/legal-links";
 
 export default function SignupPage() {
   return (
@@ -191,6 +192,7 @@ function SignupForm() {
                 {submitting ? "Creating account..." : "Create Account"}
                 {!submitting && <ArrowRight size={16} />}
               </button>
+              <AgreeNote action="creating an account" className="text-center" />
             </form>
           )}
 
@@ -200,6 +202,7 @@ function SignupForm() {
           >
             <ArrowLeft size={12} /> Back to login
           </Link>
+          <LegalLinks className="mt-4" />
         </div>
       </div>
     </div>

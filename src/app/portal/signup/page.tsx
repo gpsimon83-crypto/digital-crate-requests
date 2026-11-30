@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Logo } from "@/components/site/logo";
+import { AgreeNote, LegalLinks } from "@/components/site/legal-links";
 
 export default function PortalSignupPage() {
   const router = useRouter();
@@ -57,7 +58,7 @@ export default function PortalSignupPage() {
             <h1 className="mt-4 font-display text-3xl font-light text-foreground">Check your email</h1>
             <p className="mt-2 text-sm text-muted">
               We sent a confirmation link to {email}. Confirm it, then{" "}
-              <Link href="/portal/login" className="text-gold hover:text-gold-light">
+              <Link href="/portal/login" className="text-gold underline underline-offset-2 hover:text-gold-light">
                 sign in
               </Link>{" "}
               to reach your event.
@@ -132,14 +133,16 @@ export default function PortalSignupPage() {
               {submitting ? "Creating account..." : "Create Account"}
               {!submitting && <ArrowRight size={16} />}
             </button>
+            <AgreeNote action="creating an account" className="text-center" />
           </form>
 
           <p className="mt-6 text-center text-[11px] text-muted">
             Already have an account?{" "}
-            <Link href="/portal/login" className="text-gold hover:text-gold-light">
+            <Link href="/portal/login" className="text-gold underline underline-offset-2 hover:text-gold-light">
               Sign in
             </Link>
           </p>
+          <LegalLinks className="mt-4" />
         </div>
       </div>
     </div>

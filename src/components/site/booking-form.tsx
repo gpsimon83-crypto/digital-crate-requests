@@ -7,6 +7,7 @@ import { BUDGET_RANGES } from "@/lib/security/inquiry-validation";
 import { businessToday, checkPublicEventDate } from "@/lib/security/business-date";
 import { TurnstileWidget, HoneypotField, newSubmissionId } from "@/components/site/turnstile-widget";
 import { CheckEmailPanel } from "@/components/site/check-email-panel";
+import { AgreeNote } from "@/components/site/legal-links";
 
 export type PickedPackage = { id: string; name: string; price: string; category: string };
 
@@ -161,6 +162,7 @@ export function BookingForm({ djs, picked = null }: { djs: { id: string; display
       )}
 
       <p className="text-xs text-muted">We&apos;ll email you a link to confirm your request. Your date isn&apos;t reserved until our team confirms it with you.</p>
+      <AgreeNote action="sending this request" />
 
       <NeonButton color="gold" type="submit" disabled={submitting || !captcha} className="w-full sm:w-fit">
         {submitting ? "Sending..." : "Send Booking Request"}

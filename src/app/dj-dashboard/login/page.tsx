@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { Logo } from "@/components/site/logo";
 import { createClient, setRememberPreference } from "@/lib/supabase/client";
+import { LegalLinks } from "@/components/site/legal-links";
 
 function GoogleIcon() {
   return (
@@ -206,8 +207,9 @@ function LoginForm() {
           </div>
 
           <p className="mt-6 text-center text-[11px] text-muted">
-            Don&apos;t have an account? <Link href="/dj-dashboard/signup" className="text-gold hover:text-gold-light">Sign up</Link> with your invite code.
+            Don&apos;t have an account? <Link href="/dj-dashboard/signup" className="text-gold underline underline-offset-2 hover:text-gold-light">Sign up</Link> with your invite code.
           </p>
+          <LegalLinks className="mt-4" />
         </div>
       </div>
     </div>

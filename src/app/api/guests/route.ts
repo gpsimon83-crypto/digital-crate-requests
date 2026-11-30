@@ -4,6 +4,7 @@ import { errorMessage } from "@/lib/error-message";
 import { enforce, limits, retryMessage, supabaseRateLimitStore } from "@/lib/security/rate-limit";
 import { keyedHash } from "@/lib/security/crypto";
 import { getClientIp } from "@/lib/security/client-ip";
+import { ageOn } from "@/lib/legal";
 
 /** Public — a guest fetches their own profile (points, name) by id from localStorage. */
 export async function GET(req: NextRequest) {
@@ -39,6 +40,10 @@ export async function POST(req: NextRequest) {
   }
   if (birthday && (typeof birthday !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(birthday))) {
     return NextResponse.json({ error: "Please check your birthday." }, { status: 400 });
+  }
+  // Guest profiles are for people 13 and older (see /privacy, Children).
+  if (birthday && ageOn(birthday) < 13) {
+    return NextResponse.json({ error: "You must be 13 or older to create a profile." }, { status: 400 });
   }
   const genres = Array.isArray(favoriteGenres) ? favoriteGenres.filter((g) => typeof g === "string").slice(0, 20).map((g) => String(g).slice(0, 40)) : [];
 

@@ -19,6 +19,23 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-11-29-legal-pages",
+    date: "2026-11-29",
+    area: "CRM",
+    title: "Privacy Policy, Terms and Accessibility pages",
+    summary: "cratesdjs.com now has a Privacy Policy, Terms and an Accessibility statement, linked from every public page. Booking, sign-up and guest-profile forms say you agree to them, guest profiles are 13+, the site blocks scripts from unknown sites, and public pages pass an automated accessibility check.",
+    bullets: [
+      "New pages: /privacy, /terms and /accessibility, written to match how the apps handle data (have a lawyer review them)",
+      "Links in the footer of the home page, Services, song requests and every sign-in and sign-up page",
+      "\"By sending/creating … you agree to our Terms and Privacy Policy\" under the booking and sign-up buttons",
+      "Song-request guest profiles can't be created by anyone under 13",
+      "Content Security Policy: only our own code and Stripe / Cloudflare / Supabase can run or connect",
+      "Readability: gold and grey text are darker so they meet contrast guidelines, and phones can zoom again",
+      "Admin → Security has a Legal pages card with all the links"
+    ],
+    link: { href: "/admin/security", label: "Open Security" }
+  },
+  {
     id: "2026-11-28-echo-colour",
     date: "2026-11-28",
     area: "Members area",

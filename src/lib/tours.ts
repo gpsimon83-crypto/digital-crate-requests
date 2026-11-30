@@ -18,6 +18,20 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-11-29-legal-pages": [
+    {
+      path: "/admin/security",
+      target: '[data-tour="sec-legal"]',
+      title: "Legal pages",
+      body: "Your Privacy Policy, Terms and Accessibility statement. They're linked from every public page, and the booking and sign-up forms say people agree to them. Have a lawyer read them over."
+    },
+    {
+      path: "/admin/security",
+      target: '[data-tour="sec-legal-links"]',
+      title: "See what clients see",
+      body: "Open any of these to see the client view. To change the business details (contact email, dates), edit src/lib/legal.ts or ask Claude."
+    }
+  ],
   "2026-11-28-echo-colour": [
     {
       path: "/dj-dashboard/flyers",

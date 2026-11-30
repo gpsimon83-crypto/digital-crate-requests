@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { loadAdminCatalog, priceLabel, toPublicCatalog } from "@/lib/data/catalog";
 import type { PickedPackage } from "@/components/site/booking-form";
 import { QrCode, Music2, Heart, LogIn, PartyPopper, UserCircle, Disc3, ExternalLink } from "lucide-react";
+import { LegalLinks } from "@/components/site/legal-links";
 
 const STEPS = [
   { icon: QrCode, title: "Scan at your event", body: "Look for the Digital Crate QR code near the DJ booth — no app or account needed." },
@@ -204,6 +205,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           <Logo variant="icon" brand="crates-djs" size={20} />
           <span>Digital Crate DJs</span>
         </div>
+        <LegalLinks />
         <p>&copy; 2026 Digital Crate DJs. All rights reserved. &middot; cratesdjs.com</p>
       </footer>
 

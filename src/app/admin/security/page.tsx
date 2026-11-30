@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatTile } from "@/components/ui/stat-tile";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Ban, CheckCircle2, Clock, MailCheck, ShieldAlert, ShieldCheck, Inbox, KeyRound } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, Clock, MailCheck, ShieldAlert, ShieldCheck, Inbox, KeyRound, FileText } from "lucide-react";
+import { LEGAL, LEGAL_LINKS } from "@/lib/legal";
 
 type Status = "pending_verification" | "needs_review" | "verified" | "spam" | "archived";
 
@@ -165,6 +166,25 @@ export default function SecurityPage() {
         {loadError && <p className="text-sm text-status-declined">{loadError}</p>}
         {flash && <p className={cn("text-sm", flash.ok ? "text-status-approved" : "text-status-declined")} role="status">{flash.text}</p>}
         {!data && !loadError && <p className="text-sm text-muted">Loading…</p>}
+
+        <section data-tour="sec-legal" className="flex flex-col gap-2 border border-border px-4 py-3 text-sm">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <FileText size={15} className="text-gold" /> Legal pages
+          </h2>
+          <p className="text-muted">
+            Shown to clients and linked from every public page, sign-up and booking form. Last updated {LEGAL.updated}; contact address {LEGAL.email}. Have a lawyer review them.
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1" data-tour="sec-legal-links">
+            {LEGAL_LINKS.map((l) => (
+              <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="text-gold underline underline-offset-2">
+                {l.label} (cratesdjs.com)
+              </a>
+            ))}
+          </div>
+          <p className="text-xs text-muted">
+            digitalcratedjs.com shows matching pages from the DC Site Protection plugin; its texting-consent records are in WordPress under Tools &rarr; Text Consent Log.
+          </p>
+        </section>
 
         {data && (
           <>

@@ -4,6 +4,8 @@ import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/glass-card";
 import { NeonButton } from "@/components/ui/neon-button";
+import { AgreeNote } from "@/components/site/legal-links";
+import { ageOn } from "@/lib/legal";
 
 const GENRES = ["Hip-Hop", "Pop", "House", "R&B", "Latin", "Country"];
 
@@ -26,6 +28,10 @@ export default function LoginPage({ params }: { params: Promise<{ eventCode: str
   async function handleSubmit() {
     if (!fullName.trim()) {
       setError("Enter your name to continue.");
+      return;
+    }
+    if (birthday && ageOn(birthday) < 13) {
+      setError("You must be 13 or older to create a profile. You can still enjoy the music!");
       return;
     }
     setSubmitting(true);
@@ -100,12 +106,14 @@ export default function LoginPage({ params }: { params: Promise<{ eventCode: str
             />
             Send me updates about future Digital Crate DJs events and offers.
           </label>
+          <p className="text-[11px] text-muted">Profiles are for guests 13 and older.</p>
 
           {error && <p className="text-xs text-status-declined">{error}</p>}
 
           <NeonButton color="cyan" className="mt-2 w-full" onClick={handleSubmit} disabled={submitting}>
             {submitting ? "Saving..." : "Continue"}
           </NeonButton>
+          <AgreeNote action="continuing" className="text-center" />
         </div>
       </GlassCard>
     </main>

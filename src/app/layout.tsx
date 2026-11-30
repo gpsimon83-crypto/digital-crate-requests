@@ -44,7 +44,7 @@ export const viewport: Viewport = {
   themeColor: "#06060A",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // No maximumScale: people must be able to zoom (WCAG 1.4.4).
   viewportFit: "cover",
 };
 

@@ -7,6 +7,7 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { createClient, setRememberPreference } from "@/lib/supabase/client";
 import { Logo } from "@/components/site/logo";
 import { TurnstileWidget, TURNSTILE_SITE_KEY } from "@/components/site/turnstile-widget";
+import { LegalLinks } from "@/components/site/legal-links";
 
 export default function VenueLoginPage() {
   return (
@@ -135,6 +136,7 @@ function LoginForm() {
               Back to cratesdjs.com
             </Link>
           </p>
+          <LegalLinks className="mt-4" />
         </div>
       </div>
     </div>
