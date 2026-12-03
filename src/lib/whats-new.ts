@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-02-availability-admin",
+    date: "2026-12-02",
+    area: "Members area",
+    title: "Change gig dates and DJs from Availability",
+    summary: "In the members area's Availability tab, admins and DJ Grand Master O can now move a gig to another date and swap its DJ. Each change goes to the shared DCDJ Google Calendar, the confirmed-events calendar, the DJs' own calendars and the CRM, and you choose whether the DJs get an email.",
+    bullets: [
+      "Change date under every gig (Calendar and List views): the gig keeps its length and moves everywhere, including DJs' Calendar pages in the CRM",
+      "Swap in or Change DJ, including for gigs that are only tagged on the calendar: the Google Calendar event title shows the new DJ, a note records the change, and the gig moves from the old DJ's calendar to the new one's",
+      "Before anything changes, a box says exactly what will happen and asks whether to email the DJs (old DJ: they're off it, new DJ: they're on it, or the new date)",
+      "DJ Grand Master O is an Availability Hub admin: every Availability power admins have, nothing else on the site. Add others in Calendar settings → Availability Hub admins",
+      "The CRM re-reads the DJ schedule calendar as soon as a gig changes instead of waiting for the daily sync"
+    ],
+    link: { href: "https://digitalcratedjs.com/members/?dctour=availability-admin", label: "Start the walkthrough", external: true }
+  },
+  {
     id: "2026-11-29-legal-pages",
     date: "2026-11-29",
     area: "CRM",

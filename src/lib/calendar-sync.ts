@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getConnectionWithSecrets, updateAccessToken, updateSyncToken, updateScheduleSyncToken, recordSyncResult } from "@/lib/data/calendar-connection";
 import { upsertBusyBlock, removeBusyBlock, clearAllBusyBlocks } from "@/lib/data/external-busy-blocks";
-import { refreshAccessToken, upsertGoogleEvent, deleteGoogleEvent, listGoogleEvents, listGoogleCalendars, isOwnEvent } from "@/lib/google-calendar";
+import { refreshAccessToken, upsertGoogleEvent, deleteGoogleEvent, listGoogleEvents, listGoogleCalendars, isOwnEvent, getGoogleEvent } from "@/lib/google-calendar";
 
 const DEFAULT_DURATION_MS = 6 * 60 * 60 * 1000;
 // Events further in the past than this aren't worth pushing/updating on Google.
@@ -273,4 +273,45 @@ export async function runCalendarSync(opts: { full?: boolean } = {}): Promise<{ 
     await recordSyncResult("error", err instanceof Error ? err.message : "Unknown error");
     throw err;
   }
+}
+
+/**
+ * A gig on the shared DCDJ calendar was just changed from the members
+ * area's Availability Hub (new date, new DJ). Reads the DJ schedule
+ * calendar's changes now instead of waiting for the daily sync, so DJs'
+ * Calendar pages show the new date straight away. If a CRM booking is
+ * linked to that same Google event, its date follows Google, so the next
+ * push doesn't move the gig back. Everything is read from Google itself;
+ * the caller only says which event changed.
+ */
+export async function syncChangedGig(googleEventId: string | null): Promise<{ connected: boolean; pulled: number; bookingUpdated: boolean }> {
+  const auth = await getValidAccessToken();
+  if (!auth) return { connected: false, pulled: 0, bookingUpdated: false };
+  const conn = await getConnectionWithSecrets();
+  let pulled = 0;
+  if (conn?.scheduleCalendarId) {
+    pulled = await pullScheduleCalendar(auth.accessToken, conn.scheduleCalendarId, conn.scheduleSyncToken);
+  }
+
+  let bookingUpdated = false;
+  if (googleEventId) {
+    const db = createAdminClient();
+    const { data: rows, error } = await db.from("events").select("id, starts_at, ends_at").eq("google_event_id", googleEventId).limit(1);
+    if (error) throw error;
+    const row = rows?.[0];
+    if (row) {
+      const ev = await getGoogleEvent(auth.accessToken, auth.calendarId, googleEventId);
+      const start = ev?.start?.dateTime;
+      const end = ev?.end?.dateTime;
+      if (ev && ev.status !== "cancelled" && start && end) {
+        const same = (a: string | null, b: string) => !!a && new Date(a).getTime() === new Date(b).getTime();
+        if (!same(row.starts_at, start) || !same(row.ends_at, end)) {
+          const { error: upErr } = await db.from("events").update({ starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString() }).eq("id", row.id);
+          if (upErr) throw upErr;
+          bookingUpdated = true;
+        }
+      }
+    }
+  }
+  return { connected: true, pulled, bookingUpdated };
 }

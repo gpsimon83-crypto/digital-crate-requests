@@ -140,6 +140,20 @@ export async function upsertGoogleEvent(
   return data.id;
 }
 
+/** One event, or null when it doesn't exist (or was deleted) on that calendar. */
+export async function getGoogleEvent(
+  accessToken: string,
+  calendarId: string,
+  googleEventId: string
+): Promise<{ id: string; status?: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string } } | null> {
+  const res = await fetch(`${CALENDAR_BASE}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(googleEventId)}`, {
+    headers: { Authorization: `Bearer ${accessToken}` }
+  });
+  if (res.status === 404 || res.status === 410) return null;
+  if (!res.ok) throw new Error(`Google Calendar read failed: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
 export async function deleteGoogleEvent(accessToken: string, calendarId: string, googleEventId: string): Promise<void> {
   const res = await fetch(`${CALENDAR_BASE}/calendars/${encodeURIComponent(calendarId)}/events/${googleEventId}`, {
     method: "DELETE",

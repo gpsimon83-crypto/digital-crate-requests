@@ -1630,6 +1630,18 @@ export interface MemberTour {
 const MEMBERS = "https://digitalcratedjs.com/members/";
 
 export const MEMBER_TOURS: Record<string, MemberTour> = {
+  "2026-12-02-availability-admin": {
+    url: `${MEMBERS}?dctour=availability-admin`,
+    steps: [
+      { title: "Gigs this month", body: "Every gig on the shared DCDJ Google Calendar. Admins and Availability Hub admins (DJ Grand Master O) can confirm, swap and cancel DJs and change dates." },
+      { title: "Pick a day", body: "In Calendar view, click a day to see its gigs, who's DJing and who's free." },
+      { title: "Change the date", body: "Pick the new date and start time and press Change date: it moves on the shared calendar, Confirmed Events, the DJ's calendar and the CRM." },
+      { title: "Change the DJ", body: "Confirm or Swap in from a photo. The Google event title shows the new DJ, a note is added, and the gig moves to the new DJ's calendar." },
+      { title: "You choose who gets an email", body: "A box says what will change and asks whether to email the DJs. Untick it to change things quietly." },
+      { title: "Or use the List", body: "The List view has the same controls, with a Change date row under every gig." },
+      { title: "Availability Hub admins", body: "Calendar settings → Availability Hub admins gives a DJ every Availability power and nothing else. DJ Grand Master O is ticked already.", adminOnly: true }
+    ]
+  },
   "2026-11-11-social-presence": {
     url: `${MEMBERS}?dctour=social-presence`,
     steps: [
