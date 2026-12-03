@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireWork } from "@/lib/require-work";
 import { checkConflicts, assignEquipment } from "@/lib/data/equipment-assignments";
 import { logActivity } from "@/lib/activity";
 import { errorMessage } from "@/lib/error-message";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireAdmin();
+  const denied = await requireWork();
   if (denied) return denied;
 
   const { id } = await params;

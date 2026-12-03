@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireStaffUser } from "@/lib/comm/server";
+import { requireWorkUser } from "@/lib/require-work";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BRIEF_FIELDS, type Brief } from "@/lib/residency";
 import { missingTable } from "@/lib/data/residency";
@@ -12,7 +12,7 @@ async function audit(db: ReturnType<typeof createAdminClient>, venueId: string, 
 
 /** Staff: the venue's standing DJ brief (load-in, house gear, music direction, expectations). */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const { id } = await params;
   const b = (await req.json().catch(() => ({}))) as { brief?: Record<string, unknown> };
@@ -37,7 +37,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 /** Staff: pin recurring advice to the brief (the dated recap stays as it was). */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const { id } = await params;
   const b = (await req.json().catch(() => ({}))) as { text?: string; recapId?: string };
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
 /** Staff: unpin advice. */
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const { id } = await params;
   const pin = req.nextUrl.searchParams.get("pin");

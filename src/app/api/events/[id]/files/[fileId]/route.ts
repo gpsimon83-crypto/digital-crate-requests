@@ -5,7 +5,7 @@ import { errorMessage } from "@/lib/error-message";
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string; fileId: string }> }) {
   const { id, fileId } = await params;
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
 
   try {

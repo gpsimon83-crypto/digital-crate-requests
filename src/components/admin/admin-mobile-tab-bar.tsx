@@ -5,10 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { SideDrawer } from "@/components/ui/side-drawer";
-import { ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
+import { ADMIN_NAV_GROUPS, workNavGroups } from "@/lib/admin-nav";
+import { useWorkAccess } from "@/lib/use-work-access";
 import { useWhatsNewCount } from "@/lib/use-whats-new";
 import { SiteThemeList } from "@/components/admin/site-theme";
-import { LayoutDashboard, Briefcase, Users, CalendarDays, Menu, ExternalLink } from "lucide-react";
+import { LayoutDashboard, Briefcase, Users, CalendarDays, Menu, ExternalLink, Inbox, MapPin } from "lucide-react";
 
 const PRIMARY_ITEMS = [
   { href: "/admin", label: "Home", icon: LayoutDashboard },
@@ -17,15 +18,26 @@ const PRIMARY_ITEMS = [
   { href: "/admin/calendar", label: "Calendar", icon: CalendarDays }
 ];
 
+
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>; external?: boolean; alsoActive?: string[] };
 type NavGroup = { label?: string; items: NavItem[] };
+
+const WORK_PRIMARY: NavItem[] = [
+  { href: "/admin/events", label: "Projects", icon: Briefcase },
+  { href: "/admin/events?stage=inquiries", label: "Leads", icon: Inbox },
+  { href: "/admin/clients", label: "Contacts", icon: Users },
+  { href: "/admin/venues", label: "Venues", icon: MapPin }
+];
 
 /** Phone tab bar: four main places plus More (every page, and Site theme). The DJ portal passes its own. */
 export function AdminMobileTabBar({ primary = PRIMARY_ITEMS, groups = ADMIN_NAV_GROUPS as unknown as NavGroup[], extra }: { primary?: NavItem[]; groups?: NavGroup[]; /** Shown at the top of the More menu (e.g. Update Availability, the view switch). */ extra?: React.ReactNode } = {}) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   const whatsNew = useWhatsNewCount();
-  const PRIMARY = primary;
+  // Work access (lib/work-access) in the admin area: only the Work tabs.
+  const workOnly = useWorkAccess() === true && primary === PRIMARY_ITEMS;
+  const PRIMARY = workOnly ? WORK_PRIMARY : primary;
+  if (workOnly) groups = workNavGroups() as unknown as NavGroup[];
 
   return (
     <>

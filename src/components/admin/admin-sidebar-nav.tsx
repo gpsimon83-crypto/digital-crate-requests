@@ -10,6 +10,8 @@ import { ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
 import { useWhatsNewCount } from "@/lib/use-whats-new";
 import { SiteThemeButton } from "@/components/admin/site-theme";
 import { ViewSwitch } from "@/components/admin/view-switch";
+import { useWorkAccess } from "@/lib/use-work-access";
+import { workNavGroups } from "@/lib/admin-nav";
 
 /** Unread notifications, refreshed on each page change (shared with the dashboard's top menu). */
 export function useUnreadNotifications() {
@@ -38,6 +40,12 @@ export function AdminSidebarNav() {
   const unreadCount = useUnreadNotifications();
   const whatsNew = useWhatsNewCount();
   const handleLogout = useAdminSignOut();
+
+  const workOnly = useWorkAccess() === true;
+  if (workOnly) {
+    // Work access: just the Work tabs (and a way back to the DJ dashboard).
+    return <Sidebar brandHref="/admin/events" brandTitle="Admin" brandSubtitle="Digital Crate DJs" groups={workNavGroups()} onSignOut={handleLogout} variant="rail" className="admin-rail" footerExtra={(labelClass) => <SiteThemeButton labelClass={labelClass} />} />;
+  }
 
   const groups: SidebarNavGroup[] = ADMIN_NAV_GROUPS.map((group) => ({
     label: group.label,

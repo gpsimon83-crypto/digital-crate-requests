@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireStaffUser } from "@/lib/comm/server";
+import { requireWorkUser } from "@/lib/require-work";
+import { stripMoney } from "@/lib/strip-money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureGigs, financeAccess, listGigs, loadResidency, missingTable, notifyDj, residencyView } from "@/lib/data/residency";
 import { gigsForFutureDj, planScheduleChange, recurrenceLabel, todayIn, validateSchedule, type Schedule } from "@/lib/residency";
@@ -11,13 +12,14 @@ const NO_CACHE = { headers: { "Cache-Control": "private, no-store" } };
 
 /** Staff: the recurring booking on this project (generates upcoming dates first). */
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const { id } = await params;
   try {
     const fin = await financeAccess();
-    const view = await residencyView(id, { finance: fin.view });
-    return NextResponse.json(view ? { ...view, canManageMoney: fin.manage } : { residency: null, canManageMoney: fin.manage, today: todayIn("America/Chicago") }, NO_CACHE);
+    const view = await residencyView(id, { finance: fin.view && staff.staff });
+    const body = view ? { ...view, canManageMoney: fin.manage } : { residency: null, canManageMoney: fin.manage, today: todayIn("America/Chicago") };
+    return NextResponse.json(staff.staff ? body : stripMoney(body), NO_CACHE); // Work access: no money
   } catch (err) {
     if (missingTable(err)) return NextResponse.json({ residency: null, ready: false }, NO_CACHE);
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
@@ -36,11 +38,11 @@ type Body = Partial<Schedule> & {
   timezone?: string;
 };
 
-async function moneyPatch(b: Body): Promise<Record<string, unknown> | NextResponse> {
+async function moneyPatch(b: Body, isStaff: boolean): Promise<Record<string, unknown> | NextResponse> {
   const out: Record<string, unknown> = {};
   if (b.venueFee === undefined && b.djPayout === undefined && b.moneyNotes === undefined) return out;
   const fin = await financeAccess();
-  if (!fin.manage) return NextResponse.json({ error: "You don't have permission to change rates." }, { status: 403 });
+  if (!isStaff || !fin.manage) return NextResponse.json({ error: "You don't have permission to change rates." }, { status: 403 });
   const fee = centsFrom(b.venueFee);
   const pay = centsFrom(b.djPayout);
   if (fee === "bad" || pay === "bad") return NextResponse.json({ error: "Enter rates in dollars, up to $100,000." }, { status: 400 });
@@ -52,7 +54,7 @@ async function moneyPatch(b: Body): Promise<Record<string, unknown> | NextRespon
 
 /** Staff: make this Bar / Club project a recurring booking. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const { id } = await params;
   const b = (await req.json().catch(() => ({}))) as Body;
@@ -60,7 +62,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!name) return NextResponse.json({ error: "Name the night (e.g. Sunday Funday)." }, { status: 400 });
   const s = validateSchedule(b);
   if ("error" in s) return NextResponse.json({ error: s.error }, { status: 400 });
-  const money = await moneyPatch(b);
+  const money = await moneyPatch(b, staff.staff);
   if (money instanceof NextResponse) return money;
 
   const db = createAdminClient();
@@ -94,7 +96,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
  * gigs, "this gig only" edits and manual dates are left alone.
  */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const { id } = await params;
   const b = (await req.json().catch(() => ({}))) as Body;
@@ -102,7 +104,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   try {
     const r = await loadResidency(db, id);
     if (!r) return NextResponse.json({ error: "Not a recurring booking" }, { status: 404 });
-    const money = await moneyPatch(b);
+    const money = await moneyPatch(b, staff.staff);
     if (money instanceof NextResponse) return money;
     const patch: Record<string, unknown> = { ...money, updated_at: new Date().toISOString() };
     if (b.name !== undefined) {

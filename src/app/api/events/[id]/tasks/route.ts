@@ -11,7 +11,7 @@ import { errorMessage } from "@/lib/error-message";
 /** The event's tasks for staff or the assigned DJ: the Wedding Playbook (for weddings) plus manual tasks. */
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
 
   try {
@@ -29,7 +29,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
 
   const body = (await req.json().catch(() => ({}))) as { title?: string; dueDate?: string | null; request?: { kind?: string; details?: string } };

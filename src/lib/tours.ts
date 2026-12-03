@@ -18,6 +18,33 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-02-work-access": [
+    {
+      path: "/admin/djs",
+      target: '[data-tour="dj-roster-grid"]',
+      title: "Open the DJ",
+      body: "Open DJ Grand Master O (or any DJ who helps run projects) from the roster."
+    },
+    {
+      path: "/admin/djs/*",
+      target: '[data-tour="dj-work-access"]',
+      title: "Work access",
+      body: "On their Overview: All Projects, Leads & Inquiries, Contacts and Venue Portals with full editing, using their usual DJ login. No money, no deleting, and the rest of Admin stays closed.",
+      waitHint: "Open a DJ's page to continue."
+    },
+    {
+      path: "/admin/djs/*",
+      target: '[data-tour="dj-work-access-switch"], [data-tour="dj-work-access"]',
+      title: "Turn it on",
+      body: "Tick it to give access, untick to take it away. It applies the next time they open a page. Only owners and admins can change it."
+    },
+    {
+      path: "/admin/events",
+      target: "main",
+      title: "What they see",
+      body: "Their Admin menu has just these four tabs. Projects show no amounts, payments, invoices, package prices or DJ pay offers, and there are no Delete buttons. Their DJ portal also gets a Work section linking here."
+    }
+  ],
   "2026-11-29-legal-pages": [
     {
       path: "/admin/security",

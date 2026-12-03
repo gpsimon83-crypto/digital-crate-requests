@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/require-auth";
+import { requireWork } from "@/lib/require-work";
 import { listContractsForClient } from "@/lib/data/contracts";
 import { errorMessage } from "@/lib/error-message";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireAuth();
+  const denied = await requireWork();
   if (denied) return denied;
 
   const { id } = await params;

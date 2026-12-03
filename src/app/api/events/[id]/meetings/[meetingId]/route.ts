@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/error-message";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string; meetingId: string }> }) {
   const { id, meetingId } = await params;
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
 
   const parsed = parseMeetingBody(await req.json());
@@ -27,7 +27,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string; meetingId: string }> }) {
   const { id, meetingId } = await params;
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
 
   try {

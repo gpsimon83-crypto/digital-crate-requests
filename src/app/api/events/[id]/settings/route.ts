@@ -5,7 +5,7 @@ import { requireEventAccess } from "@/lib/require-event-access";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
 
   try {

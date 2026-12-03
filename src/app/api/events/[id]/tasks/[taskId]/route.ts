@@ -18,7 +18,7 @@ const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
  */
 export async function PATCH(req: NextRequest, { params }: P) {
   const { id, taskId } = await params;
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
 
   const db = createAdminClient();
@@ -133,7 +133,7 @@ export async function PATCH(req: NextRequest, { params }: P) {
 
 export async function DELETE(_req: NextRequest, { params }: P) {
   const { id, taskId } = await params;
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
   const db = createAdminClient();
   const { data: row } = await db.from("tasks").select("template_key, owner").eq("id", taskId).eq("event_id", id).maybeSingle();

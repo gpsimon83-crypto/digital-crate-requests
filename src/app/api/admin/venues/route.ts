@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorMessage } from "@/lib/error-message";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireWork } from "@/lib/require-work";
 import { requireAuth } from "@/lib/require-auth";
 import { currentUser, isVenueUser } from "@/lib/venue/server";
 
@@ -22,7 +22,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const denied = await requireAdmin();
+  const denied = await requireWork();
   if (denied) return denied;
 
   const { name, location } = await req.json();

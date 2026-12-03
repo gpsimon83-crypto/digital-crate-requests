@@ -19,6 +19,23 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-02-work-access",
+    date: "2026-12-02",
+    area: "CRM",
+    title: "Work access for DJ Grand Master O",
+    summary: "A DJ can now be given the Work tabs (All Projects, Leads & Inquiries, Contacts and Venue Portals) with full editing, using their normal DJ login. They see no money, can't delete projects, contacts or venues, and the rest of Admin stays closed to them.",
+    bullets: [
+      "Turn it on per DJ: Admin → DJ Team → open the DJ → Work access (owners and admins only)",
+      "They can open and edit every project and lead, reply to clients, send contracts, manage files, tasks, meetings, equipment and venue portals, and add projects and contacts",
+      "Hidden from them, and never sent to their browser: invoices, payments, balances, deposits, final and quoted amounts, package prices, DJ pay offers and recurring-booking financials",
+      "Only the office can delete projects, contacts or venues",
+      "Their Admin menu shows just the four tabs, and their DJ portal gets a Work section linking to them",
+      "Also fixed: a contact's payments, contracts, files and messages, and the contact list, could be read by any signed-in login. Now it's staff only (and Work access for everything but payments)"
+    ],
+    link: { href: "/admin/djs", label: "Open DJ Team" },
+    action: "Turn Work access on for DJ Grand Master O: Admin → DJ Team → DJ Grand Master O → Work access."
+  },
+  {
     id: "2026-12-02-availability-admin",
     date: "2026-12-02",
     area: "Members area",

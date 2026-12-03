@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/require-auth";
+import { requireAdmin } from "@/lib/require-admin";
 import { listPaymentsForClient } from "@/lib/data/payments";
 import { errorMessage } from "@/lib/error-message";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireAuth();
+  // Staff only: this used to answer any signed-in login.
+  const denied = await requireAdmin();
   if (denied) return denied;
 
   const { id } = await params;

@@ -12,6 +12,7 @@ import { DAY_NAMES, type CoverFocus, type RecurringNight, type VenueManager, typ
 import { cn } from "@/lib/utils";
 import { isDjName, venueSearchNames, VENUE_CALENDAR_OPTIONS } from "@/lib/venue/calendar-options";
 import { MAX_LOCATIONS, type VenueLocation } from "@/lib/venue/locations";
+import { useWorkAccess } from "@/lib/use-work-access";
 
 interface LogRow {
   id: string;
@@ -57,6 +58,7 @@ function Field({ label, children, className }: { label: string; children: React.
 }
 
 export function VenueAdmin({ venueId }: { venueId: string }) {
+  const workOnly = useWorkAccess() === true; // Work access: no venue-portal preview (it shows the venue's money)
   const [venue, setVenue] = useState<VenueRecord | null>(null);
   const [managers, setManagers] = useState<VenueManager[]>([]);
   const [log, setLog] = useState<LogRow[]>([]);
@@ -185,14 +187,16 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
             <ArrowLeft size={14} /> All venues
           </Link>
           <span className="flex-1" />
-          <Link
-            href={`/venue?venue=${venue.id}`}
-            data-tour="venue-preview"
-            target="_blank"
-            className="inline-flex items-center gap-1.5 rounded-[10px] border border-black/10 px-3 py-1.5 text-xs hover:border-gold"
-          >
-            <ExternalLink size={13} /> Preview as venue
-          </Link>
+          {!workOnly && (
+            <Link
+              href={`/venue?venue=${venue.id}`}
+              data-tour="venue-preview"
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-[10px] border border-black/10 px-3 py-1.5 text-xs hover:border-gold"
+            >
+              <ExternalLink size={13} /> Preview as venue
+            </Link>
+          )}
         </div>
 
         {error && <p className="rounded-[10px] border border-status-declined/40 bg-status-declined/10 p-3 text-xs text-status-declined">{error}</p>}

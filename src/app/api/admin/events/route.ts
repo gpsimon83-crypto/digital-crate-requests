@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorMessage } from "@/lib/error-message";
 import { listEvents, createEvent } from "@/lib/data/events";
 import { requireAuth } from "@/lib/require-auth";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireWorkOrStaff } from "@/lib/require-work";
+import { hasWorkAccess } from "@/lib/work-access";
+import { stripMoney } from "@/lib/strip-money";
+import { staffSessionMeetsMfa } from "@/lib/security/mfa";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { djRowForUser, viewAsDjIdFor } from "@/lib/view-as";
@@ -15,7 +18,7 @@ import { isStaffRole, accountRole } from "@/lib/roles";
  * instead, matching the ownership check already used on the single-event
  * route (requireEventAccess).
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
   const denied = await requireAuth();
   if (denied) return denied;
 
@@ -25,6 +28,12 @@ export async function GET() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     const viewing = user ? await viewAsDjIdFor(createAdminClient(), user.id) : null;
+    // Work access (lib/work-access): the admin Projects list asks for ?scope=work and
+    // gets every project without money. Their DJ pages keep getting only their own gigs.
+    if (user && !viewing && !isStaffRole(accountRole(user)) && hasWorkAccess(user) && req.nextUrl.searchParams.get("scope") === "work") {
+      if (!(await staffSessionMeetsMfa(supabase))) return NextResponse.json({ error: "Two-factor verification required", mfa: true }, { status: 403 });
+      return NextResponse.json({ events: stripMoney(events), money: false });
+    }
     if (user && (viewing || !isStaffRole(accountRole(user)))) {
       const db = createAdminClient();
       const dj = await djRowForUser(db, user.id);
@@ -39,8 +48,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
+  const actor = await requireWorkOrStaff();
+  if (actor instanceof NextResponse) return actor;
 
   const body = await req.json();
   const { title, djId, venueId, clientId, startsAt, endsAt, eventType, serviceType, expectedGuests, quotedAmount } = body;
@@ -63,9 +72,10 @@ export async function POST(req: NextRequest) {
       eventType,
       serviceType,
       expectedGuests,
-      quotedAmount,
+      // Work access sets no price; the office adds it.
+      quotedAmount: actor.staff ? quotedAmount : undefined,
     });
-    return NextResponse.json({ event });
+    return NextResponse.json({ event: actor.staff ? event : stripMoney(event) });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }

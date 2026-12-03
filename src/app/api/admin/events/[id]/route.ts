@@ -4,6 +4,8 @@ import { getEvent, updateEvent, deriveEventStatus } from "@/lib/data/events";
 import { listEventPayments, computeBalance } from "@/lib/data/payments";
 import { requireAdmin } from "@/lib/require-admin";
 import { requireEventAccess } from "@/lib/require-event-access";
+import { requireWorkOrStaff } from "@/lib/require-work";
+import { stripMoney } from "@/lib/strip-money";
 import { PIPELINE_STAGES } from "@/lib/pipeline-stage";
 import { diffTrackedFields, recordChangeOrderIfSigned, listChangeOrdersForEvent } from "@/lib/data/contract-change-orders";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,8 +18,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   // Staff see every project; a DJ only sees projects assigned to them —
   // this route previously only checked "is signed in", which let any DJ
   // fetch any other DJ's project by guessing/knowing its id.
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
+  // Work access (lib/work-access): every project, but no money unless it's their own gig.
+  const noMoney = access.work && access.event.dj_id !== access.dj?.id;
 
   try {
     const event = await getEvent(id);
@@ -33,18 +37,22 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
     const changeOrders = await listChangeOrdersForEvent(id).catch(() => []);
 
-    return NextResponse.json({ event, payments, balance, changeOrders });
+    if (noMoney) return NextResponse.json({ event: stripMoney(event), payments: [], balance: null, changeOrders: [], money: false });
+    return NextResponse.json({ event, payments, balance, changeOrders, money: true });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
+  const actor = await requireWorkOrStaff();
+  if (actor instanceof NextResponse) return actor;
 
   const { id } = await params;
   const body = await req.json().catch(() => ({}));
+  if (!actor.staff && (body as { finalAmount?: unknown }).finalAmount !== undefined) {
+    return NextResponse.json({ error: "Only the office can change the amount." }, { status: 403 });
+  }
   const { status, pipelineStage, internalNotes, clientId, sendWeddingMusicPlan, startsAt, endsAt, venueId, finalAmount, djId } = body as {
     status?: string;
     pipelineStage?: string;
@@ -118,7 +126,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       await recordChangeOrderIfSigned(id, changes);
     }
 
-    return NextResponse.json({ event });
+    return NextResponse.json({ event: actor.staff ? event : stripMoney(event) });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }

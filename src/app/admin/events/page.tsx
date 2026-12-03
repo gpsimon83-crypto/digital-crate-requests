@@ -20,6 +20,7 @@ import { Plus, X, Briefcase, Magnet, Mail, Phone, CalendarDays, ExternalLink, Tr
 import { ActionMenu } from "@/components/ui/action-menu";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { useWorkAccess } from "@/lib/use-work-access";
 
 interface EventRow {
   id: string;
@@ -77,6 +78,8 @@ function AdminEventsPageContent() {
   const needParam = searchParams.get("need");
   const need = isNeed(needParam) ? needParam : null;
 
+  // Work access (lib/work-access): every project, no money, no deleting.
+  const workOnly = useWorkAccess() === true;
   const [events, setEvents] = useState<EventRow[] | null>(null);
   const [djs, setDjs] = useState<Option[]>([]);
   const [venues, setVenues] = useState<Option[]>([]);
@@ -133,7 +136,7 @@ function AdminEventsPageContent() {
   async function loadAll() {
     try {
       const [eventsRes, djsRes, venuesRes, clientsRes] = await Promise.all([
-        fetch("/api/admin/events"),
+        fetch("/api/admin/events?scope=work"), // staff get every project either way
         fetch("/api/admin/djs"),
         fetch("/api/admin/venues"),
         fetch("/api/admin/clients")
@@ -392,7 +395,7 @@ function AdminEventsPageContent() {
                 placeholder="Select type"
               />
               <Field label="Expected Guests" value={expectedGuests} onChange={setExpectedGuests} type="number" />
-              <Field label="Quoted Amount ($)" value={quotedAmount} onChange={setQuotedAmount} type="number" />
+              {!workOnly && <Field label="Quoted Amount ($)" value={quotedAmount} onChange={setQuotedAmount} type="number" />}
             </div>
 
             {showQuickAddClient && (
@@ -490,12 +493,14 @@ function AdminEventsPageContent() {
                     ))}
                   </select>
                 </label>
-                <Button variant="destructive" size="sm" disabled={!!bulkBusy} onClick={() => setConfirmDelete([...shownPicked])}>
-                  <Trash2 size={14} aria-hidden /> Delete…
-                </Button>
+                {!workOnly && (
+                  <Button variant="destructive" size="sm" disabled={!!bulkBusy} onClick={() => setConfirmDelete([...shownPicked])}>
+                    <Trash2 size={14} aria-hidden /> Delete…
+                  </Button>
+                )}
               </BulkBar>
             }
-            columns={eventColumns(handleStageChange, (id) => router.push(`/admin/events/${id}`), (id) => setConfirmDelete([id]), (e) => { setRenameErr(null); setRenaming({ id: e.id, title: e.title }); })}
+            columns={eventColumns(handleStageChange, (id) => router.push(`/admin/events/${id}`), (id) => setConfirmDelete([id]), (e) => { setRenameErr(null); setRenaming({ id: e.id, title: e.title }); }, workOnly)}
             rows={visibleEvents}
             rowKey={(e) => e.id}
             onRowClick={(e) => router.push(`/admin/events/${e.id}`)}
@@ -533,9 +538,11 @@ function AdminEventsPageContent() {
               <Button variant="secondary" size="sm" disabled={!!bulkBusy} onClick={handleBulkDecline}>
                 Decline
               </Button>
-              <Button variant="destructive" size="sm" disabled={!!bulkBusy} onClick={() => setConfirmDelete([...shownPicked])}>
-                <Trash2 size={14} aria-hidden /> Delete…
-              </Button>
+              {!workOnly && (
+                <Button variant="destructive" size="sm" disabled={!!bulkBusy} onClick={() => setConfirmDelete([...shownPicked])}>
+                  <Trash2 size={14} aria-hidden /> Delete…
+                </Button>
+              )}
             </BulkBar>
           )}
           <div className="flex flex-col divide-y divide-border border-y border-border">
@@ -591,8 +598,7 @@ function AdminEventsPageContent() {
                     items={[
                       { label: "Open project", icon: ExternalLink, onSelect: () => router.push(`/admin/events/${e.id}`) },
                       { label: "Rename…", icon: PenLine, onSelect: () => { setRenameErr(null); setRenaming({ id: e.id, title: e.title }); } },
-                      "separator",
-                      { label: "Delete project…", icon: Trash2, danger: true, onSelect: () => setConfirmDelete([e.id]) }
+                      ...(workOnly ? [] : (["separator", { label: "Delete project…", icon: Trash2, danger: true, onSelect: () => setConfirmDelete([e.id]) }] as const))
                     ]}
                   />
                 </div>
@@ -662,8 +668,8 @@ function BulkBar({ count, busy, onClear, children }: { count: number; busy: stri
   );
 }
 
-function eventColumns(onStageChange: (eventId: string, stage: string) => void, onOpen: (id: string) => void, onDelete: (id: string) => void, onRename: (e: EventRow) => void): DataTableColumn<EventRow>[] {
-  return [
+function eventColumns(onStageChange: (eventId: string, stage: string) => void, onOpen: (id: string) => void, onDelete: (id: string) => void, onRename: (e: EventRow) => void, workOnly = false): DataTableColumn<EventRow>[] {
+  const cols: DataTableColumn<EventRow>[] = [
     {
       key: "date",
       header: "Date",
@@ -776,13 +782,14 @@ function eventColumns(onStageChange: (eventId: string, stage: string) => void, o
           items={[
             { label: "Open project", icon: ExternalLink, onSelect: () => onOpen(e.id) },
             { label: "Rename…", icon: PenLine, onSelect: () => onRename(e) },
-            "separator",
-            { label: "Delete project…", icon: Trash2, danger: true, onSelect: () => onDelete(e.id) }
+            ...(workOnly ? [] : (["separator", { label: "Delete project…", icon: Trash2, danger: true, onSelect: () => onDelete(e.id) }] as const))
           ]}
         />
       )
     }
   ];
+  // Work access: no Payment column (the server sends no amounts).
+  return workOnly ? cols.filter((c) => c.key !== "payment") : cols;
 }
 
 export default function AdminEventsPage() {

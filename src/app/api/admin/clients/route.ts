@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorMessage } from "@/lib/error-message";
 import { listClients, createClientRecord } from "@/lib/data/clients";
-import { requireAuth } from "@/lib/require-auth";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireWork } from "@/lib/require-work";
 
 export async function GET() {
-  const denied = await requireAuth();
+  const denied = await requireWork();
   if (denied) return denied;
 
   try {
@@ -17,7 +16,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const denied = await requireAdmin();
+  const denied = await requireWork();
   if (denied) return denied;
 
   const body = await req.json();

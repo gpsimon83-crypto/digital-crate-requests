@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireStaffUser } from "@/lib/comm/server";
+import { requireWorkUser } from "@/lib/require-work";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { listGigs, loadResidency, notifyDj } from "@/lib/data/residency";
 import { fmtGigDate, isDate, isTime, todayIn } from "@/lib/residency";
@@ -9,7 +9,7 @@ import { errorMessage } from "@/lib/error-message";
 
 /** Staff: schedule a one-off date for this recurring booking. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const { id } = await params;
   const b = (await req.json().catch(() => ({}))) as { date?: string; start?: string; end?: string; notes?: string; djId?: string | null };

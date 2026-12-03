@@ -22,7 +22,7 @@ const SETUP_MINUTES = 120;
 /** The DJ's day-before brief, built from what's already on the event. Staff and the assigned DJ. */
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
   const db = createAdminClient();
   try {

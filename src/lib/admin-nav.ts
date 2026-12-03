@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { ACADEMY_URL, MEMBERS_AREA } from "@/lib/external-links";
 import type { LucideIcon } from "lucide-react";
+import { WORK_NAV_HREFS } from "@/lib/work-access";
 
 export interface AdminNavItem {
   href: string;
@@ -123,3 +124,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     ]
   }
 ];
+
+/** The admin menu for a DJ with Work access (lib/work-access): the Work tabs and their DJ dashboard. */
+export function workNavGroups(): AdminNavGroup[] {
+  const work = ADMIN_NAV_GROUPS.flatMap((g) => g.items).filter((i) => WORK_NAV_HREFS.includes(i.href));
+  return [
+    { label: "Work", items: work },
+    { items: [{ href: "/dj-dashboard", label: "My DJ Dashboard", icon: ArrowLeft }] }
+  ];
+}

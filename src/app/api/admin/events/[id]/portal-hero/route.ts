@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { errorMessage } from "@/lib/error-message";
 import { builtInCover } from "@/lib/project-covers";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireWork } from "@/lib/require-work";
 
 /**
  * Admin-only "Customize Portal" hero — deliberately a separate field
@@ -13,7 +13,7 @@ import { requireAdmin } from "@/lib/require-admin";
  * without touching that existing DJ self-service feature at all.
  */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireAdmin();
+  const denied = await requireWork();
   if (denied) return denied;
 
   const { id } = await params;

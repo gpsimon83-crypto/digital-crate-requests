@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireEventAccess } from "@/lib/require-event-access";
+import { stripMoney } from "@/lib/strip-money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { applyWeddingBasics, linkForEvent, weddingBasicsTemplate, type LinkRow } from "@/lib/data/questionnaire-links";
 import { displayAnswer, getVisibleQuestions, isAnswered, type Template } from "@/lib/questionnaire-engine";
@@ -109,7 +110,7 @@ async function view(template: Template, link: LinkRow | null, djId: string | nul
 export async function GET(_req: NextRequest, { params }: P) {
   const id = (await params).id;
   if (!uuidOk(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const template = await weddingBasicsTemplate();
@@ -117,7 +118,8 @@ export async function GET(_req: NextRequest, { params }: P) {
     const db = createAdminClient();
     const { data: ev } = await db.from("events").select("starts_at").eq("id", id).maybeSingle();
     const link = await linkForEvent(db, id, template.id);
-    return NextResponse.json(await view(template, link, access.event.dj_id, (ev as { starts_at: string | null } | null)?.starts_at?.slice(0, 10) ?? null), { headers: noStore });
+    const v = await view(template, link, access.event.dj_id, (ev as { starts_at: string | null } | null)?.starts_at?.slice(0, 10) ?? null);
+    return NextResponse.json(access.work ? stripMoney(v) : v, { headers: noStore }); // Work access: no prices
   } catch {
     return NextResponse.json({ ready: false }, { headers: noStore });
   }
@@ -131,7 +133,7 @@ export async function GET(_req: NextRequest, { params }: P) {
 export async function POST(req: NextRequest, { params }: P) {
   const id = (await params).id;
   if (!uuidOk(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
   const body = (await req.json().catch(() => ({}))) as { action?: string; field?: string; templateId?: string };
   const db = createAdminClient();
@@ -150,7 +152,8 @@ export async function POST(req: NextRequest, { params }: P) {
       const applied = { filled: [...new Set([...(link.applied?.filled ?? []), ...result.filled])], differs: result.differs };
       await db.from("questionnaire_links").update({ applied, updated_at: new Date().toISOString() }).eq("id", link.id);
       await logActivity({ actorUserId: access.user.id, action: "questionnaire.answer_used", entityType: "event", entityId: id, eventId: id, metadata: { field } });
-      return NextResponse.json(await view(template, { ...link, applied }, access.event.dj_id, eventDate));
+      const v = await view(template, { ...link, applied }, access.event.dj_id, eventDate);
+      return NextResponse.json(access.work ? stripMoney(v) : v);
     }
 
     if (body.action === "send") {
@@ -164,7 +167,7 @@ export async function POST(req: NextRequest, { params }: P) {
       if (!price) return NextResponse.json({ error: "Package not found." }, { status: 404 });
       const selection = await saveSelection(id, { packageTemplateId: templateId, packageTemplateVersion: detail.template.version, status: "draft", selections: fit.selections, appliedDealIds: [], priceSnapshot: price });
       await logActivity({ actorUserId: access.user.id, action: "package.recommended", entityType: "event", entityId: id, eventId: id, metadata: { package: detail.template.name } });
-      return NextResponse.json({ ok: true, selection, name: detail.template.name });
+      return NextResponse.json({ ok: true, selection: access.work ? stripMoney(selection) : selection, name: detail.template.name });
     }
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch {

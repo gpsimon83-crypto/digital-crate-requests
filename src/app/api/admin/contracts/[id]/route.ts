@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/require-admin";
+import { requireWork } from "@/lib/require-work";
 import { sendContract, voidContract, updateDraftBody } from "@/lib/data/contracts";
 import { logActivity } from "@/lib/activity";
 import { errorMessage } from "@/lib/error-message";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireAdmin();
+  const denied = await requireWork();
   if (denied) return denied;
 
   const { id } = await params;

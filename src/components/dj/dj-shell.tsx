@@ -5,9 +5,11 @@ import { Sidebar, type SidebarNavGroup } from "@/components/ui/sidebar";
 import { AdminMobileTabBar } from "@/components/admin/admin-mobile-tab-bar";
 import { SiteThemeButton, SiteThemeRoot } from "@/components/admin/site-theme";
 import { useAdminSignOut, useUnreadNotifications } from "@/components/admin/admin-sidebar-nav";
-import { DJ_NAV_GROUPS, DJ_TAB_ITEMS, djShellHidden } from "@/lib/dj-nav";
+import { DJ_NAV_GROUPS, DJ_TAB_ITEMS, djShellHidden, type DjNavItem } from "@/lib/dj-nav";
 import { UpdateAvailabilityButton } from "@/components/dj/update-availability";
 import { ViewSwitch } from "@/components/admin/view-switch";
+import { useWorkAccess } from "@/lib/use-work-access";
+import { workNavGroups } from "@/lib/admin-nav";
 
 /**
  * The DJ portal's frame, like the admin one: side rail (desktop), tab bar
@@ -18,8 +20,11 @@ export function DjShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const unread = useUnreadNotifications();
   const signOut = useAdminSignOut();
+  // Work access (lib/work-access): the admin Work tabs are linked from the DJ portal too.
+  const workOnly = useWorkAccess() === true;
   if (djShellHidden(pathname)) return <>{children}</>;
-  const groups: SidebarNavGroup[] = DJ_NAV_GROUPS.map((g) => ({
+  const workGroup: { label?: string; items: DjNavItem[] }[] = workOnly ? [{ label: "Work", items: workNavGroups()[0].items }] : [];
+  const groups: SidebarNavGroup[] = [...DJ_NAV_GROUPS, ...workGroup].map((g) => ({
     label: g.label,
     items: g.items.map((it) => ({
       ...it,
@@ -48,7 +53,7 @@ export function DjShell({ children }: { children: React.ReactNode }) {
       />
       <AdminMobileTabBar
         primary={DJ_TAB_ITEMS}
-        groups={DJ_NAV_GROUPS}
+        groups={[...DJ_NAV_GROUPS, ...workGroup]}
         extra={
           <>
             <UpdateAvailabilityButton variant="sheet" />

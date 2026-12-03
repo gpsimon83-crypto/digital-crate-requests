@@ -7,7 +7,7 @@ import { confirmBooking, supabaseConfirmDeps } from "@/lib/security/booking-conf
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
 
   const body = (await req.json().catch(() => ({}))) as { allowOverlap?: unknown };

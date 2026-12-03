@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireStaffUser } from "@/lib/comm/server";
+import { requireWorkUser } from "@/lib/require-work";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { financeAccess, listGigs, loadResidency, notifyDj } from "@/lib/data/residency";
 import { fmtGigDate, gigsForFutureDj, isDate, isTime, planScheduleChange, todayIn, validateSchedule } from "@/lib/residency";
@@ -33,12 +33,12 @@ const MONEY_ACTIONS = new Set(["set_money", "venue_paid", "payout"]);
  * resolve_issue; with finance access: set_money, venue_paid, payout.
  */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string; gigId: string }> }) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const { id, gigId } = await params;
   const b = (await req.json().catch(() => ({}))) as Body;
   const action = b.action ?? "";
-  if (MONEY_ACTIONS.has(action) && !(await financeAccess()).manage) return NextResponse.json({ error: "You don't have permission to change gig money." }, { status: 403 });
+  if (MONEY_ACTIONS.has(action) && (!staff.staff || !(await financeAccess()).manage)) return NextResponse.json({ error: "You don't have permission to change gig money." }, { status: 403 });
 
   const db = createAdminClient();
   try {

@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { staffSessionMeetsMfa } from "@/lib/security/mfa";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isStaffRole, accountRole } from "@/lib/roles";
+import { hasWorkAccess } from "@/lib/work-access";
 import { normalizeFocus, normalizeNights, type VenueRecord } from "./types";
 
 export const VENUE_COLUMNS =
@@ -93,10 +94,10 @@ export async function requireVenueAccess(requestedId?: string | null): Promise<V
   return { user, venues: venues.map(({ id, name, slug }) => ({ id, name, slug })), venue, preview: false };
 }
 
-/** Staff-only gate for venue management routes; returns the acting user. */
+/** Staff-only gate for venue management routes; returns the acting user. DJs with Work access (lib/work-access) manage venue portals too. */
 export async function requireVenueAdmin(): Promise<User | NextResponse> {
   const user = await currentUser();
-  if (!user || !isStaffRole(accountRole(user)) || isVenueUser(user)) {
+  if (!user || !(isStaffRole(accountRole(user)) || hasWorkAccess(user)) || isVenueUser(user)) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
   if (!(await staffSessionMeetsMfa(await createClient()))) {

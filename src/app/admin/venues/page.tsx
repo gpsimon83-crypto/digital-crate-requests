@@ -8,6 +8,7 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { CalendarDjsCard } from "@/components/venue/calendar-djs-card";
+import { useWorkAccess } from "@/lib/use-work-access";
 
 interface VenueRow {
   id: string;
@@ -27,6 +28,7 @@ export default function AdminVenuesPage() {
   const [location, setLocation] = useState("");
   const [adding, setAdding] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const workOnly = useWorkAccess() === true; // Work access: no removing venues
   const [migrated, setMigrated] = useState(true);
 
   async function load() {
@@ -118,7 +120,7 @@ export default function AdminVenuesPage() {
 
         <div data-tour="venues-table">
         <DataTable
-          columns={columns(setPendingDeleteId)}
+          columns={columns(setPendingDeleteId, workOnly)}
           rows={venues ?? []}
           rowKey={(v) => v.id}
           loading={venues === null}
@@ -145,7 +147,7 @@ export default function AdminVenuesPage() {
   );
 }
 
-function columns(onDelete: (id: string) => void): DataTableColumn<VenueRow>[] {
+function columns(onDelete: (id: string) => void, workOnly = false): DataTableColumn<VenueRow>[] {
   return [
     { key: "name", header: "Name", sortValue: (v) => v.name, render: (v) => <span className="font-medium">{v.name}</span> },
     {
@@ -177,9 +179,11 @@ function columns(onDelete: (id: string) => void): DataTableColumn<VenueRow>[] {
           <Link href={`/admin/venues/${v.id}`} data-tour="venue-manage" className="text-xs font-medium text-gold-dim hover:underline">
             Manage
           </Link>
-          <button onClick={() => onDelete(v.id)} className="text-xs text-status-declined hover:underline">
-            Remove
-          </button>
+          {!workOnly && (
+            <button onClick={() => onDelete(v.id)} className="text-xs text-status-declined hover:underline">
+              Remove
+            </button>
+          )}
         </span>
       )
     }

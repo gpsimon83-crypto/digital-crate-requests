@@ -9,6 +9,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Plus, X, Users, Building2, ChevronRight } from "lucide-react";
 import { clientName } from "@/lib/format";
+import { useWorkAccess } from "@/lib/use-work-access";
 
 interface ClientRow {
   id: string;
@@ -25,6 +26,7 @@ export default function AdminClientsPage() {
   const [clients, setClients] = useState<ClientRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const workOnly = useWorkAccess() === true; // Work access: no removing contacts
   const [companyName, setCompanyName] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -127,7 +129,7 @@ export default function AdminClientsPage() {
         )}
 
         <DataTable
-          columns={columns(setPendingDeleteId)}
+          columns={columns(setPendingDeleteId, workOnly)}
           rows={clients ?? []}
           rowKey={(c) => c.id}
           onRowClick={(c) => router.push(`/admin/clients/${c.id}`)}
@@ -152,7 +154,7 @@ export default function AdminClientsPage() {
   );
 }
 
-function columns(onDelete: (id: string) => void): DataTableColumn<ClientRow>[] {
+function columns(onDelete: (id: string) => void, workOnly = false): DataTableColumn<ClientRow>[] {
   return [
     {
       key: "name",
@@ -173,7 +175,7 @@ function columns(onDelete: (id: string) => void): DataTableColumn<ClientRow>[] {
       align: "right",
       render: (c) => (
         <div className="flex items-center justify-end gap-3">
-          <button
+          {!workOnly && <button
             onClick={(e) => {
               e.stopPropagation();
               onDelete(c.id);
@@ -181,7 +183,7 @@ function columns(onDelete: (id: string) => void): DataTableColumn<ClientRow>[] {
             className="text-xs text-status-declined hover:underline"
           >
             Remove
-          </button>
+          </button>}
           <ChevronRight size={15} className="text-muted" />
         </div>
       )

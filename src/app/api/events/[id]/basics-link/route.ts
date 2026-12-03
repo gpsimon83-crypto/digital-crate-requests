@@ -25,7 +25,7 @@ function nameFor(ev: BasicsEvent | null) {
 export async function GET(_req: NextRequest, { params }: P) {
   const id = (await params).id;
   if (!uuidOk(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const db = createAdminClient();
@@ -58,7 +58,7 @@ function view(kind: "wedding" | "event", template: NonNullable<Awaited<ReturnTyp
 export async function POST(req: NextRequest, { params }: P) {
   const id = (await params).id;
   if (!uuidOk(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
   const { action } = (await req.json().catch(() => ({}))) as { action?: string };
   try {

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isStaffRole, accountRole } from "@/lib/roles";
+import { hasWorkAccess, workPageAllowed, WORK_HOME } from "@/lib/work-access";
 
 const LOGIN_PATH = "/dj-dashboard/login";
 const SIGNUP_PATH = "/dj-dashboard/signup";
@@ -120,7 +121,15 @@ export async function middleware(request: NextRequest) {
   // allows any authenticated user (DJs manage their own bookings; staff see everything).
   if (needsStaffAuth) {
     const role = accountRole(user);
-    if (!isStaffRole(role)) {
+    // DJs with Work access (lib/work-access) get the Work tabs and nothing else in /admin.
+    const workOnly = !isStaffRole(role) && hasWorkAccess(user);
+    if (workOnly && !pathname.startsWith("/admin")) {
+      return NextResponse.redirect(new URL(WORK_HOME, request.url));
+    }
+    if (workOnly && !workPageAllowed(pathname)) {
+      return NextResponse.redirect(new URL(WORK_HOME, request.url));
+    }
+    if (!isStaffRole(role) && !workOnly) {
       const loginUrl = new URL(LOGIN_PATH, request.url);
       loginUrl.searchParams.set("next", pathname);
       loginUrl.searchParams.set("error", "admin_only");

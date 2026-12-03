@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireStaffUser, appOrigin } from "@/lib/comm/server";
+import { appOrigin } from "@/lib/comm/server";
+import { requireWorkUser } from "@/lib/require-work";
 import { linkForEvent, newToken, weddingBasicsTemplate, type LinkRow } from "@/lib/data/questionnaire-links";
 import { getVisibleQuestions, isAnswered, displayAnswer } from "@/lib/questionnaire-engine";
 import { logActivity } from "@/lib/activity";
@@ -40,7 +41,7 @@ async function view(link: LinkRow | null) {
 
 /** Staff: the event's Wedding basics link, its progress and answers. */
 export async function GET(_req: NextRequest, { params }: P) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const id = (await params).id;
   if (!uuidOk(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -60,7 +61,7 @@ export async function GET(_req: NextRequest, { params }: P) {
  * submitting), "revoke" (link stops working).
  */
 export async function POST(req: NextRequest, { params }: P) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const id = (await params).id;
   if (!uuidOk(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });

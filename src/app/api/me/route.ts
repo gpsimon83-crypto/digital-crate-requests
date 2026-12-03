@@ -5,6 +5,7 @@ import { VIEW_MODE_COOKIE } from "@/lib/view-mode";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { djRowForUser, viewAsDjId } from "@/lib/view-as";
+import { hasWorkAccess } from "@/lib/work-access";
 
 export async function GET() {
   const supabase = await createClient();
@@ -39,5 +40,7 @@ export async function GET() {
   const canSwitchView = !viewAs && !!dj && isStaffRole(accountRole(user));
   const viewMode = canSwitchView && (await cookies()).get(VIEW_MODE_COOKIE)?.value === "dj" ? "dj" : "admin";
 
-  return NextResponse.json({ user: { id: user.id, email: viewAs ? null : user.email, role }, dj, viewAs, viewMode, canSwitchView });
+  // Work access: the admin Work tabs without money (lib/work-access).
+  const workAccess = !viewAs && !isStaffRole(accountRole(user)) && hasWorkAccess(user);
+  return NextResponse.json({ user: { id: user.id, email: viewAs ? null : user.email, role }, dj, viewAs, viewMode, canSwitchView, workAccess });
 }

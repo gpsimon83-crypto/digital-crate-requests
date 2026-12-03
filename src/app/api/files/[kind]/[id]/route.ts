@@ -28,7 +28,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ kin
   if (!row?.file_url) return NextResponse.json({ error: "Not found" }, { status: 404, headers: NO_STORE });
 
   // Staff or assigned DJ…
-  const access = await requireEventAccess(row.event_id);
+  const access = await requireEventAccess(row.event_id, { allowWork: true });
   let allowed = access.authorized;
   // …or the client who owns this event.
   if (!allowed) {

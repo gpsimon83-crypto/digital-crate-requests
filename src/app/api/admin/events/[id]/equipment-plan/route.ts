@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireStaffUser } from "@/lib/comm/server";
+import { requireWorkUser } from "@/lib/require-work";
 import { requireEventAccess } from "@/lib/require-event-access";
 import { confirmPlan, planView, type ConfirmItem } from "@/lib/data/equipment-plans";
 import { logActivity } from "@/lib/activity";
@@ -11,7 +11,7 @@ const uuidOk = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
 export async function GET(_req: NextRequest, { params }: P) {
   const id = (await params).id;
   if (!uuidOk(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const access = await requireEventAccess(id);
+  const access = await requireEventAccess(id, { allowWork: true });
   if (!access.authorized) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const view = await planView(id);
@@ -24,7 +24,7 @@ export async function GET(_req: NextRequest, { params }: P) {
 
 /** Staff approval: turn the (adjusted) proposal into assignments. Re-confirming updates, never duplicates. */
 export async function POST(req: NextRequest, { params }: P) {
-  const staff = await requireStaffUser();
+  const staff = await requireWorkUser();
   if (staff instanceof NextResponse) return staff;
   const id = (await params).id;
   if (!uuidOk(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });

@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/require-admin";
+import { requireWork } from "@/lib/require-work";
 import { EVENT_CATEGORY_LABELS } from "@/lib/event-category";
 import { isPortalTheme } from "@/lib/portal-themes";
 
 /** Staff: the client-portal palette assigned to each event category. */
 export async function GET() {
-  const denied = await requireAdmin();
+  const denied = await requireWork();
   if (denied) return denied;
   try {
     const { data, error } = await createAdminClient().from("platform_settings").select("portal_theme_by_category").eq("id", true).maybeSingle();

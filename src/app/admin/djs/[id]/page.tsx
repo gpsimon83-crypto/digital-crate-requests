@@ -153,6 +153,31 @@ function DjDetailInner({ params }: { params: Promise<{ id: string }> }) {
     }
   }
 
+  // Work access (lib/work-access): this DJ also gets All Projects, Leads, Contacts and Venue Portals, without money.
+  const [work, setWork] = useState<{ hasLogin: boolean; staff: boolean; eligible: boolean; on: boolean } | null>(null);
+  const [workBusy, setWorkBusy] = useState(false);
+  const [workError, setWorkError] = useState<string | null>(null);
+  useEffect(() => {
+    fetch(`/api/admin/djs/${id}/work-access`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setWork(d))
+      .catch(() => setWork(null));
+  }, [id]);
+  async function setWorkAccess(on: boolean) {
+    setWorkBusy(true);
+    setWorkError(null);
+    try {
+      const res = await fetch(`/api/admin/djs/${id}/work-access`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Couldn't change Work access");
+      setWork((w) => w && { ...w, on: !!data.on });
+    } catch (err) {
+      setWorkError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setWorkBusy(false);
+    }
+  }
+
   useEffect(() => {
     fetch(`/api/admin/djs/${id}`)
       .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
@@ -306,6 +331,39 @@ function DjDetailInner({ params }: { params: Promise<{ id: string }> }) {
         </div>
 
         <Tabs items={TABS} active={activeTab} hrefFor={(key) => `/admin/djs/${id}?tab=${key}`} />
+
+        {activeTab === "overview" && work && !work.staff && (
+          <GlassCard className="flex flex-col gap-3" data-tour="dj-work-access">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 max-w-xl">
+                <p className="text-xs font-semibold uppercase tracking-[1.5px] text-muted">Work access</p>
+                <p className="mt-1 text-sm">
+                  Let {dj.display_name} use <strong>All Projects</strong>, <strong>Leads &amp; Inquiries</strong>, <strong>Contacts</strong> and <strong>Venue Portals</strong> with full editing.
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  No money: invoices, payments, payouts, package prices and amounts stay hidden, and only the office can delete projects, contacts or venues. Everything else in Admin stays closed. They sign in with their usual DJ login.
+                </p>
+              </div>
+              {work.eligible ? (
+                <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-sm font-semibold" data-tour="dj-work-access-switch">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className="h-5 w-5 accent-[var(--gold)]"
+                    checked={work.on}
+                    disabled={workBusy}
+                    onChange={(e) => void setWorkAccess(e.target.checked)}
+                    aria-describedby="work-access-state"
+                  />
+                  <span id="work-access-state">{workBusy ? "Saving…" : work.on ? "On" : "Off"}</span>
+                </label>
+              ) : (
+                <StatusChip tone="pending">{work.hasLogin ? "Not a DJ login" : "Needs a login first"}</StatusChip>
+              )}
+            </div>
+            {workError && <p className="text-xs text-status-declined">{workError}</p>}
+          </GlassCard>
+        )}
 
         {activeTab === "overview" && (
           <GlassCard className="flex flex-col gap-2">

@@ -3,14 +3,20 @@ import { staffSessionMeetsMfa } from "@/lib/security/mfa";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isStaffRole, accountRole } from "@/lib/roles";
 import { djRowForUser, viewAsDjIdFor } from "@/lib/view-as";
+import { hasWorkAccess } from "@/lib/work-access";
 
 /**
  * A project's email thread is visible to admin/staff (everyone) and to
  * whichever single DJ is assigned to that event (events.dj_id) — same
  * scoping already used for DJ Bookings, just enforced per-request here
  * since threads aren't behind /admin/* middleware.
+ *
+ * opts.allowWork: this route also serves DJs with Work access (lib/work-access),
+ * who then get staff-level access to every project here. Only set it on
+ * routes with no money in them; everywhere else a Work-access DJ is just a
+ * DJ (their own assigned projects).
  */
-export async function requireEventAccess(eventId: string) {
+export async function requireEventAccess(eventId: string, opts: { allowWork?: boolean } = {}) {
   const supabase = await createClient();
   const {
     data: { user }
@@ -21,7 +27,9 @@ export async function requireEventAccess(eventId: string) {
   const db = createAdminClient();
   // View as DJ: only what that DJ could open, read-only.
   const viewing = await viewAsDjIdFor(db, user.id);
-  const isAdmin = !viewing && isStaffRole(accountRole(user)) && (await staffSessionMeetsMfa(supabase));
+  const staff = !viewing && isStaffRole(accountRole(user));
+  const work = !viewing && !staff && !!opts.allowWork && hasWorkAccess(user);
+  const isAdmin = (staff || work) && (await staffSessionMeetsMfa(supabase));
 
   const dj = await djRowForUser<{ id: string; display_name: string; signature_phone: string | null; signature_email: string | null }>(
     db,
@@ -38,7 +46,7 @@ export async function requireEventAccess(eventId: string) {
     return { authorized: false as const, status: 403, error: "No access to this project" };
   }
 
-  return { authorized: true as const, user, isAdmin, dj, event };
+  return { authorized: true as const, user, isAdmin, work: isAdmin && work, dj, event };
 }
 
 /**

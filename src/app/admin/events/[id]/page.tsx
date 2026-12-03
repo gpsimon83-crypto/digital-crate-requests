@@ -47,6 +47,7 @@ import { choiceLabels } from "@/lib/wedding-labels";
 import type { EventCategory } from "@/lib/event-category";
 import type { HeroSettings } from "@/lib/hero-settings";
 import type { PortalHeroExtras } from "@/components/project/portal-hero-panel";
+import { useWorkAccess } from "@/lib/use-work-access";
 import {
   ArrowLeft,
   Copy,
@@ -255,6 +256,10 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
       // storage blocked: the pick lasts until the page reloads
     }
   }
+  // Work access (lib/work-access): full project editing, but no money and no deleting.
+  const workOnly = useWorkAccess() === true;
+  const [moneyFlag, setMoneyFlag] = useState<boolean | null>(null);
+  const noMoney = workOnly || moneyFlag === false;
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [balance, setBalance] = useState<Balance | null>(null);
   const [contracts, setContracts] = useState<ContractRow[]>([]);
@@ -310,9 +315,9 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
       venueName: event.venues?.name ?? undefined,
       guestCount: event.expected_guests != null ? String(event.expected_guests) : undefined,
       djName: event.djs?.display_name ?? undefined,
-      totalAmount: totalDueCents ? money(totalDueCents) : undefined,
-      depositAmount: event.deposit_amount != null ? money(Math.round(event.deposit_amount * 100)) : undefined,
-      balanceDue: money(balanceCents),
+      totalAmount: !noMoney && totalDueCents ? money(totalDueCents) : undefined,
+      depositAmount: !noMoney && event.deposit_amount != null ? money(Math.round(event.deposit_amount * 100)) : undefined,
+      balanceDue: noMoney ? undefined : money(balanceCents),
       portalLink: `${origin}/portal/events/${id}`,
       schedulerLink: `${origin}/schedule`,
       eventCode: event.event_code
@@ -326,6 +331,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
     setPayments(j.payments ?? []);
     setBalance(j.balance);
     setEvent(j.event);
+    setMoneyFlag(j.money !== false);
   }
 
   const isBar = event?.event_category === "bar_nightclub";
@@ -364,6 +370,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
       const eventData = await eventRes.json();
       if (!eventRes.ok) throw new Error(eventData.error || "Failed to load project");
       setEvent(eventData.event);
+      setMoneyFlag(eventData.money !== false);
       setPayments(eventData.payments ?? []);
       setBalance(eventData.balance);
       setChangeOrders(eventData.changeOrders ?? []);
@@ -661,7 +668,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
         </nav>
         <div className="flex items-center gap-2">
           <ThemeMenu value={theme} defaultId={defaultTheme} onChange={pickTheme} />
-          <a
+          {!workOnly && <a
             href={`/portal/events/${id}`}
             target="_blank"
             rel="noreferrer"
@@ -669,7 +676,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
             className="inline-flex items-center gap-1.5 rounded-[10px] border border-border bg-card/60 px-3 py-1.5 text-xs font-medium hover:border-gold"
           >
             <ExternalLink size={13} /> View client portal
-          </a>
+          </a>}
         </div>
       </div>
 
@@ -803,7 +810,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
           )}
 
           <div className="mx-6 mt-6 sm:mx-8" data-tour="project-tabs">
-            <Tabs items={TAB_ITEMS} active={activeTab} hrefFor={(key) => `/admin/events/${id}?tab=${key}`} emphasis />
+            <Tabs items={noMoney ? TAB_ITEMS.filter((t) => t.key !== "Financials") : TAB_ITEMS} active={activeTab} hrefFor={(key) => `/admin/events/${id}?tab=${key}`} emphasis />
           </div>
 
           <div className="mx-6 mt-6 sm:mx-8">
@@ -832,7 +839,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
           drawer={resDrawer}
           setDrawer={setResDrawer}
           ledger={
-            <PaymentLedger
+            noMoney ? null : <PaymentLedger
               eventId={id}
               payments={payments}
               balanceCents={balance?.balanceCents ?? null}
@@ -930,7 +937,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
 
               {activeTab === "Files" && (
                 <div className="mt-6 flex flex-col gap-4">
-                  <GlassCard className="flex items-center justify-between gap-3">
+                  {!noMoney && <GlassCard className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <FileText size={16} className="text-gold" />
                       <div>
@@ -943,7 +950,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                         View Invoice
                       </Button>
                     </a>
-                  </GlassCard>
+                  </GlassCard>}
 
                   <FilesPanel eventId={id} />
 
@@ -1033,7 +1040,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                 </div>
               )}
 
-              {activeTab === "Financials" && (
+              {activeTab === "Financials" && !noMoney && (
                 <div className="mt-6 flex flex-col gap-4">
                   <GlassCard className="flex flex-col gap-1">
                     <Row label="Quoted amount" value={event.quoted_amount != null ? `$${event.quoted_amount.toFixed(2)}` : "—"} />
@@ -1202,15 +1209,17 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                               ))}
                             </select>
                           </label>
-                          <label className="block">
-                            <span className="mb-1.5 block text-xs uppercase tracking-wide text-muted">Final amount ($)</span>
-                            <input
-                              type="number"
-                              value={detailsDraft.finalAmount}
-                              onChange={(e) => setDetailsDraft((d) => ({ ...d, finalAmount: e.target.value }))}
-                              className="w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none"
-                            />
-                          </label>
+                          {!noMoney && (
+                            <label className="block">
+                              <span className="mb-1.5 block text-xs uppercase tracking-wide text-muted">Final amount ($)</span>
+                              <input
+                                type="number"
+                                value={detailsDraft.finalAmount}
+                                onChange={(e) => setDetailsDraft((d) => ({ ...d, finalAmount: e.target.value }))}
+                                className="w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none"
+                              />
+                            </label>
+                          )}
                         </div>
                         <div className="flex items-center gap-3">
                           <Button
@@ -1230,7 +1239,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                                     startsAt: detailsDraft.startsAt ? new Date(detailsDraft.startsAt).toISOString() : null,
                                     endsAt: detailsDraft.endsAt ? new Date(detailsDraft.endsAt).toISOString() : null,
                                     venueId: detailsDraft.venueId || null,
-                                    finalAmount: detailsDraft.finalAmount ? Number(detailsDraft.finalAmount) : null,
+                                    ...(noMoney ? {} : { finalAmount: detailsDraft.finalAmount ? Number(detailsDraft.finalAmount) : null }),
                                     djId: detailsDraft.djId || null
                                   })
                                 });
@@ -1268,8 +1277,12 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                           <p className="text-sm" data-tour="event-requested-package">
                             <span className="text-muted">Asked about: </span>
                             <strong>{event.package_snapshot.name}</strong>
-                            {" · "}
-                            {priceLabel({ pricing_type: event.package_snapshot.pricing_type, price: event.package_snapshot.price })}
+                            {!noMoney && (
+                              <>
+                                {" · "}
+                                {priceLabel({ pricing_type: event.package_snapshot.pricing_type, price: event.package_snapshot.price })}
+                              </>
+                            )}
                             {event.package_snapshot.category ? ` · ${event.package_snapshot.category}` : ""}
                             <span className="text-xs text-muted"> (as shown {new Date(event.package_snapshot.captured_at).toLocaleDateString()}; later Services edits don&apos;t change it)</span>
                           </p>
@@ -1285,11 +1298,11 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                             )}
                           </div>
                         )}
-                        <p className="border-t border-border pt-3 text-sm">
+                        {!noMoney && <p className="border-t border-border pt-3 text-sm">
                           <span className="text-muted">Final amount: </span>
                           <span className="font-semibold">{agreed ? `$${agreed.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "Not finalized"}</span>
                           {agreed && <span className="text-xs text-muted"> · {agreed.source}</span>}
-                        </p>
+                        </p>}
                       </>
                     )}
                   </GlassCard>
@@ -1326,13 +1339,18 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                     </GlassCard>
                   </div>
 
-                  <div id="project-recommendation" className="scroll-mt-6">
-                    <PackageRecommendation eventId={id} linkControls="event" />
-                  </div>
+                  {/* Packages, prices and DJ pay offers are money: not shown with Work access. */}
+                  {!noMoney && (
+                    <div id="project-recommendation" className="scroll-mt-6">
+                      <PackageRecommendation eventId={id} linkControls="event" />
+                    </div>
+                  )}
 
-                  <div id="project-dj-offer" className="scroll-mt-6">
-                    <DjOfferPanel eventId={id} djs={djOptions} />
-                  </div>
+                  {!noMoney && (
+                    <div id="project-dj-offer" className="scroll-mt-6">
+                      <DjOfferPanel eventId={id} djs={djOptions} />
+                    </div>
+                  )}
 
                   <div id="project-questionnaire" className="scroll-mt-6">
                     <QuestionnaireSummary eventId={id} />
@@ -1342,16 +1360,18 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                     <MeetingsPanel eventId={id} />
                   </div>
 
-                  <div id="project-packages" className="scroll-mt-6">
-                    <PackageTemplatePicker eventId={id} />
-                  </div>
+                  {!noMoney && (
+                    <div id="project-packages" className="scroll-mt-6">
+                      <PackageTemplatePicker eventId={id} />
+                    </div>
+                  )}
 
-                  <PackageSelectionPanel eventId={id} />
+                  {!noMoney && <PackageSelectionPanel eventId={id} />}
 
                   <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 
 
-                    {event.event_category !== "wedding" && <div data-tour="event-flyer"><EventFlyerPanel eventId={id} /></div>}
+                    {event.event_category !== "wedding" && !workOnly && <div data-tour="event-flyer"><EventFlyerPanel eventId={id} /></div>}
 
                     {(event.must_play?.length || event.do_not_play?.length) ? (
                       <GlassCard className="flex flex-col gap-3">
@@ -1436,13 +1456,13 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                     eventCategory={event.event_category}
                   />
 
-                    <div className="flex items-center justify-between gap-3 rounded-[12px] border border-status-declined/25 bg-status-declined/5 px-4 py-3" data-tour="delete-project">
+                    {!workOnly && <div className="flex items-center justify-between gap-3 rounded-[12px] border border-status-declined/25 bg-status-declined/5 px-4 py-3" data-tour="delete-project">
                       <p className="text-[11px] text-muted">Permanently delete this project. This can&rsquo;t be undone.</p>
                       <Button variant="destructive" size="sm" onClick={() => setShowDeleteConfirm(true)} className="shrink-0 gap-1.5">
                         <Trash2 size={13} />
                         Delete Project
                       </Button>
-                    </div>
+                    </div>}
                   </div>
                 </div>
               )}

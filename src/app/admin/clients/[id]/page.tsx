@@ -28,6 +28,7 @@ import {
   ExternalLink,
   PenLine
 } from "lucide-react";
+import { useWorkAccess } from "@/lib/use-work-access";
 
 interface EventRow {
   id: string;
@@ -133,6 +134,7 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
   const [messages, setMessages] = useState<ClientMessage[] | null>(null);
   const [contracts, setContracts] = useState<ContractRow[] | null>(null);
   const [payments, setPayments] = useState<PaymentRow[] | null>(null);
+  const workOnly = useWorkAccess() === true; // Work access: no money
   const [files, setFiles] = useState<FileRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -161,7 +163,7 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
       .catch(() => setContracts([]));
 
     fetch(`/api/admin/clients/${id}/payments`)
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : { payments: [] })) // staff only
       .then((data) => setPayments(data.payments ?? []))
       .catch(() => setPayments([]));
 
@@ -265,11 +267,11 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
 
         <div className="flex flex-wrap border border-border">
           <StatTile icon={Briefcase} label="Total Events" value={events.length} />
-          <StatTile icon={DollarSign} label="Total Booked Value" value={money(totalValueCents)} />
-          <StatTile icon={Wallet} label="Total Collected" value={money(totalCollectedCents)} />
+          {!workOnly && <StatTile icon={DollarSign} label="Total Booked Value" value={money(totalValueCents)} />}
+          {!workOnly && <StatTile icon={Wallet} label="Total Collected" value={money(totalCollectedCents)} />}
         </div>
 
-        <Tabs items={TABS} active={activeTab} hrefFor={(key) => `/admin/clients/${id}?tab=${key}`} />
+        <Tabs items={workOnly ? TABS.filter((t) => t.key !== "payments") : TABS} active={activeTab} hrefFor={(key) => `/admin/clients/${id}?tab=${key}`} />
 
         {activeTab === "overview" && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -382,7 +384,7 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
           </GlassCard>
         )}
 
-        {activeTab === "payments" && (
+        {activeTab === "payments" && !workOnly && (
           <GlassCard className="flex flex-col gap-3">
             {payments === null && <p className="text-sm text-muted">Loading…</p>}
             {payments !== null && payments.length === 0 && <EmptyState icon={Wallet} title="No payments yet" />}

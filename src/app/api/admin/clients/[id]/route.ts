@@ -2,24 +2,26 @@ import { NextRequest, NextResponse } from "next/server";
 import { CLIENT_FIELDS, pickEditable } from "@/lib/editable-fields";
 import { errorMessage } from "@/lib/error-message";
 import { getClient, updateClient, deleteClient } from "@/lib/data/clients";
-import { requireAuth } from "@/lib/require-auth";
+import { requireWork, requireWorkOrStaff } from "@/lib/require-work";
+import { stripMoney } from "@/lib/strip-money";
 import { requireAdmin } from "@/lib/require-admin";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireAuth();
-  if (denied) return denied;
+  const actor = await requireWorkOrStaff();
+  if (actor instanceof NextResponse) return actor;
 
   const { id } = await params;
   try {
     const client = await getClient(id);
-    return NextResponse.json({ client });
+    // Work access (no money): the booked amounts on their projects are left out.
+    return NextResponse.json({ client: actor.staff ? client : stripMoney(client) });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireAdmin();
+  const denied = await requireWork();
   if (denied) return denied;
 
   const { id } = await params;
