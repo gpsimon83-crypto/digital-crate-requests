@@ -24,6 +24,7 @@ describe("menus only link to pages that exist", () => {
     expect(DJ_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.label))).toEqual([
       "Home",
       "Notifications",
+      "Walkthroughs",
       "My Gigs",
       "Gig Offers",
       "Calendar & Availability",

@@ -85,7 +85,7 @@ export default function DjNotificationsPage() {
             </div>
           );
           // Recurring-gig notices open that gig; anything about a project opens the DJ's project page.
-          const href = n.entity_type === "residency_gig" && n.entity_id ? `/dj-dashboard/gigs/${n.entity_id}` : n.event_id ? `/dj-dashboard/projects/${n.event_id}` : null;
+          const href = n.entity_type === "walkthrough" ? "/dj-dashboard/walkthroughs" : n.entity_type === "residency_gig" && n.entity_id ? `/dj-dashboard/gigs/${n.entity_id}` : n.event_id ? `/dj-dashboard/projects/${n.event_id}` : null;
           return href ? (
             <Link key={n.id} href={href} onClick={() => !n.read_at && markRead(n.id)}>
               {content}

@@ -6,12 +6,21 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 import { TOURS, isConcrete, pathMatches } from "@/lib/tours";
 import { UPDATES } from "@/lib/whats-new";
+import { djWalkthrough } from "@/lib/dj-walkthroughs";
 import { cn } from "@/lib/utils";
 
 const KEY = "dcdj-tour";
 const EVENT = "dcdj-tour-change";
+/** Fired when a DJ walkthrough's progress changes, so the prompt and list refresh. */
+export const WALKTHROUGHS_CHANGED = "dcdj-walkthroughs-change";
 
-type TourState = { id: string; step: number } | null;
+/** True while any walkthrough is open. */
+export function tourRunning() {
+  return !!readState();
+}
+
+/** preview: the office looking at a DJ walkthrough (Admin → DJ Walkthroughs); nothing is recorded. */
+type TourState = { id: string; step: number; preview?: boolean } | null;
 
 function readState(): string | null {
   try {
@@ -34,11 +43,19 @@ function subscribe(cb: () => void) {
   return () => window.removeEventListener(EVENT, cb);
 }
 
+/** A DJ walkthrough the office can send (lib/dj-walkthroughs): tell the server how far the DJ got. Best-effort. */
+export function reportWalkthrough(id: string, status: "started" | "done") {
+  if (!djWalkthrough(id)) return;
+  fetch("/api/dj/walkthroughs/progress", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tourId: id, status }), keepalive: true })
+    .catch(() => {})
+    .finally(() => window.dispatchEvent(new Event(WALKTHROUGHS_CHANGED)));
+}
+
 /** Starts a walkthrough and goes to its first page. */
-export function startTour(id: string, push: (href: string) => void) {
+export function startTour(id: string, push: (href: string) => void, opts: { preview?: boolean } = {}) {
   const steps = TOURS[id];
   if (!steps?.length) return;
-  writeState({ id, step: 0 });
+  writeState({ id, step: 0, ...(opts.preview ? { preview: true } : {}) });
   push(steps[0].path.replace(/\/\*.*$/, ""));
 }
 
@@ -113,18 +130,21 @@ export function GuidedTour() {
   const go = useCallback(
     (to: number) => {
       if (!state || !steps) return;
-      if (to >= steps.length) return end();
+      if (to >= steps.length) {
+        if (!state.preview) reportWalkthrough(state.id, "done"); // Finish on the last step
+        return end();
+      }
       if (to < 0) return;
       const cur = steps[state.step];
       const next = steps[to];
       if (to > state.step && cur.follow) {
         const link = document.querySelector(cur.follow) as HTMLAnchorElement | null;
         const href = link?.getAttribute("href");
-        writeState({ id: state.id, step: to });
+        writeState({ ...state, step: to });
         if (href) router.push(href);
         return;
       }
-      writeState({ id: state.id, step: to });
+      writeState({ ...state, step: to });
       const sp = new URLSearchParams(search.toString());
       if (!pathMatches(next.path, pathname, sp)) {
         if (isConcrete(next.path)) router.push(next.path);
@@ -145,7 +165,7 @@ export function GuidedTour() {
 
   if (!mounted || !state || !steps || !step) return null;
 
-  const title = UPDATES.find((u) => u.id === state.id)?.title ?? "Walkthrough";
+  const title = UPDATES.find((u) => u.id === state.id)?.title ?? djWalkthrough(state.id)?.title ?? "Walkthrough";
   const last = state.step === steps.length - 1;
 
   // Off the step's page: offer to continue (fixed page) or say what to open.

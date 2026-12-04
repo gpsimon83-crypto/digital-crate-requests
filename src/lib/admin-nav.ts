@@ -28,7 +28,8 @@ import {
   ShieldCheck,
   Image,
   Inbox,
-  GraduationCap
+  GraduationCap,
+  Compass
 } from "lucide-react";
 import { ACADEMY_URL, MEMBERS_AREA } from "@/lib/external-links";
 import type { LucideIcon } from "lucide-react";
@@ -75,6 +76,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "Team",
     items: [
       { href: "/admin/djs", label: "DJ Team", icon: Disc3 },
+      { href: "/admin/walkthroughs", label: "DJ Walkthroughs", icon: Compass },
       { href: "/admin/invite-codes", label: "Invite Codes", icon: KeyRound },
       { href: "/admin/equipment", label: "Equipment", icon: Boxes }
     ]

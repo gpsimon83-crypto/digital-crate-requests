@@ -19,6 +19,23 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-02-dj-walkthroughs",
+    date: "2026-12-02",
+    area: "CRM",
+    title: "Send walkthroughs to your DJs",
+    summary: "A new DJ Walkthroughs page lists every walkthrough made for DJs, including a new full tour of the DJ portal. Send one to all DJs or the ones you pick, and see who has finished it.",
+    bullets: [
+      "Admin → DJ Walkthroughs: Preview any walkthrough, then Send it to all DJs or chosen DJs. Stop takes it back",
+      "DJs get a bell notification and a card in their portal (Start or Later) that keeps coming back until they finish it",
+      "A progress bar shows how many finished; open it to see each DJ: Done, Started or Not yet",
+      "DJs replay any walkthrough they were sent from their new Walkthroughs page",
+      "New: Tour of the DJ portal, a page-by-page walkthrough of everything in it",
+      "From now on, every new DJ feature's walkthrough is added to this list, ready to send"
+    ],
+    link: { href: "/admin/walkthroughs", label: "Open DJ Walkthroughs" },
+    action: "Run supabase/migrations/0072_dj_walkthroughs.sql in Supabase so walkthroughs can be sent."
+  },
+  {
     id: "2026-12-02-work-access",
     date: "2026-12-02",
     area: "CRM",

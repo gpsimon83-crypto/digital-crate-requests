@@ -18,6 +18,142 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-02-dj-walkthroughs": [
+    {
+      path: "/admin/walkthroughs",
+      target: '[data-tour="wt-list"]',
+      title: "Every DJ walkthrough",
+      body: "Each walkthrough made for DJs, newest first, starting with the full Tour of the DJ portal. New DJ features add theirs here."
+    },
+    {
+      path: "/admin/walkthroughs",
+      target: '[data-tour="wt-actions"]',
+      title: "Preview, then Send",
+      body: "Preview runs it for you without counting it. Send gives it to all DJs or the ones you tick. Stop takes it back."
+    },
+    {
+      path: "/admin/walkthroughs",
+      target: '[data-tour="wt-progress"], [data-tour="wt-list"]',
+      title: "Who has finished",
+      body: "Once it's sent, a bar shows how many DJs finished. Click it to see each DJ: Done, Started or Not yet."
+    },
+    {
+      path: "/dj-dashboard/walkthroughs",
+      target: '[data-tour="page-header"]',
+      title: "What DJs see",
+      body: "A notification and a card in their portal (Start or Later) that keeps coming back until they finish. Everything they were sent stays on this Walkthroughs page to replay."
+    }
+  ],
+  "dj-portal-tour": [
+    {
+      path: "/dj-dashboard",
+      target: '[data-tour="dash-metrics"]',
+      title: "Your home",
+      body: "Gigs coming up, open leads and pay pending, at a glance."
+    },
+    {
+      path: "/dj-dashboard",
+      target: '[data-tour="dash-actions"]',
+      title: "What needs doing",
+      body: "Bookings and recurring gigs to confirm, recaps due, tasks and leads. Each one opens the right page."
+    },
+    {
+      path: "/dj-dashboard",
+      target: '[data-tour="dash-mygigs"]',
+      title: "Your dates",
+      body: "Your bookings, plus every date on the shared Digital Crate DJs calendar with your name on it."
+    },
+    {
+      path: "/dj-dashboard",
+      target: '[data-tour="update-availability"]',
+      title: "Update Availability",
+      body: "Opens the Availability tab in the members area (digitalcratedjs.com), where you mark the days you can play each month."
+    },
+    {
+      path: "/dj-dashboard/bookings",
+      target: '[data-tour="page-header"]',
+      title: "My Gigs",
+      body: "Your bookings, recurring bar and club nights, and leads, in three tabs. Open a booking for its details, planning and files."
+    },
+    {
+      path: "/dj-dashboard/leads",
+      target: '[data-tour="dj-add-lead"]',
+      title: "Add a lead",
+      body: "Found a client yourself? Add them here. It goes to the office as an inquiry assigned to you."
+    },
+    {
+      path: "/dj-dashboard/offers",
+      target: '[data-tour="page-header"]',
+      title: "Gig Offers",
+      body: "Your payout and what's expected, before you say yes. Accepting saves the payout as agreed."
+    },
+    {
+      path: "/dj-dashboard/calendar",
+      target: '[data-tour="dj-calendar-month"]',
+      title: "Calendar & Availability",
+      body: "Your bookings and every date on the shared calendar with your name on it, month by month."
+    },
+    {
+      path: "/dj-dashboard/tasks",
+      target: '[data-tour="page-header"]',
+      title: "Tasks & Planning",
+      body: "What's left to do for each booking, and its planning brief."
+    },
+    {
+      path: "/dj-dashboard/messages",
+      target: '[data-tour="page-header"]',
+      title: "Messages",
+      body: "Email with your clients, by booking. Replies go out from your own mailbox."
+    },
+    {
+      path: "/dj-dashboard/meetings",
+      target: '[data-tour="page-header"]',
+      title: "Meetings",
+      body: "Client meetings on your bookings. The office schedules them from each booking."
+    },
+    {
+      path: "/dj-dashboard/library",
+      target: '[data-tour="page-header"]',
+      title: "Music & Crates",
+      body: "The Crate Builder: sort your music into crates, clean up duplicates and file names, and build smart crates by genre and more."
+    },
+    {
+      path: "/dj-dashboard/flyers",
+      target: '[data-tour="flyer-new"]',
+      title: "Flyer Creator",
+      body: "Pick a template; your photo and name fill in, then make it yours. Animate turns a flyer into a looping video."
+    },
+    {
+      path: "/dj-dashboard/documents",
+      target: '[data-tour="page-header"]',
+      title: "Documents & Library",
+      body: "Files on your bookings, in one place, plus your own uploads."
+    },
+    {
+      path: "/dj-dashboard/payouts",
+      target: '[data-tour="page-header"]',
+      title: "My Earnings",
+      body: "Your agreed pay for each gig: what's still to come and what's been paid."
+    },
+    {
+      path: "/dj-dashboard/profile",
+      target: '[data-tour="page-header"]',
+      title: "My Profile",
+      body: "Your photo, your mailbox for client email, your signature, and how your hero appears on event pages."
+    },
+    {
+      path: "/dj-dashboard/services",
+      target: '[data-tour="page-header"]',
+      title: "Services & Pricing",
+      body: "Your own pricing and availability for each shared service type."
+    },
+    {
+      path: "/dj-dashboard/walkthroughs",
+      target: '[data-tour="page-header"]',
+      title: "Walkthroughs",
+      body: "New walkthroughs from the office show up here and as a notification. Replay any of them whenever you like."
+    }
+  ],
   "2026-12-02-work-access": [
     {
       path: "/admin/djs",

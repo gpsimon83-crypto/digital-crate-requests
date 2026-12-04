@@ -24,7 +24,7 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("border-b border-black/8", className)}>
+    <header data-tour="page-header" className={cn("border-b border-black/8", className)}>
       <div className={cn("mx-auto w-full px-6 pb-5 pt-5 sm:pt-6", PAGE_MAX)}>
         {breadcrumbs && <Breadcrumbs items={breadcrumbs} className="mb-2" />}
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">

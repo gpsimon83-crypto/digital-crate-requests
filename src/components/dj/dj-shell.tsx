@@ -9,6 +9,7 @@ import { DJ_NAV_GROUPS, DJ_TAB_ITEMS, djShellHidden, type DjNavItem } from "@/li
 import { UpdateAvailabilityButton } from "@/components/dj/update-availability";
 import { ViewSwitch } from "@/components/admin/view-switch";
 import { useWorkAccess } from "@/lib/use-work-access";
+import { WalkthroughPrompt } from "@/components/dj/walkthrough-prompt";
 import { workNavGroups } from "@/lib/admin-nav";
 
 /**
@@ -62,6 +63,7 @@ export function DjShell({ children }: { children: React.ReactNode }) {
         }
       />
       <div className="admin-main overflow-x-hidden pb-20 md:pb-0 md:pl-16">{children}</div>
+      <WalkthroughPrompt />
     </div>
   );
 }
