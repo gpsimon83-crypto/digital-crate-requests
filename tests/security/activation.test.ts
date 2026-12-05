@@ -15,7 +15,7 @@ vi.mock("@/lib/send-system-email", () => ({ sendSystemEmail: vi.fn(async (a: unk
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
 describe("existing inquiry behaviour after verification", () => {
-  it("a verified inquiry runs the same steps as before: lead, automations, SMS, staff alert, client email", async () => {
+  it("a verified inquiry runs: lead, SMS, staff alert, client confirmation email, then automations (so the confirmation is always the first email)", async () => {
     const { leadActivator } = await import("@/lib/security/inquiry-activation");
     const id = await leadActivator.activate({
       id: "s1", kind: "inquiry", source: "website", name: "Jordan Lee", email: "jordan@example.com", phone: "3125550100",
@@ -23,10 +23,10 @@ describe("existing inquiry behaviour after verification", () => {
       message: "R&B please", preferred_dj_id: null
     } as never);
     expect(id).toBe("event-1");
-    expect(calls.map((c) => c.fn)).toEqual(["createInquiry", "activity", "automations", "sms", "staffAlert", "clientEmail"]);
+    expect(calls.map((c) => c.fn)).toEqual(["createInquiry", "activity", "sms", "staffAlert", "clientEmail", "automations"]);
     expect(calls[0].args).toMatchObject({ name: "Jordan Lee", email: "jordan@example.com", eventDate: "2026-12-12", eventType: "Wedding", venueName: "The Drake", expectedGuests: 150 });
-    expect(calls[2].args).toBe("lead_created");
-    expect(String((calls[5].args as { text: string }).text)).toMatch(/isn't reserved until we confirm/);
+    expect(calls[5].args).toBe("lead_created");
+    expect(String((calls[4].args as { text: string }).text)).toMatch(/isn't reserved until we confirm/);
   });
 
   it("the confirmation email contains only fixed text and the link — nothing the visitor typed", async () => {

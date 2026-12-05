@@ -6,7 +6,8 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { StatusChip } from "@/components/ui/status-chip";
-import { Plus, Pencil, Trash2, X, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Pencil, Trash2, X, ChevronDown, ChevronUp, Mail, AlertTriangle } from "lucide-react";
+import { clientEmailTimeline } from "@/lib/email-timeline";
 import { TRIGGERS, DATE_TRIGGER_TYPES, CONDITION_FIELDS, ACTION_TYPES, buildDateTrigger, parseDateTrigger } from "@/lib/automation-capabilities";
 
 interface Condition {
@@ -139,6 +140,8 @@ export default function AdminAutomationsPage() {
         {error && <p className="text-sm text-status-declined">{error}</p>}
 
         {showAdd && <AutomationForm templates={templates} onSave={handleCreate} onCancel={() => setShowAdd(false)} />}
+
+        {automations !== null && <EmailTimeline automations={automations} templates={templates} />}
 
         {automations === null ? (
           <p className="text-sm text-muted">Loading...</p>
@@ -482,5 +485,50 @@ function ActionEditor({
         <Trash2 size={13} />
       </button>
     </div>
+  );
+}
+
+/** Every email a client gets, in the order they get it (built-in ones and automations). */
+function EmailTimeline({ automations, templates }: { automations: AutomationRow[]; templates: EmailTemplate[] }) {
+  const [open, setOpen] = useState(true);
+  const items = clientEmailTimeline(automations, (id) => templates.find((t) => t.id === id)?.title);
+  const warnings = items.filter((i) => i.warning).length;
+  return (
+    <GlassCard className="flex flex-col gap-3" data-tour="email-timeline">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex items-center justify-between gap-3 text-left" aria-expanded={open}>
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          <Mail size={15} className="text-gold" aria-hidden /> What the client gets, in order
+          {warnings > 0 && <StatusChip tone="pending">{warnings} to check</StatusChip>}
+        </span>
+        {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+      </button>
+      {open && (
+        <>
+          <p className="text-xs text-muted">
+            Built-in emails plus every active automation that sends an email, in the order they reach a client during a normal booking. Emails with no DJ mailbox to send from now go out from the office, and every one is saved in the project&apos;s email thread. Contracts sent for signature also email the client through SignWell.
+          </p>
+          <ol className="flex flex-col gap-2" data-tour="email-timeline-list">
+            {items.map((it, n) => (
+              <li key={it.key} className="flex gap-3 rounded-[10px] border border-border p-3">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-semibold text-gold">{n + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] uppercase tracking-wide text-muted">{it.when}</p>
+                  <p className="text-sm font-semibold">
+                    {it.title} {it.builtIn && <span className="ml-1 text-[11px] font-normal text-muted">(built in)</span>}
+                  </p>
+                  {it.detail && <p className="text-xs text-muted">{it.detail}</p>}
+                  {it.warning && (
+                    <p className="mt-1 flex items-start gap-1.5 text-xs text-status-pending">
+                      <AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden /> {it.warning}
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {items.length === 2 && <p className="text-xs text-muted">No automations send email yet, so these two are all a client gets automatically.</p>}
+        </>
+      )}
+    </GlassCard>
   );
 }

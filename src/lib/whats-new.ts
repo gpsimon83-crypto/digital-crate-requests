@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-04-automation-emails",
+    date: "2026-12-04",
+    area: "CRM",
+    title: "Automatic client emails always send, in the right order",
+    summary: "Automation emails no longer get skipped when a project has no DJ mailbox, they're saved in the project's email thread, and Automations now shows every email a client gets, in order.",
+    bullets: [
+      "Automations → What the client gets, in order: the built-in website emails plus every active automation email, placed where it lands in a booking, with warnings where two emails go out at once or a template is missing",
+      "An automation email goes from the project's DJ when they have a connected mailbox, otherwise from the office as Digital Crate DJs (before, it was skipped, which is what happened to every new lead's welcome email)",
+      "Every automation email is now saved in the project's email thread and tagged with the project code, so the client's reply files back into the project",
+      "If one can't send, the office gets a bell alert and the run history shows why",
+      "New website inquiries: the built-in \"We got your booking request\" email now always goes first, before any New Lead automation email"
+    ],
+    link: { href: "/admin/automations", label: "Open Automations" }
+  },
+  {
     id: "2026-12-04-messaging-fixes",
     date: "2026-12-04",
     area: "CRM",

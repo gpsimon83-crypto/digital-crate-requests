@@ -12,7 +12,10 @@ import { createTask } from "@/lib/data/tasks";
 import { getLibraryItem } from "@/lib/data/library";
 import { getEmailAccountWithSecretForDj } from "@/lib/data/email-accounts";
 import { sendEmailFromAccount } from "@/lib/send-email";
-import { officeCopyFor } from "@/lib/office-copy";
+import { officeCopyFor, officeInbox } from "@/lib/office-copy";
+import { sendSystemEmail, systemEmailAddress, systemEmailReady } from "@/lib/send-system-email";
+import { recordOutboundMessage } from "@/lib/data/email";
+import { flagDeliveryFailure } from "@/lib/notify-submission";
 import { fillMergeFields, type MergeContext } from "@/lib/merge-fields";
 import { isStaffRole, accountRole } from "@/lib/roles";
 import { TRIGGERS, parseDateTrigger } from "@/lib/automation-capabilities";
@@ -20,12 +23,15 @@ import type { EventCategory } from "@/lib/event-category";
 
 export { TRIGGERS };
 
+const OFFICE_NAME = "Digital Crate DJs";
+
 const EVENT_SELECT =
-  "id, event_code, title, event_type, event_category, service_type, status, event_status, starts_at, ends_at, created_at, contract_status, quoted_amount, final_amount, dj_id, djs(display_name), venues(name), clients(first_name, last_name, company_name, email, referral_source)";
+  "id, event_code, client_id, title, event_type, event_category, service_type, status, event_status, starts_at, ends_at, created_at, contract_status, quoted_amount, final_amount, dj_id, djs(display_name), venues(name), clients(first_name, last_name, company_name, email, referral_source)";
 
 interface EventContext {
   id: string;
   event_code: string;
+  client_id: string | null;
   title: string | null;
   event_type: string | null;
   event_category: EventCategory | null;
@@ -143,9 +149,6 @@ async function runAction(action: AutomationAction, event: EventContext, origin: 
       return `Notified ${staffIds.length} staff member${staffIds.length === 1 ? "" : "s"}`;
     }
     case "send_email": {
-      if (!event.dj_id) return "Skipped — no DJ assigned to send from";
-      const account = await getEmailAccountWithSecretForDj(event.dj_id);
-      if (!account) return "Skipped — assigned DJ has no connected mailbox";
       const clientEmail = event.clients?.email;
       if (!clientEmail) return "Skipped — no client email on file";
       const template = await getLibraryItem(action.templateId);
@@ -153,13 +156,35 @@ async function runAction(action: AutomationAction, event: EventContext, origin: 
 
       const reviewUrl = await getReviewUrl();
       const ctx = buildMergeContext(event, origin, reviewUrl);
-      const subject = fillMergeFields(template.subject || event.title || "Update from Digital Crate DJs", ctx);
+      // The project tag lets the client's reply be filed back into this project's thread.
+      const tag = `[${event.event_code}]`;
+      const filled = fillMergeFields(template.subject || event.title || "Update from Digital Crate DJs", ctx).trim();
+      const subject = filled.includes(tag) ? filled : `${filled} ${tag}`;
       const body = fillMergeFields(template.body, ctx);
 
-      // Same rule as a DJ's own emails: DCDJ clients copy the office.
-      const bcc = await officeCopyFor(createAdminClient(), event.clients, event.djs?.display_name);
-      await sendEmailFromAccount(account, { to: clientEmail, subject, text: body, fromName: event.djs?.display_name, bcc });
-      return `Sent "${template.title}" to ${clientEmail}`;
+      try {
+        // Sent by the project's DJ when they have a connected mailbox,
+        // otherwise by the office (new leads usually have no DJ yet).
+        const account = event.dj_id ? await getEmailAccountWithSecretForDj(event.dj_id) : null;
+        if (account) {
+          const bcc = await officeCopyFor(createAdminClient(), event.clients, event.djs?.display_name); // DCDJ clients copy the office
+          const messageId = await sendEmailFromAccount(account, { to: clientEmail, subject, text: body, fromName: event.djs?.display_name, bcc });
+          await recordOutboundMessage({ eventId: event.id, clientId: event.client_id, fromEmail: account.emailAddress, fromName: event.djs?.display_name, toEmail: clientEmail, subject, body, resendMessageId: messageId, sentByUserId: null });
+          return `Sent "${template.title}" to ${clientEmail} from ${event.djs?.display_name ?? "the DJ"}`;
+        }
+        if (!systemEmailReady()) throw new Error("no DJ mailbox to send from, and the office email isn't set up");
+        const inbox = await officeInbox(createAdminClient());
+        const fullBody = `${body}\n\n${OFFICE_NAME}\n${inbox}\n\nYou can also reply in your client portal: ${origin}/portal/events/${event.id}`;
+        const sentId = await sendSystemEmail({ to: clientEmail, subject, text: fullBody, fromName: OFFICE_NAME, replyTo: inbox });
+        if (!sentId) throw new Error("the office email isn't set up");
+        await recordOutboundMessage({ eventId: event.id, clientId: event.client_id, fromEmail: systemEmailAddress() ?? inbox, fromName: OFFICE_NAME, toEmail: clientEmail, subject, body: fullBody, resendMessageId: sentId, sentByUserId: null });
+        return `Sent "${template.title}" to ${clientEmail} from the office`;
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : "unknown error";
+        // Never silent: the bell tells staff to send it by hand.
+        await flagDeliveryFailure({ eventId: event.id, title: `Automatic email "${template.title}" didn't send`, body: `To: ${clientEmail} — ${reason}. Send it from the project's Messages instead.` });
+        throw new Error(`"${template.title}" didn't send: ${reason}`);
+      }
     }
     case "unlock_music_plan": {
       if (event.event_category !== "wedding") return "Skipped — not a wedding";

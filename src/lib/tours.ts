@@ -18,6 +18,26 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-04-automation-emails": [
+    {
+      path: "/admin/automations",
+      target: '[data-tour="email-timeline"]',
+      title: "What the client gets, in order",
+      body: "Every automatic email a client receives during a booking, from the website form to after the event. Built-in emails are marked, the rest come from your automations below."
+    },
+    {
+      path: "/admin/automations",
+      target: '[data-tour="email-timeline-list"]',
+      title: "Check the order and the warnings",
+      body: "Each email shows when it goes out and which automation sends it. Yellow notes flag two emails going out at the same moment or a missing template. To change one, edit its automation below."
+    },
+    {
+      path: "/admin/automations",
+      target: '[data-tour="page-header"]',
+      title: "They always send now",
+      body: "If the project's DJ has a mailbox connected, the email goes from them; otherwise from the office. Every one is saved in the project's email thread, and if one can't send you get a bell alert."
+    }
+  ],
   "2026-12-04-messaging-fixes": [
     {
       path: "/admin/events",

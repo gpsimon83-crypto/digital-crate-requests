@@ -75,7 +75,6 @@ async function activateInquiry(sub: SubmissionRow): Promise<string> {
   });
 
   await logActivity({ actorLabel: sub.source === "wordpress" ? "Website inquiry (digitalcratedjs.com)" : "Website inquiry form", action: "lead.created", entityType: "event", entityId: event.id, eventId: event.id, metadata: { email_verified: true } });
-  await runAutomations("lead_created", event.id, origin);
 
   try {
     let djName: string | null = null;
@@ -112,6 +111,8 @@ async function activateInquiry(sub: SubmissionRow): Promise<string> {
     repliesToStaff: true
   });
 
+  // After the confirmation email, so "we got your request" is always the first email the client gets.
+  await runAutomations("lead_created", event.id, origin);
   return event.id as string;
 }
 
@@ -138,7 +139,6 @@ async function activateConsultation(sub: SubmissionRow): Promise<string> {
   if (error) throw error;
 
   await logActivity({ actorLabel: "Scheduler", action: "lead.created", entityType: "event", entityId: event.id, eventId: event.id, metadata: { email_verified: true } });
-  await runAutomations("lead_created", event.id, origin);
 
   const whenLabel = new Date(sub.slot_start!).toLocaleString("en-US", {
     timeZone: BUSINESS_TIMEZONE,
@@ -170,6 +170,8 @@ async function activateConsultation(sub: SubmissionRow): Promise<string> {
     failureTitle: `Confirmation email to ${sub.name} didn't send`,
     repliesToStaff: true
   });
+  // After the confirmation email, so "we got your request" is always the first email the client gets.
+  await runAutomations("lead_created", event.id, origin);
   return event.id as string;
 }
 
