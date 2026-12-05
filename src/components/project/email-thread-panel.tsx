@@ -49,6 +49,10 @@ export function EmailThreadPanel({
   const [attachments, setAttachments] = useState<File[]>([]);
   const [signature, setSignature] = useState<string | null>(null);
   const [officeCopy, setOfficeCopy] = useState(false);
+  const [sendAsLabel, setSendAsLabel] = useState<string | null>(null);
+  const [cantSend, setCantSend] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checkNote, setCheckNote] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -59,8 +63,42 @@ export function EmailThreadPanel({
       setMessages(res.ok ? data.messages : []);
       if (res.ok) setSignature(data.signature ?? null);
       if (res.ok) setOfficeCopy(!!data.officeCopy);
+      if (res.ok) setSendAsLabel(data.sendAsLabel ?? null);
+      if (res.ok) setCantSend(data.cantSend ?? null);
+      if (!res.ok) setMessageError(data.error || "Couldn't load the emails.");
     } catch {
       setMessages([]);
+      setMessageError("Couldn't load the emails. Check your connection and reload.");
+    }
+  }
+
+  /** Looks in the DJ's mailbox for new replies now (also runs when the thread opens). */
+  async function checkReplies(manual: boolean) {
+    setChecking(true);
+    if (manual) setCheckNote(null);
+    try {
+      const res = await fetch(`/api/events/${eventId}/messages/check`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (data.found > 0) await loadMessages();
+      if (manual) {
+        setCheckNote(
+          !res.ok
+            ? data.error || "Couldn't check for replies."
+            : data.reason === "no_dj"
+              ? "No DJ on this project yet: replies to office emails go to the office inbox."
+              : data.reason === "no_mailbox"
+                ? "The DJ hasn't connected a mailbox, so there's no inbox to check."
+                : data.found > 0
+                  ? `${data.found} new email${data.found === 1 ? "" : "s"} added.`
+                  : data.reason === "recent"
+                    ? "Checked less than a minute ago. No new replies."
+                    : "No new replies."
+        );
+      }
+    } catch {
+      if (manual) setCheckNote("Couldn't check for replies.");
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -75,8 +113,10 @@ export function EmailThreadPanel({
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the thread when it opens
     loadMessages();
     loadEmailTemplates();
+    void checkReplies(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId]);
 
@@ -220,9 +260,20 @@ export function EmailThreadPanel({
           >
             <Paperclip size={12} /> Attach
           </button>
-          <Button variant="primary" size="sm" onClick={() => setShowPreview(true)} disabled={sendingMessage || !composeText.trim()} className="w-fit">
+          <Button variant="primary" size="sm" onClick={() => { setMessageError(null); setShowPreview(true); }} disabled={sendingMessage || !composeText.trim() || !!cantSend || !hasClient} className="w-fit">
             Preview &amp; Send
           </Button>
+        </div>
+        {cantSend ? (
+          <p className="mt-1 text-xs text-status-declined" role="status">{cantSend}</p>
+        ) : (
+          sendAsLabel && <p className="mt-1 text-[11px] text-muted" data-tour="email-send-as">Sends as {sendAsLabel}.</p>
+        )}
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted" data-tour="email-check">
+          <button type="button" onClick={() => void checkReplies(true)} disabled={checking} className="underline-offset-2 hover:text-gold hover:underline disabled:opacity-50">
+            {checking ? "Checking for replies…" : "Check for replies"}
+          </button>
+          {checkNote && <span role="status">{checkNote}</span>}
         </div>
         {officeCopy && (
           <p className="mt-2 text-[11px] text-muted" data-tour="office-copy-note">
@@ -238,6 +289,8 @@ export function EmailThreadPanel({
         body={composeText.trim()}
         signature={signature}
         sending={sendingMessage}
+        error={messageError}
+        fromLabel={sendAsLabel}
         onSend={handleSendMessage}
         onCancel={() => setShowPreview(false)}
       />

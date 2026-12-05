@@ -16,7 +16,7 @@ interface Message {
 /** Full thread + reply compose — reuses the real DJ email thread, a reply sends as a real email. */
 export function ConversationPanel({ eventId }: { eventId: string }) {
   const [messages, setMessages] = useState<Message[] | null>(null);
-  const [djEmailConnected, setDjEmailConnected] = useState(true);
+  const [recipient, setRecipient] = useState<string>("your DJ");
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,9 +26,9 @@ export function ConversationPanel({ eventId }: { eventId: string }) {
     fetch(`/api/portal/events/${eventId}/messages`)
       .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
       .then(({ ok, data }) => {
-        if (!ok) throw new Error(data.error || "Failed to load messages");
+        if (!ok) throw new Error(data.error || "Couldn't load your messages.");
         setMessages(data.messages);
-        setDjEmailConnected(data.djEmailConnected);
+        setRecipient(data.recipient || "your DJ");
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Something went wrong."));
   }
@@ -79,23 +79,24 @@ export function ConversationPanel({ eventId }: { eventId: string }) {
 
       {error && <p className="text-xs text-status-declined">{error}</p>}
 
-      {djEmailConnected ? (
-        <div className="flex items-end gap-2 border-t border-border pt-3">
+      <div className="flex flex-col gap-1.5 border-t border-border pt-3">
+        <div className="flex items-end gap-2">
+          <label htmlFor={`msg-${eventId}`} className="sr-only">
+            Message to {recipient}
+          </label>
           <textarea
+            id={`msg-${eventId}`}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Write a message to your DJ…"
+            placeholder={`Write a message to ${recipient}…`}
             className="min-h-[44px] flex-1 resize-none rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none"
           />
           <Button variant="primary" size="sm" onClick={send} disabled={sending || !text.trim()}>
             {sending ? "Sending…" : "Send"}
           </Button>
         </div>
-      ) : (
-        <p className="rounded-[10px] border border-dashed border-border bg-panel px-3 py-2 text-xs text-muted">
-          Your DJ hasn&rsquo;t set up messaging yet — email us directly and we&rsquo;ll make sure it reaches them.
-        </p>
-      )}
+        <p className="text-[11px] text-muted">Goes to {recipient} by email. Their reply shows here.</p>
+      </div>
     </GlassCard>
   );
 }

@@ -1,4 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { LEGAL } from "@/lib/legal";
 
 type Db = ReturnType<typeof createAdminClient>;
 
@@ -27,4 +28,9 @@ export async function officeCopyAddress(db: Db): Promise<string | null> {
 export async function officeCopyFor(db: Db, client: { referral_source?: string | null } | null | undefined, djName: string | null | undefined): Promise<string | null> {
   if (isDjOwnClient(client, djName)) return null;
   return officeCopyAddress(db);
+}
+
+/** Where mail for the office goes: the office copy address from Settings, else the business email. */
+export async function officeInbox(db: Db): Promise<string> {
+  return (await officeCopyAddress(db)) ?? LEGAL.email;
 }

@@ -52,7 +52,8 @@ export async function recordOutboundMessage(input: {
   subject?: string;
   body: string;
   resendMessageId?: string;
-  sentByUserId: string;
+  /** null for a DJ's reply picked up from their Sent folder. */
+  sentByUserId: string | null;
 }) {
   const db = createAdminClient();
   const { data, error } = await db

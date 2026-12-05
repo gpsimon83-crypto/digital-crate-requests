@@ -18,6 +18,39 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-04-messaging-fixes": [
+    {
+      path: "/admin/events",
+      target: '[data-tour="project-link"], main',
+      title: "Open a project",
+      body: "Email with a client lives on each project's Activity tab. Open any project to continue."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-email"]',
+      title: "Email the client",
+      body: "Write here and press Preview & Send. The preview shows exactly what they get, who it's from, and any problem if it doesn't send.",
+      waitHint: "Open a project, then its Activity tab."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="email-send-as"], [data-tour="project-email"]',
+      title: "Who it sends as",
+      body: "The project's DJ sends from their own mailbox. Everyone else in the office sends as Digital Crate DJs, with the client's portal link; replies go to the office inbox or show up here from the portal."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="email-check"]',
+      title: "Replies come in when you look",
+      body: "Opening the thread checks the DJ's mailbox for replies straight away; Check for replies does it again. A DJ's answers sent from their normal email app are picked up too."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="event-client-portal"], [data-tour="project-email"]',
+      title: "In the client's portal",
+      body: "Clients use Conversations in their portal. Their message goes to the DJ's mailbox, or to the office until a DJ is assigned or has connected a mailbox, and it only shows as sent once it really went out."
+    }
+  ],
   "2026-12-02-dj-walkthroughs": [
     {
       path: "/admin/walkthroughs",

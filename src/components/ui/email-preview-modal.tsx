@@ -11,6 +11,10 @@ interface EmailPreviewModalProps {
   body: string;
   signature: string | null;
   sending: boolean;
+  /** Why the last send failed, shown in the dialog so it isn't hidden behind it. */
+  error?: string | null;
+  /** Who it's sent as, e.g. "DJ Penny <penny@…>" or "Digital Crate DJs (the office)". */
+  fromLabel?: string | null;
   onSend: () => void;
   onCancel: () => void;
 }
@@ -18,7 +22,7 @@ interface EmailPreviewModalProps {
 // Shows exactly what will land in the client's inbox — merge-filled subject/body
 // plus the sending DJ's signature — before the real send fires. Portaled like
 // ConfirmModal, but wider since it's showing a full email rather than a prompt.
-export function EmailPreviewModal({ open, to, subject, body, signature, sending, onSend, onCancel }: EmailPreviewModalProps) {
+export function EmailPreviewModal({ open, to, subject, body, signature, sending, error, fromLabel, onSend, onCancel }: EmailPreviewModalProps) {
   if (!open) return null;
 
   return createPortal(
@@ -36,6 +40,12 @@ export function EmailPreviewModal({ open, to, subject, body, signature, sending,
         </div>
 
         <div className="flex flex-col gap-2 rounded-[10px] border border-black/10 bg-panel p-4 text-sm">
+          {fromLabel && (
+            <p>
+              <span className="font-semibold">From: </span>
+              <span className="text-muted">{fromLabel}</span>
+            </p>
+          )}
           {to && (
             <p>
               <span className="font-semibold">To: </span>
@@ -51,6 +61,12 @@ export function EmailPreviewModal({ open, to, subject, body, signature, sending,
             {signature && <>{"\n\n"}<span className="text-muted">{signature}</span></>}
           </div>
         </div>
+
+        {error && (
+          <p role="alert" className="rounded-[10px] border border-status-declined/40 bg-status-declined/10 px-3 py-2 text-sm text-status-declined">
+            {error}
+          </p>
+        )}
 
         <div className="flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={onCancel}>

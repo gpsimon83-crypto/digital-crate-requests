@@ -13,7 +13,15 @@ import { Resend } from "resend";
  * env var never breaks inquiry creation — same pattern as
  * sendInquiryAlertSms in send-sms.ts.
  */
-export async function sendSystemEmail(message: { to: string | string[]; subject: string; text: string; replyTo?: string | string[] }) {
+export async function sendSystemEmail(message: {
+  to: string | string[];
+  subject: string;
+  text: string;
+  replyTo?: string | string[];
+  /** Shown as the sender's name; the address stays SYSTEM_EMAIL_FROM's. */
+  fromName?: string;
+  attachments?: { filename: string; content: Buffer; contentType?: string }[];
+}) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.SYSTEM_EMAIL_FROM;
 
@@ -23,8 +31,10 @@ export async function sendSystemEmail(message: { to: string | string[]; subject:
   }
 
   const resend = new Resend(apiKey);
+  const address = from.match(/<([^>]+)>/)?.[1] ?? from.trim();
   const { data, error } = await resend.emails.send({
-    from,
+    from: message.fromName ? `${message.fromName.replace(/["<>]/g, "")} <${address}>` : from,
+    ...(message.attachments?.length ? { attachments: message.attachments.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })) } : {}),
     to: message.to,
     subject: message.subject,
     text: message.text,
@@ -33,4 +43,16 @@ export async function sendSystemEmail(message: { to: string | string[]; subject:
 
   if (error) throw new Error(error.message);
   return data?.id ?? null;
+}
+
+/** True when sendSystemEmail can actually send (Resend key and sender set). */
+export function systemEmailReady(): boolean {
+  return !!process.env.RESEND_API_KEY && !!process.env.SYSTEM_EMAIL_FROM;
+}
+
+/** The SYSTEM_EMAIL_FROM address on its own (for the thread record). */
+export function systemEmailAddress(): string | null {
+  const from = process.env.SYSTEM_EMAIL_FROM;
+  if (!from) return null;
+  return from.match(/<([^>]+)>/)?.[1] ?? from.trim();
 }

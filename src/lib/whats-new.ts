@@ -19,6 +19,22 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-04-messaging-fixes",
+    date: "2026-12-04",
+    area: "CRM",
+    title: "Client messages and project email now always go through",
+    summary: "Clients' messages from their portal reach someone every time, the office can email clients from any project, and replies show up when you open the thread instead of once a day.",
+    bullets: [
+      "Client portal Conversations: a message goes to the DJ's mailbox when they've connected one, otherwise to the office (before, it was refused if no DJ was assigned or the DJ had no mailbox). The DJ or the office also gets a bell notification",
+      "A client's message is only saved once the email has really gone out. If it can't, the client is told, and the office gets a bell alert",
+      "Project email: the office can now send from any project, as Digital Crate DJs, with the client's portal link. The project's DJ still sends from their own mailbox. The panel says who it sends as, or why it can't",
+      "If a send fails, the reason now shows in the preview window instead of behind it",
+      "Check for replies: opening a thread checks the DJ's mailbox straight away (and there's a button). A DJ's reply written in their normal email app is picked up from their Sent folder too",
+      "Fixed: the daily mailbox check marked every unread email in a DJ's inbox as read, even personal mail. Now it only touches booking emails"
+    ],
+    link: { href: "/admin/events", label: "Open a project" }
+  },
+  {
     id: "2026-12-02-dj-walkthroughs",
     date: "2026-12-02",
     area: "CRM",

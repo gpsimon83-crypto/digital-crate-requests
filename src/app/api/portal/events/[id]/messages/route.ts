@@ -5,15 +5,21 @@ import { requirePortalReadAccess } from "@/lib/require-portal-access";
 import { listEventMessages, recordInboundMessage } from "@/lib/data/email";
 import { getEmailAccountWithSecretForDj } from "@/lib/data/email-accounts";
 import { sendSystemEmail } from "@/lib/send-system-email";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { officeInbox } from "@/lib/office-copy";
+import { flagDeliveryFailure, notifyStaff } from "@/lib/notify-submission";
+import { appOrigin } from "@/lib/comm/server";
+import { LEGAL } from "@/lib/legal";
 import { errorMessage } from "@/lib/error-message";
 
 /**
  * Client-facing view of the same email_messages thread staff/DJs already
- * see on admin/events/[id] and dj-dashboard/projects/[id] — reusing the
- * data, not building a new chat system. A reply is sent as a real email
- * (via Resend) to the assigned DJ's connected mailbox, tagged with the
- * event code the same way the IMAP inbound cron already matches on, so
- * further replies from the DJ keep landing in this same thread.
+ * see on admin/events/[id] and dj-dashboard/projects/[id]. A client's
+ * message is emailed (via Resend, reply-to the client, tagged with the
+ * event code) to the assigned DJ's connected mailbox, or to the office
+ * when there's no DJ yet or the DJ hasn't connected a mailbox. The DJ (or
+ * the office) also gets a bell notification. A message is only saved once
+ * the email has actually gone out.
  */
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -24,8 +30,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const event = access.event;
     const messages = await listEventMessages(id);
     const djEmailConnected = event.dj_id ? !!(await getEmailAccountWithSecretForDj(event.dj_id)) : false;
-
-    return NextResponse.json({ messages, djEmailConnected, djName: event.djs?.display_name ?? null });
+    const djName = event.djs?.display_name ?? null;
+    // Who a new message goes to (it always goes somewhere): the DJ, or the office.
+    const recipient = djEmailConnected && djName ? djName : "the Digital Crate DJs team";
+    return NextResponse.json({ messages, djEmailConnected, djName, canMessage: true, recipient });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
@@ -50,35 +58,51 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
     if (!client.email) return NextResponse.json({ error: "No email address on your account." }, { status: 400 });
 
-    if (!event.dj_id) {
-      return NextResponse.json({ error: "No DJ is assigned to your event yet — reach out to us directly in the meantime." }, { status: 400 });
-    }
-    const account = await getEmailAccountWithSecretForDj(event.dj_id);
-    if (!account) {
-      return NextResponse.json(
-        { error: "Your DJ hasn't set up messaging yet. Email us directly and we'll make sure it reaches them." },
-        { status: 400 }
-      );
-    }
-
+    const db = createAdminClient();
+    // The DJ's mailbox when they've connected one; otherwise the office reads it and passes it on.
+    const account = event.dj_id ? await getEmailAccountWithSecretForDj(event.dj_id) : null;
+    const to = account?.emailAddress ?? (await officeInbox(db));
+    const clientName = [client.first_name, client.last_name].filter(Boolean).join(" ") || client.company_name || "Client";
     const subject = `Message from ${client.first_name ?? "your client"} [${event.event_code}]`;
+    const footer = account
+      ? `Sent from ${clientName}'s client portal (${event.title}). Reply to this email to answer them: it goes to ${client.email} and shows in their portal.`
+      : `Sent from ${clientName}'s client portal (${event.title})${event.dj_id ? ". Their DJ hasn't connected a mailbox yet" : ". No DJ is assigned yet"}. Answer them from the project so it shows in their portal: ${appOrigin()}/admin/events/${id}?tab=Activity`;
 
+    let sentId: string | null = null;
     try {
-      await sendSystemEmail({ to: account.emailAddress, replyTo: client.email, subject, text });
+      sentId = await sendSystemEmail({ to, replyTo: client.email, subject, text: `${text}\n\n—\n${footer}` });
     } catch (err) {
       console.error("client portal message send failed for event", id, err);
-      return NextResponse.json({ error: "Failed to send your message — try again in a moment." }, { status: 503 });
+    }
+    if (!sentId) {
+      await flagDeliveryFailure({ eventId: id, title: `A client message didn't send: ${event.title}`, body: `${clientName} wrote: ${text.slice(0, 300)}` });
+      return NextResponse.json({ error: `Your message didn't send. Please try again in a moment, or email us at ${LEGAL.email}.` }, { status: 503 });
     }
 
     const message = await recordInboundMessage({
       eventId: id,
       clientId: client.id,
       fromEmail: client.email,
-      fromName: [client.first_name, client.last_name].filter(Boolean).join(" ") || client.company_name || "Client",
-      toEmail: account.emailAddress,
+      fromName: clientName,
+      toEmail: to,
       subject,
-      body: text
+      body: text,
+      resendMessageId: sentId
     });
+
+    // In-app too, so it's seen even if the email is missed. Never blocks the reply.
+    try {
+      const title = `${clientName} sent a message`;
+      const body = `${event.title}: ${text.slice(0, 140)}`;
+      const { data: dj } = event.dj_id ? await db.from("djs").select("auth_user_id").eq("id", event.dj_id).maybeSingle() : { data: null };
+      if (account && dj?.auth_user_id) {
+        await db.from("notifications").insert({ user_id: dj.auth_user_id, type: "client_message", title, body, entity_type: "event", entity_id: id, event_id: id });
+      } else {
+        await notifyStaff({ type: "client_message", title, body, eventId: id });
+      }
+    } catch (err) {
+      console.error("client message notification failed", err);
+    }
 
     return NextResponse.json({ message });
   } catch (err) {

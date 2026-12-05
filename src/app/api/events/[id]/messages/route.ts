@@ -7,7 +7,31 @@ import { buildEmailSignature } from "@/lib/email-signature";
 import { createEventFile } from "@/lib/data/event-files";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { errorMessage } from "@/lib/error-message";
-import { isDjOwnClient, officeCopyAddress, officeCopyFor } from "@/lib/office-copy";
+import { isDjOwnClient, officeCopyAddress, officeCopyFor, officeInbox } from "@/lib/office-copy";
+import { sendSystemEmail, systemEmailAddress, systemEmailReady } from "@/lib/send-system-email";
+import { appOrigin } from "@/lib/comm/server";
+
+const OFFICE_NAME = "Digital Crate DJs";
+
+/**
+ * Who an email from this thread is sent as:
+ *  - "dj": the project's own DJ, from their connected mailbox (replies come back
+ *    into this thread when their mailbox is checked).
+ *  - "office": staff (and Work access), or a DJ on a project that isn't theirs,
+ *    from the site's address as Digital Crate DJs. Replies go to the office
+ *    inbox, and the email links to the client portal, where replies thread.
+ *  - null with a reason when neither works.
+ */
+type Access = Extract<Awaited<ReturnType<typeof requireEventAccess>>, { authorized: true }>;
+async function sender(access: Access): Promise<{ as: "dj"; account: NonNullable<Awaited<ReturnType<typeof getEmailAccountWithSecretForDj>>> } | { as: "office" } | { as: null; reason: string }> {
+  const ownGig = !!access.dj && access.event.dj_id === access.dj.id;
+  const account = ownGig ? await getEmailAccountWithSecretForDj(access.dj!.id) : null;
+  if (account) return { as: "dj", account };
+  if (access.isAdmin) {
+    return systemEmailReady() ? { as: "office" } : { as: null, reason: "The office email isn't set up yet (RESEND_API_KEY and SYSTEM_EMAIL_FROM in Vercel), so the office can't send from here." };
+  }
+  return { as: null, reason: ownGig ? "Connect your email account in My Profile before sending." : "Only this project's DJ or the office can email this client." };
+}
 
 const BUCKET = "event-files";
 
@@ -31,11 +55,20 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
   try {
     const messages = await listEventMessages(id);
-    const signature = access.dj ? buildEmailSignature(access.dj) : null;
+    const from = await sender(access);
+    const db = createAdminClient();
+    const signature = from.as === "dj" ? buildEmailSignature(access.dj!) : from.as === "office" ? officeSignature(id, await officeInbox(db)) : null;
     // Tell the composer whether the office gets a copy (DCDJ client) or not (the DJ's own lead).
     const clientRow = Array.isArray(access.event.clients) ? access.event.clients[0] : access.event.clients;
-    const officeCopy = access.dj ? !isDjOwnClient(clientRow, access.dj.display_name) && !!(await officeCopyAddress(createAdminClient())) : false;
-    return NextResponse.json({ messages, signature, officeCopy });
+    const officeCopy = from.as === "dj" ? !isDjOwnClient(clientRow, access.dj!.display_name) && !!(await officeCopyAddress(db)) : false;
+    return NextResponse.json({
+      messages,
+      signature,
+      officeCopy,
+      sendAs: from.as,
+      sendAsLabel: from.as === "dj" ? `${access.dj!.display_name} <${from.account.emailAddress}>` : from.as === "office" ? `${OFFICE_NAME} (the office)` : null,
+      cantSend: from.as === null ? from.reason : null
+    });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
@@ -68,31 +101,54 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const clientEmail = clientRow?.email;
   if (!clientEmail) return NextResponse.json({ error: "This project has no client email on file." }, { status: 400 });
 
-  if (!access.dj) {
-    return NextResponse.json({ error: "Only a DJ with their own connected mailbox can send from here right now." }, { status: 400 });
-  }
-
-  const account = await getEmailAccountWithSecretForDj(access.dj.id);
-  if (!account) {
-    return NextResponse.json({ error: "Connect your email account in your profile before sending." }, { status: 400 });
-  }
+  const from = await sender(access);
+  if (from.as === null) return NextResponse.json({ error: from.reason }, { status: 400 });
 
   const tag = `[${access.event.event_code}]`;
   const baseSubject = subjectInput?.trim() || access.event.title;
   const subject = baseSubject.includes(tag) ? baseSubject : `${baseSubject} ${tag}`;
-  const fullBody = `${body}\n\n${buildEmailSignature(access.dj)}`;
 
   try {
     const uploaded = await Promise.all(attachmentFiles.map((f) => uploadAttachment(id, f)));
 
+    if (from.as === "office") {
+      const inbox = await officeInbox(createAdminClient());
+      const fullBody = `${body}\n\n${officeSignature(id, inbox)}`;
+      const sentId = await sendSystemEmail({
+        to: clientEmail,
+        subject,
+        text: fullBody,
+        fromName: OFFICE_NAME,
+        replyTo: inbox,
+        attachments: uploaded.map((u) => ({ filename: u.filename, content: u.buffer, contentType: u.contentType }))
+      });
+      if (!sentId) return NextResponse.json({ error: "The email didn't go out: the office email isn't set up." }, { status: 503 });
+      const message = await recordOutboundMessage({
+        eventId: id,
+        clientId: access.event.client_id,
+        fromEmail: systemEmailAddress() ?? inbox,
+        fromName: OFFICE_NAME,
+        toEmail: clientEmail,
+        subject,
+        body: fullBody,
+        resendMessageId: sentId,
+        sentByUserId: access.user.id
+      });
+      await fileAttachments(id, message.id, uploaded, access.user.id);
+      return NextResponse.json({ message });
+    }
+
+    const account = from.account;
+    const fullBody = `${body}\n\n${buildEmailSignature(access.dj!)}`;
+
     // DCDJ clients: the office gets a hidden copy. A DJ's own leads: no copy.
-    const bcc = await officeCopyFor(createAdminClient(), clientRow, access.dj.display_name);
+    const bcc = await officeCopyFor(createAdminClient(), clientRow, access.dj!.display_name);
     const messageId = await sendEmailFromAccount(account, {
       to: clientEmail,
       bcc,
       subject,
       text: fullBody,
-      fromName: access.dj.display_name,
+      fromName: access.dj!.display_name,
       attachments: uploaded.map((u) => ({ filename: u.filename, content: u.buffer, contentType: u.contentType }))
     });
 
@@ -100,7 +156,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       eventId: id,
       clientId: access.event.client_id,
       fromEmail: account.emailAddress,
-      fromName: access.dj.display_name,
+      fromName: access.dj!.display_name,
       toEmail: clientEmail,
       subject,
       body: fullBody,
@@ -108,21 +164,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       sentByUserId: access.user.id
     });
 
-    await Promise.all(
-      uploaded.map((u) =>
-        createEventFile(id, {
-          category: "email_attachment",
-          fileUrl: u.publicUrl,
-          fileName: u.filename,
-          source: "email",
-          emailMessageId: message.id,
-          uploadedBy: access.user.id
-        })
-      )
-    );
-
+    await fileAttachments(id, message.id, uploaded, access.user.id);
     return NextResponse.json({ message });
   } catch (err) {
     return NextResponse.json({ error: `Failed to send — ${errorMessage(err)}` }, { status: 502 });
   }
+}
+
+/** The office's sign-off, with the client portal link (replies there land in this thread). */
+function officeSignature(eventId: string, inbox: string) {
+  return `${OFFICE_NAME}\n${inbox}\n\nYou can also reply in your client portal: ${appOrigin()}/portal/events/${eventId}`;
+}
+
+async function fileAttachments(eventId: string, messageId: string, uploaded: { publicUrl: string; filename: string }[], userId: string) {
+  await Promise.all(
+    uploaded.map((u) => createEventFile(eventId, { category: "email_attachment", fileUrl: u.publicUrl, fileName: u.filename, source: "email", emailMessageId: messageId, uploadedBy: userId }))
+  );
 }
