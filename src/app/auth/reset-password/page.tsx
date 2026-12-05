@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { Logo } from "@/components/site/logo";
 import { createClient } from "@/lib/supabase/client";
@@ -16,8 +17,10 @@ export default function ResetPasswordPage() {
 
 /**
  * Landing point for password-recovery links from resetPasswordForEmail().
- * Supabase delivers a recovery session via the URL hash (#access_token=...,
- * type=recovery) — same implicit-flow shape as the SSO/magic-link callback.
+ * Accepts every shape Supabase can send: the session in the URL hash (the
+ * Forgot password page asks for these, so they work on any device), a
+ * token_hash, or a PKCE ?code= (same browser only). Shows Supabase's own
+ * reason when it refused the link.
  */
 function ResetForm() {
   const router = useRouter();
@@ -31,21 +34,42 @@ function ResetForm() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const hashParams = new URLSearchParams(window.location.hash.slice(1));
-    const access_token = hashParams.get("access_token");
-    const refresh_token = hashParams.get("refresh_token");
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const query = new URLSearchParams(window.location.search);
+    const access_token = hash.get("access_token");
+    const refresh_token = hash.get("refresh_token");
+    const code = query.get("code");
+    const tokenHash = query.get("token_hash");
+    const linkError = hash.get("error_description") || query.get("error_description");
 
     async function establishSession() {
-      if (!access_token || !refresh_token) {
-        setSessionError("This reset link is invalid or has expired. Request a new one.");
-        return;
-      }
       const supabase = createClient();
-      const { error } = await supabase.auth.setSession({ access_token, refresh_token });
-      if (error) {
-        setSessionError(error.message);
+      // Supabase sends its own reason when it refuses a link (already used, expired).
+      if (linkError) {
+        setSessionError(`${linkError.replace(/\+/g, " ")}. Request a new link below.`);
         return;
       }
+      let failure: string | null = null;
+      if (access_token && refresh_token) {
+        // Links sent from the Forgot password page (any device).
+        failure = (await supabase.auth.setSession({ access_token, refresh_token })).error?.message ?? null;
+      } else if (tokenHash) {
+        // Links from an email template that uses {{ .TokenHash }}.
+        failure = (await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" })).error?.message ?? null;
+      } else if (code) {
+        // Older links: only work in the same browser that asked for the email.
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) failure = /verifier/i.test(error.message) ? "This link was opened in a different browser or device than the one that asked for it." : error.message;
+      } else {
+        // Already signed in by the link (the client can pick it up by itself).
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) failure = "This reset link is invalid or has expired.";
+      }
+      if (failure) {
+        setSessionError(`${failure} Request a new link below.`);
+        return;
+      }
+      window.history.replaceState(null, "", window.location.pathname + window.location.search.replace(/([?&])(code|token_hash|type)=[^&]*/g, "$1").replace(/[?&]+$/, ""));
       setReady(true);
     }
 
@@ -96,7 +120,12 @@ function ResetForm() {
           </div>
 
           {sessionError ? (
-            <p className="text-center text-xs text-status-declined">{sessionError}</p>
+            <div className="flex flex-col items-center gap-3 text-center">
+              <p className="text-xs text-status-declined">{sessionError}</p>
+              <Link href="/auth/forgot-password" className="auth-submit">
+                Send me a new link <ArrowRight size={16} />
+              </Link>
+            </div>
           ) : done ? (
             <p className="text-center text-xs text-status-approved">Password updated — signing you in...</p>
           ) : !ready ? (

@@ -19,6 +19,18 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-05-password-reset-fix",
+    date: "2026-12-05",
+    area: "CRM",
+    title: "Fixed: password reset links",
+    summary: "\"Forgot password\" links failed with \"This reset link is invalid or has expired\" every time. They now work, including when the email is opened on a different phone or computer.",
+    bullets: [
+      "Links sent from Forgot password now open on any device or browser, not only the one that asked for them",
+      "If Supabase refuses a link (already used, or expired after an hour), the page says why and has a button to send a new one"
+    ],
+    link: { href: "/auth/forgot-password", label: "Forgot password page" }
+  },
+  {
     id: "2026-12-04-automation-emails",
     date: "2026-12-04",
     area: "CRM",

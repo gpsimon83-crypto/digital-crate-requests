@@ -5,7 +5,7 @@ import { TurnstileWidget, TURNSTILE_SITE_KEY } from "@/components/site/turnstile
 import Link from "next/link";
 import { Mail, ArrowRight, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Logo } from "@/components/site/logo";
-import { createClient } from "@/lib/supabase/client";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -20,7 +20,12 @@ export default function ForgotPasswordPage() {
     setSubmitting(true);
     setError(null);
 
-    const supabase = createClient();
+    // Implicit flow: the emailed link carries the session itself, so it works
+    // on any device or browser (the app's default PKCE flow only works in the
+    // same browser that asked for the email, which is why links failed on phones).
+    const supabase = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "", {
+      auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/auth/reset-password`,
       captchaToken: captcha ?? undefined,
