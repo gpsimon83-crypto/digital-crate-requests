@@ -18,6 +18,27 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-07-client-details": [
+    {
+      path: "/admin/events",
+      target: "main",
+      title: "Open any project",
+      body: "The client's details live on each project's Details tab."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="client-contact"], [data-tour="client-received"]',
+      title: "Client contact",
+      body: "Name, email, phone and how they found you. Tap the email or phone to write or call. Edit contact changes them.",
+      waitHint: "Open a project, then its Details tab."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="client-received-form"], [data-tour="client-received"]',
+      title: "What they sent",
+      body: "Everything the client typed into the booking form, exactly as received, with when they sent it. Projects you created by hand say so here instead."
+    }
+  ],
   "2026-12-07-email-client": [
     {
       path: "/admin/clients",

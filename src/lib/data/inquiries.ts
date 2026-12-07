@@ -41,9 +41,9 @@ export async function createInquiry(input: {
 }) {
   const db = createAdminClient();
 
-  const { data: existingClient } = await db.from("clients").select("id").eq("email", input.email).is("deleted_at", null).maybeSingle();
-
-  let clientId = existingClient?.id as string | undefined;
+  const existingClient = await findClientByEmail(db, input.email);
+  let clientId = existingClient?.id;
+  if (existingClient) await fillMissingContact(db, existingClient, { name: input.name, phone: input.phone });
 
   if (!clientId) {
     const [firstName, ...rest] = input.name.trim().split(" ");
@@ -104,4 +104,28 @@ export async function createInquiry(input: {
   }
 
   return event;
+}
+
+type Db = ReturnType<typeof createAdminClient>;
+type ClientContact = { id: string; first_name: string | null; last_name: string | null; phone: string | null };
+
+/** An existing client with this email, whatever its capitals. */
+export async function findClientByEmail(db: Db, email: string): Promise<ClientContact | null> {
+  const escaped = email.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { data } = await db.from("clients").select("id, first_name, last_name, phone").ilike("email", escaped).is("deleted_at", null).order("created_at").limit(1);
+  return ((data ?? [])[0] as ClientContact | undefined) ?? null;
+}
+
+/**
+ * A repeat inquiry from someone already on file: keep what's there, but fill
+ * in what was missing (their phone number, a last name) so nothing they sent
+ * is lost.
+ */
+export async function fillMissingContact(db: Db, client: ClientContact, sent: { name?: string; phone?: string | null }) {
+  const patch: Record<string, string> = {};
+  if (!client.phone && sent.phone?.trim()) patch.phone = sent.phone.trim();
+  const [first, ...rest] = (sent.name ?? "").trim().split(/\s+/);
+  if (!client.first_name && first) patch.first_name = first;
+  if (!client.last_name && rest.length) patch.last_name = rest.join(" ");
+  if (Object.keys(patch).length) await db.from("clients").update(patch).eq("id", client.id);
 }

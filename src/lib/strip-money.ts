@@ -1,10 +1,10 @@
 /**
  * Removes money from API data for logins that mustn't see it (DJs with Work
  * access, lib/work-access): any key that names an amount, price, fee,
- * payout, balance, deposit, cost, margin, total, tax, tip or payment, at any
+ * payout, balance, deposit, cost, margin, total, tax, tip, payment or budget, at any
  * depth. Used on the server, so the numbers never reach the browser.
  */
-const MONEY_KEY = /(^|_)(amount|amounts|price|prices|pricing|cents|payout|payouts|fee|fees|balance|deposit|deposits|cost|costs|margin|margins|total|totals|subtotal|tax|tip|tips|paid|payment|payments|rate|rates|invoice|invoices|quote|quoted|money)(_|$)/i;
+const MONEY_KEY = /(^|_)(amount|amounts|price|prices|pricing|cents|payout|payouts|fee|fees|balance|deposit|deposits|cost|costs|margin|margins|total|totals|subtotal|tax|tip|tips|paid|payment|payments|rate|rates|invoice|invoices|quote|quoted|money|budget)(_|$)/i;
 
 export function isMoneyKey(key: string): boolean {
   return MONEY_KEY.test(key.replace(/([a-z])([A-Z])/g, "$1_$2"));

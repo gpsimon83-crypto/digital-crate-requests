@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-07-client-details",
+    date: "2026-12-07",
+    area: "CRM",
+    title: "Every client detail on the project's Details tab",
+    summary: "A project's Details tab now has a Client card with their name, email, phone and how they found you, plus everything they sent in the booking form, exactly as received.",
+    bullets: [
+      "Email and phone can be tapped to email or call",
+      "What they sent: when and where they sent it, name, email, phone, event date and type, venue, guests, budget, the DJ they asked for, the package and their message",
+      "If the contact's email or phone has changed since, both are shown",
+      "Someone who books again with the same email no longer loses the phone number they typed if their contact had none; email capitals no longer matter",
+      "DJs with Work access don't see the budget"
+    ],
+    link: { href: "/admin/events", label: "Open a project" }
+  },
+  {
     id: "2026-12-07-email-client",
     date: "2026-12-07",
     area: "CRM",

@@ -1,4 +1,4 @@
-import { createInquiry } from "@/lib/data/inquiries";
+import { createInquiry, findClientByEmail, fillMissingContact } from "@/lib/data/inquiries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendInquiryAlertSms } from "@/lib/send-sms";
 import { logActivity } from "@/lib/activity";
@@ -46,8 +46,11 @@ export const systemInquiryMailer: InquiryMailer = {
 
 async function findOrCreateClient(sub: SubmissionRow, referral: string) {
   const db = createAdminClient();
-  const { data: existing } = await db.from("clients").select("id").eq("email", sub.email).is("deleted_at", null).maybeSingle();
-  if (existing?.id) return existing.id as string;
+  const existing = await findClientByEmail(db, sub.email);
+  if (existing) {
+    await fillMissingContact(db, existing, { name: sub.name, phone: sub.phone });
+    return existing.id;
+  }
   const [firstName, ...rest] = sub.name.trim().split(" ");
   const { data, error } = await db
     .from("clients")

@@ -29,6 +29,7 @@ const FORWARD_PIPELINE_STAGES = PIPELINE_STAGES.filter((s) => s !== "Declined" &
 import { type MergeContext } from "@/lib/merge-fields";
 import { clientName } from "@/lib/format";
 import { EmailThreadPanel } from "@/components/project/email-thread-panel";
+import { ClientReceivedCard, type ReceivedInquiry } from "@/components/project/client-received-card";
 import { PlaybookPanel } from "@/components/project/playbook-panel";
 import { PaymentLedger, type LedgerPayment } from "@/components/project/payment-ledger";
 import { CLASSIC_TABS, MakeRecurringCard, RESIDENCY_TABS, ResidencyBody, ResidencyTop, type Drawer } from "@/components/residency/residency-view";
@@ -260,6 +261,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
   // Work access (lib/work-access): full project editing, but no money and no deleting.
   const workOnly = useWorkAccess() === true;
   const [moneyFlag, setMoneyFlag] = useState<boolean | null>(null);
+  const [received, setReceived] = useState<ReceivedInquiry | null>(null);
   const noMoney = workOnly || moneyFlag === false;
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [balance, setBalance] = useState<Balance | null>(null);
@@ -375,6 +377,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
       setPayments(eventData.payments ?? []);
       setBalance(eventData.balance);
       setChangeOrders(eventData.changeOrders ?? []);
+      setReceived(eventData.received ?? null);
 
       const contractsData = await contractsRes.json();
       setContracts(contractsRes.ok ? contractsData.contracts ?? [] : []);
@@ -1316,6 +1319,15 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                       </>
                     )}
                   </GlassCard>
+
+                  <ClientReceivedCard
+                    client={event.clients ? { id: event.clients.id, first_name: event.clients.first_name, last_name: event.clients.last_name, company_name: event.clients.company_name, email: event.clients.email, phone: event.clients.phone, referral_source: event.clients.referral_source } : null}
+                    received={received}
+                    budgetRange={event.budget_range}
+                    createdAt={event.created_at}
+                    noMoney={noMoney}
+                    onEditContact={() => setEditingContact(true)}
+                  />
 
                   {changeOrders.length > 0 && (
                     <GlassCard className="flex flex-col gap-2">

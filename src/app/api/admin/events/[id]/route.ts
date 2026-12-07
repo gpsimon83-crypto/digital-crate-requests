@@ -36,9 +36,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const changeOrders = await listChangeOrdersForEvent(id).catch(() => []);
+    const received = await receivedInquiry(id);
 
-    if (noMoney) return NextResponse.json({ event: stripMoney(event), payments: [], balance: null, changeOrders: [], money: false });
-    return NextResponse.json({ event, payments, balance, changeOrders, money: true });
+    if (noMoney) return NextResponse.json({ event: stripMoney(event), payments: [], balance: null, changeOrders: [], money: false, received: stripMoney(received) });
+    return NextResponse.json({ event, payments, balance, changeOrders, money: true, received });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
@@ -157,5 +158,23 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ success: true });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
+  }
+}
+
+/**
+ * Everything the client typed into the website form that created this
+ * project, exactly as received (never the spam-check signals). Null for
+ * projects that didn't come from the form.
+ */
+async function receivedInquiry(eventId: string) {
+  const base = "kind, source, created_at, verified_at, name, email, phone, event_date, event_type, venue_name, expected_guests, budget_range, message, slot_start, preferred_dj:djs(display_name)";
+  const db = createAdminClient();
+  const read = (cols: string) => db.from("inquiry_submissions").select(cols).eq("event_id", eventId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  try {
+    let res = await read(`${base}, package:packages(name)`);
+    if (res.error) res = await read(base); // before the Services migration
+    return res.error ? null : (res.data ?? null);
+  } catch {
+    return null;
   }
 }
