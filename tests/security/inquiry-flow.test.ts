@@ -271,7 +271,7 @@ describe("consultation calls", () => {
   it("holds the slot while waiting for email confirmation; a second request for it is refused", async () => {
     const { deps, repo } = makeDeps();
     deps.slotAvailable = slot;
-    const body = { name: "Sam Rivera", email: "sam@example.com", date: "2026-11-13", time: "10:00", turnstileToken: "good-token" };
+    const body = { name: "Sam Rivera", email: "sam@example.com", phone: "312-555-0142", date: "2026-11-13", time: "10:00", turnstileToken: "good-token" };
     expect((await submitPublicRequest("consultation", body, ctx, deps)).status).toBe(200);
     expect(repo.holds.size).toBe(1);
     const other = await submitPublicRequest("consultation", { ...body, email: "other@example.com" }, { ip: "192.0.2.200", partner: false }, deps);

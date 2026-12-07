@@ -10,6 +10,7 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Plus, X, Users, Building2, ChevronRight } from "lucide-react";
 import { clientName } from "@/lib/format";
 import { useWorkAccess } from "@/lib/use-work-access";
+import { phoneProblem } from "@/lib/phone";
 
 interface ClientRow {
   id: string;
@@ -53,7 +54,9 @@ export default function AdminClientsPage() {
   }, []);
 
   async function handleAdd() {
-    if (!companyName.trim() && !(firstName.trim() && lastName.trim())) return;
+    if (!companyName.trim() && !(firstName.trim() && lastName.trim())) return setError("Give the contact a company, or a first and last name.");
+    const badPhone = phoneProblem(phone);
+    if (badPhone) return setError(badPhone);
     setAdding(true);
     setError(null);
     try {
@@ -110,6 +113,11 @@ export default function AdminClientsPage() {
         }
       />
       <div className="flex flex-col gap-4 p-6">
+        {clients && clients.some((c) => !c.phone) && (
+          <p className="rounded-[10px] border border-status-pending/40 bg-status-pending/10 p-3 text-sm" data-tour="contacts-missing-phone">
+            {clients.filter((c) => !c.phone).length} contact{clients.filter((c) => !c.phone).length === 1 ? " has" : "s have"} no phone number. Sort by Phone to see them first, then open each one and press Edit contact to add it. A phone number is now required for every new contact.
+          </p>
+        )}
         {showCreate && (
           <div className="border border-border p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -117,7 +125,7 @@ export default function AdminClientsPage() {
               <Field label="First Name" value={firstName} onChange={setFirstName} />
               <Field label="Last Name" value={lastName} onChange={setLastName} />
               <Field label="Email" value={email} onChange={setEmail} type="email" />
-              <Field label="Phone" value={phone} onChange={setPhone} />
+              <Field label="Phone (required)" value={phone} onChange={setPhone} type="tel" placeholder="(000) 000-0000" />
             </div>
             {error && <p className="mt-3 text-xs text-status-declined">{error}</p>}
             <div className="mt-4">
@@ -168,7 +176,12 @@ function columns(onDelete: (id: string) => void, workOnly = false): DataTableCol
       )
     },
     { key: "email", header: "Email", sortValue: (c) => c.email ?? "", render: (c) => <span className="text-muted">{c.email ?? "—"}</span> },
-    { key: "phone", header: "Phone", render: (c) => <span className="text-muted">{c.phone ?? "—"}</span> },
+    {
+      key: "phone",
+      header: "Phone",
+      sortValue: (c) => (c.phone ? `1${c.phone}` : "0"),
+      render: (c) => (c.phone ? <span className="text-muted">{c.phone}</span> : <span className="font-medium text-status-pending" data-tour="contact-no-phone">Missing: add one</span>)
+    },
     {
       key: "actions",
       header: "",

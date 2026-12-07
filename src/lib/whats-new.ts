@@ -19,6 +19,20 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-07-phone-required",
+    date: "2026-12-07",
+    area: "CRM",
+    title: "A phone number is now required for every client",
+    summary: "New contacts can't be saved without a phone number, and Contacts shows which existing ones are missing one so you can add it.",
+    bullets: [
+      "Required on New Contact, on the quick Add client when creating a project, and when editing a contact (it can't be cleared)",
+      "Required on the cratesdjs.com booking form and the consultation scheduler",
+      "Contacts shows how many have no phone, and marks each one: sort by Phone to see them first",
+      "The digitalcratedjs.com booking forms need their own update to require it too"
+    ],
+    link: { href: "/admin/clients", label: "Open Contacts" }
+  },
+  {
     id: "2026-12-07-client-details",
     date: "2026-12-07",
     area: "CRM",

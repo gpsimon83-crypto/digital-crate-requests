@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorMessage } from "@/lib/error-message";
 import { listClients, createClientRecord } from "@/lib/data/clients";
 import { requireWork } from "@/lib/require-work";
+import { phoneProblem } from "@/lib/phone";
 
 export async function GET() {
   const denied = await requireWork();
@@ -29,8 +30,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const badPhone = phoneProblem(body.phone);
+  if (badPhone) return NextResponse.json({ error: badPhone }, { status: 400 });
+
   try {
-    const client = await createClientRecord(body);
+    const client = await createClientRecord({ ...body, phone: String(body.phone).trim() });
     return NextResponse.json({ client });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });

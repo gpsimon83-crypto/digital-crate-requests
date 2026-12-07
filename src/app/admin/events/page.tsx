@@ -21,6 +21,7 @@ import { ActionMenu } from "@/components/ui/action-menu";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { useWorkAccess } from "@/lib/use-work-access";
+import { phoneProblem } from "@/lib/phone";
 
 interface EventRow {
   id: string;
@@ -217,6 +218,11 @@ function AdminEventsPageContent() {
       setError("First and last name are required to add a client.");
       return;
     }
+    const badPhone = phoneProblem(qcPhone);
+    if (badPhone) {
+      setError(badPhone);
+      return;
+    }
     setSavingClient(true);
     setError(null);
     try {
@@ -403,7 +409,7 @@ function AdminEventsPageContent() {
                 <Field label="First Name" value={qcFirstName} onChange={setQcFirstName} placeholder="Jamie" />
                 <Field label="Last Name" value={qcLastName} onChange={setQcLastName} placeholder="Anderson" />
                 <Field label="Email" value={qcEmail} onChange={setQcEmail} type="email" placeholder="jamie@email.com" />
-                <Field label="Phone" value={qcPhone} onChange={setQcPhone} type="tel" placeholder="(000) 000-0000" />
+                <Field label="Phone (required)" value={qcPhone} onChange={setQcPhone} type="tel" placeholder="(000) 000-0000" />
                 <div className="lg:col-span-4">
                   <Button variant="secondary" size="sm" onClick={handleQuickAddClient} disabled={savingClient}>
                     {savingClient ? "Adding…" : "Save Client"}

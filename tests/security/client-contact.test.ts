@@ -21,3 +21,23 @@ describe("a repeat inquiry from a client already on file", () => {
     expect(f.updates).toEqual([]);
   });
 });
+
+describe("a phone number is required", async () => {
+  const { inquirySchema, consultationSchema } = await import("@/lib/security/inquiry-validation");
+  const { phoneProblem } = await import("@/lib/phone");
+  const NOW = new Date("2026-12-07T18:00:00Z");
+  const base = { name: "Ozaukee High School", email: "office@example.org", eventDate: "2027-04-10", eventType: "School Dance" };
+  it("on the website booking form and the scheduler", () => {
+    const r = inquirySchema(NOW).safeParse(base);
+    expect(r.success).toBe(false);
+    expect(JSON.stringify(r.error?.issues)).toMatch(/phone number/);
+    expect(inquirySchema(NOW).safeParse({ ...base, phone: "262-555-0100" }).success).toBe(true);
+    expect(consultationSchema(NOW).safeParse({ name: "A B", email: "a@b.co", date: "2026-12-14", time: "10:00" }).success).toBe(false);
+  });
+  it("for contacts added or edited in the CRM", () => {
+    expect(phoneProblem("")).toMatch(/required/);
+    expect(phoneProblem("  ")).toMatch(/required/);
+    expect(phoneProblem("555-01")).toMatch(/check/);
+    expect(phoneProblem("(262) 555-0100")).toBeNull();
+  });
+});

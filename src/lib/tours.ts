@@ -18,6 +18,20 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-07-phone-required": [
+    {
+      path: "/admin/clients",
+      target: '[data-tour="contacts-missing-phone"], main',
+      title: "Contacts missing a phone",
+      body: "This says how many contacts have no phone number. Sort by the Phone column to bring them to the top; each one says Missing."
+    },
+    {
+      path: "/admin/clients",
+      target: '[data-tour="contact-no-phone"], main',
+      title: "Add it",
+      body: "Open the contact and press Edit contact. Phone is required there now, and on every new contact and booking form."
+    }
+  ],
   "2026-12-07-client-details": [
     {
       path: "/admin/events",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { Button } from "@/components/ui/button";
 import { FieldGroup, FieldRow, INPUT } from "@/components/layout/grid";
+import { phoneProblem } from "@/lib/phone";
 
 export type EditableContact = {
   id: string;
@@ -43,6 +44,8 @@ export function ContactEditDrawer({ contact, open, onClose, onSaved }: { contact
 
   async function save() {
     if (!d.first_name.trim() && !d.last_name.trim() && !d.company_name.trim()) return setErr("Give the contact a name or a company.");
+    const badPhone = phoneProblem(d.phone);
+    if (badPhone) return setErr(badPhone);
     const changed = Object.fromEntries(KEYS.filter((k) => d[k].trim() !== initial[k].trim()).map((k) => [k, d[k].trim() || null]));
     if (Object.keys(changed).length === 0) return onClose();
     setSaving(true);
@@ -86,7 +89,7 @@ export function ContactEditDrawer({ contact, open, onClose, onSaved }: { contact
           <legend className="mb-1 text-sm font-semibold">How to reach them</legend>
           <FieldRow>
             {input("email", "Email", { type: "email" })}
-            {input("phone", "Phone", { type: "tel" })}
+            {input("phone", "Phone (required)", { type: "tel", placeholder: "(000) 000-0000" })}
           </FieldRow>
         </fieldset>
         <fieldset className="flex flex-col gap-3">

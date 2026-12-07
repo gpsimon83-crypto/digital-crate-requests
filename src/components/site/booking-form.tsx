@@ -122,7 +122,7 @@ export function BookingForm({ djs, picked = null }: { djs: { id: string; display
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" value={name} onChange={setName} required placeholder="Your name" maxLength={100} autoComplete="name" error={fieldErrors.name} />
         <Field label="Email address" value={email} onChange={setEmail} required type="email" placeholder="your@email.com" maxLength={254} autoComplete="email" error={fieldErrors.email} />
-        <Field label="Phone number" value={phone} onChange={setPhone} type="tel" placeholder="(000) 000-0000" maxLength={30} autoComplete="tel" error={fieldErrors.phone} />
+        <Field label="Phone number" value={phone} onChange={setPhone} type="tel" required placeholder="(000) 000-0000" maxLength={30} autoComplete="tel" error={fieldErrors.phone} />
         <Field label="Event date" value={eventDate} onChange={setEventDate} required type="date" min={today} error={fieldErrors.eventDate} />
         <SelectField label="Event type" value={eventType} onChange={setEventType} required options={EVENT_TYPES.map((t) => ({ id: t, label: t }))} placeholder="Select type" />
         <SelectField

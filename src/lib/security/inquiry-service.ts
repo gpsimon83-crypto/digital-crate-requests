@@ -114,7 +114,8 @@ export async function submitPublicRequest(kind: InquiryKind, raw: unknown, ctx: 
     return { status: 400, body: { error: "Please check the form and try again." } };
   }
 
-  const schema = kind === "consultation" ? consultationSchema(now) : inquirySchema(now);
+  // The WordPress site sends its own form; until that form makes phone required too, its leads may come without one.
+  const schema = kind === "consultation" ? consultationSchema(now) : inquirySchema(now, { phoneOptional: !!ctx.partner });
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     const d = describeIssues(parsed.error.issues);

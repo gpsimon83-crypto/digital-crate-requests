@@ -230,10 +230,11 @@ export default function SchedulePage() {
               type="tel"
               maxLength={30}
               autoComplete="tel"
-              aria-label="Phone (optional)"
+              aria-label="Phone"
+              required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="Phone (optional)"
+              placeholder="Phone"
               className="rounded-[2px] border border-black/10 bg-panel px-4 py-2.5 text-sm focus:border-gold focus:outline-none"
             />
             <textarea

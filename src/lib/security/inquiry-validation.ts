@@ -28,7 +28,7 @@ const nameField = z
 
 const emailField = z.string({ error: "Please enter your email address." }).trim().max(254, "That email address is too long.").pipe(z.email("Please enter a valid email address."));
 
-const phoneField = z.preprocess(
+const optionalPhoneField = z.preprocess(
   blankToUndefined,
   z
     .string()
@@ -37,6 +37,15 @@ const phoneField = z.preprocess(
     .regex(/^[0-9+().\-\s xX#]*$/, "Please check the phone number.")
     .refine((s) => s.replace(/\D/g, "").length >= 7, "Please check the phone number.")
     .optional()
+);
+const phoneField = z.preprocess(
+  blankToUndefined,
+  z
+    .string({ error: "Please enter your phone number." })
+    .trim()
+    .max(30, "Please check the phone number.")
+    .regex(/^[0-9+().\-\s xX#]*$/, "Please check the phone number.")
+    .refine((s) => s.replace(/\D/g, "").length >= 7, "Please check the phone number.")
 );
 
 /** Fields every public form may send besides its own data. */
@@ -50,11 +59,11 @@ const metaFields = {
   submissionId: z.preprocess(blankToUndefined, z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional())
 };
 
-export function inquirySchema(now: Date = new Date()) {
+export function inquirySchema(now: Date = new Date(), opts: { phoneOptional?: boolean } = {}) {
   return z.strictObject({
     name: nameField,
     email: emailField,
-    phone: phoneField,
+    phone: opts.phoneOptional ? optionalPhoneField : phoneField,
     eventDate: z.string({ error: "Please choose your event date." }).superRefine((v, ctx) => {
       const err = checkPublicEventDate(v, now);
       if (err) ctx.addIssue({ code: "custom", message: err });

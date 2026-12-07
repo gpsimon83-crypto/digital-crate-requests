@@ -1,3 +1,4 @@
+import { phoneProblem } from "@/lib/phone";
 import { NextRequest, NextResponse } from "next/server";
 import { CLIENT_FIELDS, pickEditable } from "@/lib/editable-fields";
 import { errorMessage } from "@/lib/error-message";
@@ -29,6 +30,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const picked = pickEditable(body, CLIENT_FIELDS);
   if (!picked.ok) return NextResponse.json({ error: picked.error }, { status: 400 });
   if (Object.keys(picked.values).length === 0) return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+  if ("phone" in picked.values) {
+    const badPhone = phoneProblem(picked.values.phone);
+    if (badPhone) return NextResponse.json({ error: badPhone }, { status: 400 });
+  }
   try {
     const client = await updateClient(id, picked.values);
     return NextResponse.json({ client });
