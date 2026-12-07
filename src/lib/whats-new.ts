@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-07-email-client",
+    date: "2026-12-07",
+    area: "CRM",
+    title: "Email a client from their contact page or project",
+    summary: "A new Email client button lets you write to a client straight from their contact page, and jumps you to the email box on any project.",
+    bullets: [
+      "Contacts → open a client → Email client: pick which of their projects it's about, write a subject and message, attach files, and send",
+      "It sends from the project's DJ when they have a mailbox connected, otherwise from the office as Digital Crate DJs, and shows which before you send",
+      "Each email is saved in that project's email history and on the client's Messages tab, and their reply comes back there",
+      "On a project, Email client under the title takes you straight to the email box on the Activity tab (with templates)",
+      "For a designed email to many clients at once (a newsletter or announcement), use Communications → New email"
+    ],
+    link: { href: "/admin/clients", label: "Open Contacts" }
+  },
+  {
     id: "2026-12-05-password-reset-fix",
     date: "2026-12-05",
     area: "CRM",

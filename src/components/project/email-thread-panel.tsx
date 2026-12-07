@@ -120,6 +120,19 @@ export function EmailThreadPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId]);
 
+  // "Email client" in the project header links here (#compose): bring the box into view, ready to type.
+  const composeRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const go = () => {
+      if (window.location.hash !== "#compose") return;
+      document.getElementById("compose")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      composeRef.current?.focus({ preventScroll: true });
+    };
+    go();
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, []);
+
   function applyTemplate(templateId: string) {
     setSelectedTemplateId(templateId);
     if (!templateId) return;
@@ -198,7 +211,7 @@ export function EmailThreadPanel({
 
       {messageError && <p className="text-xs text-status-declined">{messageError}</p>}
 
-      <div className="flex flex-col gap-2">
+      <div id="compose" className="flex scroll-mt-24 flex-col gap-2" data-tour="email-compose">
         {emailTemplates.length > 0 && (
           <select
             value={selectedTemplateId}
@@ -222,6 +235,7 @@ export function EmailThreadPanel({
           className="w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none disabled:opacity-50"
         />
         <textarea
+          ref={composeRef}
           value={composeText}
           onChange={(e) => setComposeText(e.target.value)}
           placeholder={hasClient ? `Message ${clientDisplayName ?? "your client"}...` : "This project has no client linked yet."}

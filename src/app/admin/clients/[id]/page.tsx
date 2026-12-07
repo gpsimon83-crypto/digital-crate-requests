@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { money, clientName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ContactEditDrawer, type EditableContact } from "@/components/admin/contact-edit-drawer";
+import { EmailClientDrawer } from "@/components/project/email-client-drawer";
 import {
   ArrowLeft,
   Building2,
@@ -130,6 +131,7 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
   const activeTab = (searchParams.get("tab") as TabKey | null) ?? "overview";
 
   const [editOpen, setEditOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
   const [client, setClient] = useState<ClientDetail | null>(null);
   const [messages, setMessages] = useState<ClientMessage[] | null>(null);
   const [contracts, setContracts] = useState<ContractRow[] | null>(null);
@@ -152,10 +154,7 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Something went wrong."));
 
-    fetch(`/api/admin/clients/${id}/messages`)
-      .then((r) => r.json())
-      .then((data) => setMessages(data.messages ?? []))
-      .catch(() => setMessages([]));
+    loadMessages();
 
     fetch(`/api/admin/clients/${id}/contracts`)
       .then((r) => r.json())
@@ -171,7 +170,15 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
       .then((r) => r.json())
       .then((data) => setFiles(data.files ?? []))
       .catch(() => setFiles([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadMessages only reads id
   }, [id]);
+
+  function loadMessages() {
+    fetch(`/api/admin/clients/${id}/messages`)
+      .then((r) => r.json())
+      .then((data) => setMessages(data.messages ?? []))
+      .catch(() => setMessages([]));
+  }
 
   async function handleSaveNotes() {
     setSavingNotes(true);
@@ -228,6 +235,15 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="pb-16">
       {editor}
+      <EmailClientDrawer
+        key={emailOpen ? "email-open" : "email-closed"}
+        open={emailOpen}
+        onClose={() => setEmailOpen(false)}
+        clientName={name ?? "this client"}
+        clientEmail={client.email}
+        projects={client.events}
+        onSent={loadMessages}
+      />
       <Link
         href="/admin/clients"
         className="ml-6 mt-5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[1.5px] text-muted hover:text-foreground sm:ml-8"
@@ -259,6 +275,9 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
             <StatusChip tone={STATUS_TONE[client.status] ?? "muted"} className="capitalize">
               {client.status}
             </StatusChip>
+            <Button variant="primary" size="sm" onClick={() => setEmailOpen(true)} data-tour="email-client">
+              <Mail size={13} aria-hidden /> Email client
+            </Button>
             <Button variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
               <PenLine size={13} aria-hidden /> Edit contact
             </Button>
@@ -328,7 +347,8 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
         {activeTab === "messages" && (
           <GlassCard className="flex flex-col gap-3">
             <p className="text-xs text-muted">
-              Every email across all of {name}&rsquo;s events, most recent first. Reply from the relevant project&rsquo;s Activity tab.
+              Every email across all of {name}&rsquo;s events, most recent first. Reply from the relevant project&rsquo;s Activity tab, or start a new one with{" "}
+              <button type="button" className="text-gold hover:underline" onClick={() => setEmailOpen(true)}>Email client</button>.
             </p>
             {messages === null && <p className="text-sm text-muted">Loading…</p>}
             {messages !== null && messages.length === 0 && <EmptyState icon={MessageSquare} title="No emails with this client yet" />}

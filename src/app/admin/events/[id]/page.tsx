@@ -62,7 +62,8 @@ import {
   Camera,
   Music2,
   ExternalLink,
-  Trash2
+  Trash2,
+  Mail
 } from "lucide-react";
 
 interface ClientRow {
@@ -761,6 +762,15 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                 Project detail
               </p>
               <h1 className="mt-2 font-display text-4xl leading-[1.08] sm:text-[44px]">{event.title}</h1>
+              {event.clients?.email && (
+                <Link
+                  href={`/admin/events/${id}?tab=Activity#compose`}
+                  className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-gold/60 px-3 py-1 text-xs font-semibold text-gold hover:bg-gold/10"
+                  data-tour="project-email-client"
+                >
+                  <Mail size={13} aria-hidden /> Email client
+                </Link>
+              )}
               <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px]">
                 <span className="flex items-center gap-2">
                   <CalendarDays size={17} strokeWidth={1.6} className="opacity-80" />

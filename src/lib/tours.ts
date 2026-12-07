@@ -18,6 +18,34 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-07-email-client": [
+    {
+      path: "/admin/clients",
+      target: "main",
+      title: "Start from a contact",
+      body: "Open any client from Contacts to write them a new email."
+    },
+    {
+      path: "/admin/clients/*",
+      target: '[data-tour="email-client"]',
+      title: "Email client",
+      body: "Press this to write a new email. Pick which of their projects it's about, then the subject and message. It shows who it sends from before you press Send, and their reply comes back to that project.",
+      waitHint: "Open any contact to continue."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-email-client"], [data-tour="project-header"]',
+      title: "From a project",
+      body: "On a project, Email client under the title takes you straight to the email box on the Activity tab, where you can also start from a template.",
+      waitHint: "Open any project to continue."
+    },
+    {
+      path: "/admin/communications",
+      target: '[data-tour="comm-new"]',
+      title: "Many clients at once",
+      body: "For a designed email to lots of clients, like a newsletter or a holiday announcement, use New email here: design it, pick who gets it, then send."
+    }
+  ],
   "2026-12-04-automation-emails": [
     {
       path: "/admin/automations",
