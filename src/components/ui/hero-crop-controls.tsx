@@ -39,6 +39,7 @@ export function HeroCropControls({
         <div className={`relative w-full overflow-hidden ${previewHeightClass}`}>
           {photoUrl ? (
             <Image
+              data-keep-position
               src={photoUrl}
               alt="Hero preview"
               fill

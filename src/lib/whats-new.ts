@@ -26,7 +26,8 @@ export const UPDATES: UpdateEntry[] = [
     summary: "When a DJ photo is uploaded, the face is found and every crop of it (round avatars, roster cards, portal cards, venue tiles, event banners) is centered on it. Existing photos can be centered in one go.",
     bullets: [
       "Works for photos uploaded on My Profile and on Manage DJs; the face is found in the browser, and the photo itself isn't changed",
-      "Manage DJs → Center photos on faces does it for every DJ photo already uploaded (it replaces framing set by hand)",
+      "Every DJ photo on the site is positioned to put the face in the middle of whatever box it's shown in, at any size",
+      "Photos uploaded before this are centered automatically the first time an owner or admin opens Manage DJs; Center photos on faces does them all again (it replaces framing set by hand)",
       "Photos without a clear face use the upper third, where faces usually are; you can still adjust any photo's framing by hand"
     ],
     link: { href: "/admin/djs", label: "Open Manage DJs" }

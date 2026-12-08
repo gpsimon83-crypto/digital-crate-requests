@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { ViewAsBanner } from "@/components/view-as-banner";
+import { FaceCenter } from "@/components/face-center";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -64,6 +65,7 @@ export default function RootLayout({
         <ViewAsBanner />
         {children}
         <ServiceWorkerRegister />
+        <FaceCenter />
       </body>
     </html>
   );

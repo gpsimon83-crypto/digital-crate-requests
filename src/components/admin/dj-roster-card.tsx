@@ -72,6 +72,7 @@ export function Portrait({ dj, framing, sizes }: { dj: Pick<RosterDj, "display_n
           <Image
             src={dj.photo_url!}
             alt={`Photo of ${dj.display_name}`}
+            data-keep-position={framing ? "" : undefined}
             fill
             sizes={sizes ?? "(min-width: 1536px) 360px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"}
             className={cn("object-cover transition-opacity duration-300", state === "ok" ? "opacity-100" : "opacity-0")}

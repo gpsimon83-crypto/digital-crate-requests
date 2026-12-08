@@ -30,7 +30,7 @@ export function DjAvatar({
         className={cn("glow-ring block shrink-0 overflow-hidden rounded-full border border-gold/30", className)}
         style={{ width: size, height: size }}
       >
-        <Image src={stripFace(photoUrl)} alt={name} width={size} height={size} className="h-full w-full object-cover" style={{ objectPosition: facePosition(photoUrl, 1) }} />
+        <Image src={stripFace(photoUrl)} data-face={photoUrl} alt={name} width={size} height={size} className="h-full w-full object-cover" style={{ objectPosition: facePosition(photoUrl, 1) }} />
       </span>
     );
   }

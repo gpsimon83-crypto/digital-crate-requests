@@ -1,7 +1,7 @@
 "use client";
 
 import { detectFace } from "@/lib/detect-face";
-import { stripFace } from "@/lib/photo-face";
+import { faceOf, stripFace } from "@/lib/photo-face";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -67,6 +67,38 @@ export default function AdminDjsPage() {
   useEffect(() => {
     load();
   }, []);
+
+  // Photos with no face position yet (uploaded before faces were found) are
+  // centered quietly the first time an owner or admin opens this page.
+  const autoCentering = useRef(false);
+  useEffect(() => {
+    if (!djs || autoCentering.current) return;
+    let tried: string[] = [];
+    try {
+      tried = JSON.parse(localStorage.getItem("dc_face_tried") ?? "[]");
+    } catch {}
+    const todo = djs.filter((d) => d.photo_url && !faceOf(d.photo_url) && !tried.includes(d.photo_url));
+    if (!todo.length) return;
+    autoCentering.current = true;
+    void (async () => {
+      let changed = 0;
+      for (const d of todo) {
+        const face = await detectFace(stripFace(d.photo_url!));
+        tried.push(d.photo_url!);
+        if (!face) continue;
+        const r = await fetch(`/api/admin/djs/${d.id}/face`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ face }) });
+        if (r.status === 403) break; // managers can't change photos
+        if (r.ok) changed += 1;
+      }
+      try {
+        localStorage.setItem("dc_face_tried", JSON.stringify(tried.slice(-200)));
+      } catch {}
+      if (changed) {
+        setNotice(`Centered ${changed} DJ photo${changed === 1 ? "" : "s"} on the face.`);
+        await load();
+      }
+    })();
+  }, [djs]);
 
   function openDrawer(dj: DjRow) {
     setDrawerDjId(dj.id);
