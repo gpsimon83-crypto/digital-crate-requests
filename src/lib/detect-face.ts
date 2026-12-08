@@ -26,7 +26,9 @@ function imageFrom(src: Blob | string): Promise<HTMLImageElement> {
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("Couldn't read the photo"));
-    img.src = typeof src === "string" ? src : URL.createObjectURL(src);
+    // A stored photo is read through this site's own image service, so the
+    // browser lets the detector look at it whatever the storage's CORS rules.
+    img.src = typeof src === "string" ? (src.startsWith("http") ? `/_next/image?url=${encodeURIComponent(src)}&w=640&q=80` : src) : URL.createObjectURL(src);
   });
 }
 
