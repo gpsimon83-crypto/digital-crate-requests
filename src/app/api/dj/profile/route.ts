@@ -1,3 +1,4 @@
+import { faceFromForm, photoUpdateWithFace } from "@/lib/data/dj-photo-face";
 import { NextRequest, NextResponse } from "next/server";
 import { mergeSavedFraming } from "@/lib/hero-settings";
 import { errorMessage } from "@/lib/error-message";
@@ -29,7 +30,7 @@ export async function PATCH(req: NextRequest) {
     if (contentType.includes("multipart/form-data")) {
       const form = await req.formData();
       const photo = form.get("photo");
-      const update: Record<string, string> = {};
+      const update: Record<string, unknown> = {};
 
       if (photo instanceof File && photo.size > 0) {
         const ext = photo.name.split(".").pop() || "jpg";
@@ -41,7 +42,7 @@ export async function PATCH(req: NextRequest) {
         if (uploadError) throw uploadError;
 
         const { data: publicUrl } = db.storage.from("dj-photos").getPublicUrl(path);
-        update.photo_url = publicUrl.publicUrl;
+        Object.assign(update, await photoUpdateWithFace(db, djId, publicUrl.publicUrl, faceFromForm(form.get("face"))));
       }
 
       if (Object.keys(update).length === 0) {

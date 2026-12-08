@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { facePosition, stripFace } from "@/lib/photo-face";
 
 function initialsOf(name: string) {
   return name
@@ -29,7 +30,7 @@ export function DjAvatar({
         className={cn("glow-ring block shrink-0 overflow-hidden rounded-full border border-gold/30", className)}
         style={{ width: size, height: size }}
       >
-        <Image src={photoUrl} alt={name} width={size} height={size} className="h-full w-full object-cover" />
+        <Image src={stripFace(photoUrl)} alt={name} width={size} height={size} className="h-full w-full object-cover" style={{ objectPosition: facePosition(photoUrl, 1) }} />
       </span>
     );
   }

@@ -1,3 +1,4 @@
+import { heroPhotoPosition } from "@/lib/photo-face";
 import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -46,6 +47,9 @@ type DjRow = { id: string; display_name: string; photo_url: string | null; bio?:
  */
 function photoFocus(hero: unknown): { x: number; y: number } | null {
   if (!hero || typeof hero !== "object") return null;
+  // Venue tiles are square: center on the face when we know where it is.
+  const face = heroPhotoPosition(hero, 1);
+  if (face) return face;
   const h = hero as Record<string, unknown>;
   const x = Number(h.xPosition), y = Number(h.yPosition);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;

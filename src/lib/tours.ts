@@ -18,6 +18,20 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-07-photos-on-faces": [
+    {
+      path: "/admin/djs",
+      target: '[data-tour="dj-center-faces"]',
+      title: "Center photos on faces",
+      body: "Press this once to center every DJ photo already uploaded on the face: avatars, roster cards, portal cards, venue tiles and event banners. New uploads are centered automatically."
+    },
+    {
+      path: "/admin/djs",
+      target: '[data-tour="dj-roster-toolbar"], main',
+      title: "Fine-tune any photo",
+      body: "If a photo has no clear face, open the DJ and adjust its framing by hand. A change you make by hand is kept."
+    }
+  ],
   "2026-12-07-phone-required": [
     {
       path: "/admin/clients",

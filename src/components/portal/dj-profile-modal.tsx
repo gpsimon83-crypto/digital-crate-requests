@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { X } from "lucide-react";
 import { mergeHeroSettings, type HeroSettings } from "@/lib/hero-settings";
+import { heroPhotoPosition } from "@/lib/photo-face";
 
 export function DjProfileModal({
   name,
@@ -19,6 +20,7 @@ export function DjProfileModal({
   onClose: () => void;
 }) {
   const settings = mergeHeroSettings(heroSettings);
+  const facePos = heroPhotoPosition(heroSettings, 2); // the 384 × 192 photo strip
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
@@ -32,7 +34,7 @@ export function DjProfileModal({
               fill
               sizes="400px"
               className="object-cover"
-              style={{ objectPosition: `${settings.xPosition}% ${settings.yPosition}%`, transform: `scale(${settings.zoom / 100})` }}
+              style={{ objectPosition: facePos ? `${facePos.x}% ${facePos.y}%` : `${settings.xPosition}% ${settings.yPosition}%`, transform: `scale(${settings.zoom / 100})` }}
             />
           ) : (
             <div className="h-full w-full bg-gradient-to-br from-[var(--gold-light)] to-[var(--gold-dim)]" />

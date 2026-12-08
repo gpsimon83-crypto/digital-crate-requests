@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { heroPhotoPosition } from "@/lib/photo-face";
 import Image from "next/image";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export function DjProfileCard({
   const settings = mergeHeroSettings(heroSettings);
   const a = assignment(name, status ?? null);
   const hasPhoto = !!(name && photoUrl);
+  const facePos = heroPhotoPosition(heroSettings, 4 / 3);
 
   return (
     <>
@@ -52,7 +54,7 @@ export function DjProfileCard({
             fill
             sizes="(min-width: 1024px) 320px, 100vw"
             className="object-cover"
-            style={hasPhoto ? { objectPosition: `${settings.xPosition}% ${settings.yPosition}%`, transform: `scale(${settings.zoom / 100})` } : { objectPosition: "50% 42%" }}
+            style={hasPhoto ? { objectPosition: facePos ? `${facePos.x}% ${facePos.y}%` : `${settings.xPosition}% ${settings.yPosition}%`, transform: `scale(${settings.zoom / 100})` } : { objectPosition: "50% 42%" }}
           />
         </div>
         <div className="flex flex-col gap-3 p-5">

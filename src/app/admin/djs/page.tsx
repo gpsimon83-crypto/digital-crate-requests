@@ -1,5 +1,7 @@
 "use client";
 
+import { detectFace } from "@/lib/detect-face";
+import { stripFace } from "@/lib/photo-face";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -13,7 +15,7 @@ import { inFilter, type AccessFilter, type PortalAccess } from "@/lib/dj/portal-
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { cn } from "@/lib/utils";
-import { Disc3, ArrowUpRight, PenLine, Mail, SlidersHorizontal, AlertTriangle, Plus, Users, LogIn, UserX, Search, X, type LucideIcon } from "lucide-react";
+import { Disc3, ArrowUpRight, PenLine, Mail, SlidersHorizontal, AlertTriangle, Plus, Users, LogIn, UserX, Search, X, ScanFace, type LucideIcon } from "lucide-react";
 
 type DjRow = RosterDj;
 type SortKey = "az" | "za" | "access";
@@ -26,6 +28,8 @@ const ACCESS_ORDER: PortalAccess[] = ["active", "invited", "setup_sent", "disabl
 
 export default function AdminDjsPage() {
   const [djs, setDjs] = useState<DjRow[] | null>(null);
+  const [centerAsk, setCenterAsk] = useState(false);
+  const [centering, setCentering] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [adding, setAdding] = useState(false);
@@ -220,6 +224,9 @@ export default function AdminDjsPage() {
     try {
       const form = new FormData();
       form.append("photo", file);
+      // Centers the photo on the face everywhere it shows (found here, in the browser).
+      const face = await detectFace(file);
+      if (face) form.append("face", JSON.stringify(face));
       const res = await fetch(`/api/admin/djs/${djId}`, { method: "PATCH", body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to upload photo");
@@ -289,16 +296,51 @@ export default function AdminDjsPage() {
     { key: "none", label: "Not connected", n: counts.none }
   ];
 
+  /** Finds the face in every DJ photo (in this browser) and centers each photo's crops on it. */
+  async function centerAllOnFaces() {
+    setCenterAsk(false);
+    const withPhoto = (djs ?? []).filter((d) => d.photo_url);
+    let centered = 0;
+    const missed: string[] = [];
+    setCentering({ done: 0, total: withPhoto.length });
+    setError(null);
+    for (const [i, d] of withPhoto.entries()) {
+      const face = await detectFace(stripFace(d.photo_url!));
+      if (face) {
+        const r = await fetch(`/api/admin/djs/${d.id}/face`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ face }) });
+        if (r.ok) centered += 1;
+        else missed.push(d.display_name);
+      } else missed.push(d.display_name);
+      setCentering({ done: i + 1, total: withPhoto.length });
+    }
+    setCentering(null);
+    setNotice(`Centered ${centered} photo${centered === 1 ? "" : "s"} on the face.${missed.length ? ` No clear face found for ${missed.join(", ")}: adjust those by hand from each DJ's photo framing.` : ""}`);
+    await load();
+  }
+
   return (
     <>
       <PageHeader
         title="Manage DJs"
         subtitle="Your roster, profiles and portal access."
         action={
-          <Button variant="cta" onClick={() => setAddOpen(true)} className="w-fit" data-tour="dj-add">
-            <Plus size={16} aria-hidden /> Add DJ
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setCenterAsk(true)} disabled={centering !== null || !djs?.some((d) => d.photo_url)} className="w-fit" data-tour="dj-center-faces">
+              <ScanFace size={16} aria-hidden /> {centering ? `Centering ${centering.done} of ${centering.total}…` : "Center photos on faces"}
+            </Button>
+            <Button variant="cta" onClick={() => setAddOpen(true)} className="w-fit" data-tour="dj-add">
+              <Plus size={16} aria-hidden /> Add DJ
+            </Button>
+          </div>
         }
+      />
+      <ConfirmModal
+        open={centerAsk}
+        title="Center every DJ photo on the face?"
+        body="Each DJ's photo is checked for a face, here in your browser, and every crop of it (round avatars, roster cards, event banners) is moved onto the face. This replaces any framing set by hand. Photos without a clear face are left as they are."
+        confirmLabel="Center photos"
+        onConfirm={() => void centerAllOnFaces()}
+        onCancel={() => setCenterAsk(false)}
       />
       <PageShell className="flex flex-col gap-4 xl:gap-5">
         {error && (

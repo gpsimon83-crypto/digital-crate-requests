@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useRef, useState } from "react";
+import { facePosition } from "@/lib/photo-face";
 import Image from "next/image";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -166,7 +167,7 @@ export default function EventSettingsPage({
                 {heroImageUrl ? (
                   <Image src={heroImageUrl} alt="Event hero" fill sizes="500px" className="object-cover" />
                 ) : dj?.photo_url ? (
-                  <Image src={dj.photo_url} alt={dj.display_name} fill sizes="500px" className="object-cover opacity-60" />
+                  <Image src={dj.photo_url} alt={dj.display_name} fill sizes="500px" className="object-cover opacity-60" style={{ objectPosition: facePosition(dj.photo_url, 3) }} />
                 ) : (
                   <div className="flex h-full items-center justify-center text-xs text-muted">No photo set</div>
                 )}

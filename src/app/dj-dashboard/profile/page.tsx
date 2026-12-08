@@ -1,5 +1,6 @@
 "use client";
 
+import { detectFace } from "@/lib/detect-face";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -215,6 +216,9 @@ export default function DjProfilePage() {
     try {
       const form = new FormData();
       form.append("photo", file);
+      // Centers the photo on the face everywhere it shows (found here, in the browser).
+      const face = await detectFace(file);
+      if (face) form.append("face", JSON.stringify(face));
       const res = await fetch("/api/dj/profile", { method: "PATCH", body: form });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to upload photo");
