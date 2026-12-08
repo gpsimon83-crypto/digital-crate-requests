@@ -32,12 +32,44 @@ function imageFrom(src: Blob | string): Promise<HTMLImageElement> {
   });
 }
 
+/** A brighter, higher-contrast copy of the photo, for faces in dark pictures. */
+function brightened(img: HTMLImageElement): HTMLCanvasElement | null {
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  ctx.filter = "brightness(1.8) contrast(1.3)";
+  ctx.drawImage(img, 0, 0);
+  return c;
+}
+
 export async function detectFace(src: Blob | string): Promise<Face | null> {
   let img: HTMLImageElement | null = null;
   try {
     const [faceapi, loaded] = await Promise.all([load(), imageFrom(src)]);
     img = loaded;
-    const faces = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.35 }));
+    // Several tries: sizes the detector works best at, then a brightened copy
+    // for dark photos (dark suits, dark backgrounds, low light).
+    const tries: [HTMLImageElement | HTMLCanvasElement, number, number][] = [
+      [img, 416, 0.35],
+      [img, 608, 0.25],
+      [img, 320, 0.25]
+    ];
+    let faces: Awaited<ReturnType<typeof faceapi.detectAllFaces>> = [];
+    for (const [source, inputSize, scoreThreshold] of tries) {
+      faces = await faceapi.detectAllFaces(source, new faceapi.TinyFaceDetectorOptions({ inputSize, scoreThreshold }));
+      if (faces.length) break;
+    }
+    if (!faces.length) {
+      const bright = brightened(img);
+      if (bright) {
+        for (const inputSize of [416, 608]) {
+          faces = await faceapi.detectAllFaces(bright, new faceapi.TinyFaceDetectorOptions({ inputSize, scoreThreshold: 0.2 }));
+          if (faces.length) break;
+        }
+      }
+    }
     if (!faces.length) return null;
     // The biggest face is the person the photo is of.
     const main = faces.reduce((a, b) => (b.box.area > a.box.area ? b : a));

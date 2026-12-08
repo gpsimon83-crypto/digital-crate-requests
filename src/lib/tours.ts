@@ -28,8 +28,8 @@ export const TOURS: Record<string, TourStep[]> = {
     {
       path: "/admin/djs",
       target: '[data-tour="dj-roster-toolbar"], main',
-      title: "Fine-tune any photo",
-      body: "If a photo has no clear face, open the DJ and adjust its framing by hand. A change you make by hand is kept."
+      title: "Set a face by hand",
+      body: "If a photo is still off, open the DJ: under Face, tap the DJ's face in the photo (or press Find face), then Save. Every crop of the photo centers on that spot."
     }
   ],
   "2026-12-07-phone-required": [

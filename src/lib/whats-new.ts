@@ -28,7 +28,8 @@ export const UPDATES: UpdateEntry[] = [
       "Works for photos uploaded on My Profile and on Manage DJs; the face is found in the browser, and the photo itself isn't changed",
       "Every DJ photo on the site is positioned to put the face in the middle of whatever box it's shown in, at any size",
       "Photos uploaded before this are centered automatically the first time an owner or admin opens Manage DJs; Center photos on faces does them all again (it replaces framing set by hand)",
-      "Photos without a clear face use the upper third, where faces usually are; you can still adjust any photo's framing by hand"
+      "Manage DJs → open a DJ → Face: tap the face in the photo (or press Find face) if it wasn't found automatically, then Save",
+      "Photos without a face set yet are shown from the upper third, where faces usually are"
     ],
     link: { href: "/admin/djs", label: "Open Manage DJs" }
   },

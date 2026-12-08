@@ -14,6 +14,7 @@ import { FieldGroup, INPUT, MetricRow, MetricTile, PageShell } from "@/component
 import { inFilter, type AccessFilter, type PortalAccess } from "@/lib/dj/portal-access";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { FacePicker } from "@/components/admin/face-picker";
 import { cn } from "@/lib/utils";
 import { Disc3, ArrowUpRight, PenLine, Mail, SlidersHorizontal, AlertTriangle, Plus, Users, LogIn, UserX, Search, X, ScanFace, type LucideIcon } from "lucide-react";
 
@@ -616,6 +617,13 @@ export default function AdminDjsPage() {
                 {invited?.djId === drawerDj.id && (
                   <p className="text-xs text-status-approved">Invite sent to {invited.email}.</p>
                 )}
+              </GlassCard>
+            )}
+
+            {drawerDj.photo_url && (
+              <GlassCard className="flex flex-col gap-3">
+                <SectionHeader icon={ScanFace} title="Face" description="Where the face is, so the photo is centered on it everywhere." />
+                <FacePicker key={drawerDj.photo_url} djId={drawerDj.id} photoUrl={drawerDj.photo_url} onSaved={() => void load()} />
               </GlassCard>
             )}
 

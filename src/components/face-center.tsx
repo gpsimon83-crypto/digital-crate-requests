@@ -49,14 +49,15 @@ function place(img: HTMLImageElement) {
     const along = (f: number, full: number, box: number) => (full - box < 1 ? 50 : Math.min(100, Math.max(0, (((f / 100) * full - box / 2) / (full - box)) * 100)));
     pos = `${Math.round(along(face.x, W, w))}% ${Math.round(along(face.y, H, h))}%`;
   } else {
-    // No face known: keep a framing someone chose; otherwise the upper third.
-    if (img.style.objectPosition) return;
-    pos = "50% 25%";
+    // No face known: keep a framing someone chose (anything but the default
+    // middle); otherwise the upper third, where faces usually are.
+    const chosen = img.style.objectPosition;
+    if (chosen && !/^\d+(\.\d+)?% 50%$/.test(chosen)) return;
+    pos = `${chosen ? chosen.split(" ")[0] : "50%"} 25%`;
   }
-  if (img.style.objectPosition !== pos) {
-    img.style.objectPosition = pos;
-    if (img.style.transformOrigin) img.style.transformOrigin = pos;
-  }
+  if (img.style.objectPosition !== pos) img.style.objectPosition = pos;
+  // Zooming in keeps the face in view.
+  if (img.style.transform && img.style.transformOrigin !== pos) img.style.transformOrigin = pos;
 }
 
 export function FaceCenter() {
