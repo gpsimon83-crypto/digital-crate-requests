@@ -36,3 +36,16 @@ describe("links in emails read as names", () => {
     expect(emailTextFromText(`[Your portal](${O}/portal)`)).toBe(`Your portal: ${O}/portal`);
   });
 });
+
+describe("the Portal Invite text from the screenshot", () => {
+  const text = `Hi Katie,\n\nSee your package options:\n${O}/portal/events/36ee6c6c?tab=billing\nPick the one that fits and request it.\n\nYour portal:\n${O}/portal/events/36ee6c6c\nFollow your booking step by step.\n\nFirst time signing in? Create your account with this email address:\n${O}/portal/signup`;
+  it("each label line and its address become one named link (a button)", () => {
+    const html = emailHtmlFromText(text);
+    const shown = html.replace(/<a [^>]*>([^<]*)<\/a>/g, "[$1]").replace(/<[^>]+>/g, " ");
+    expect(shown).not.toMatch(/https?:\/\//);
+    expect(shown).toContain("[See your package options]");
+    expect(shown).toContain("[Your portal]");
+    expect(shown).toContain("[Create your portal account]");
+    expect(html).toContain(`href="${O}/portal/events/36ee6c6c?tab=billing"`);
+  });
+});

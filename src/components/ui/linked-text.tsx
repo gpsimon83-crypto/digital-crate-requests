@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import { linkSegments } from "@/lib/email-links";
+import { joinLabelledLinks, linkSegments } from "@/lib/email-links";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * markup. Text stays plain text (React escapes it).
  */
 export function LinkedText({ text, className }: { text: string; className?: string }) {
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const lines = joinLabelledLinks(text).replace(/\r\n/g, "\n").split("\n");
   return (
     <p className={cn("whitespace-pre-wrap", className)}>
       {lines.map((line, i) => {

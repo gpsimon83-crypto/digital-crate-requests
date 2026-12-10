@@ -18,6 +18,10 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-email-look": [
+    { path: "/admin/communications?tab=settings", target: '[data-tour="comm-email-look"], main', title: "Your email look", body: "Pick a logo or upload one, set the colors, and choose whether links show as buttons. The preview on the right is what clients receive. Save when it looks right." },
+    { path: "/admin/events/*", target: '[data-tour="email-compose"], [data-tour="project-header"]', title: "Preview before sending", body: "Email client → Preview & Send shows the email exactly as it arrives, in your email look, with Send always at the bottom.", waitHint: "Open any project, then Email client." }
+  ],
   "2026-12-10-named-links-everywhere": [
     { path: "/admin/events/*", target: '[data-tour="email-compose-preview"], [data-tour="email-compose"], [data-tour="project-header"]', title: "See it as the client will", body: "Write or pick a template with a link: the preview under the message shows it the way the client sees it, with named links.", waitHint: "Open any project, then Email client." }
   ],

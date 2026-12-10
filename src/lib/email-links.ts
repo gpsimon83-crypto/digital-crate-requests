@@ -1,3 +1,4 @@
+import { DEFAULT_EMAIL_STYLE, type EmailStyle } from "@/lib/email-style";
 /**
  * Links in emails read as a name ("Your portal"), not as the web address.
  * Every email is written as text; this turns that text into the HTML part,
@@ -86,7 +87,6 @@ const URL_RE = /https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?]/;
 const GENERIC = /^(link|url|open|visit|go|link below)$|(^|\s)(here|below|this link)$/i;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const a = (href: string, label: string) => `<a href="${esc(href)}" style="color:#A6763A;font-weight:600;text-decoration:underline;">${esc(label)}</a>`;
 
 export type LinkSegment = { text: string } | { href: string; label: string };
 
@@ -124,22 +124,61 @@ export function linkSegments(line: string): { bullet: boolean; parts: LinkSegmen
   return { bullet: false, parts };
 }
 
-/** One line of text → HTML, with every address shown as a named link. */
-function lineToHtml(line: string): string {
-  const { bullet, parts } = linkSegments(line);
-  return (bullet ? "• " : "") + parts.map((p) => ("href" in p ? a(p.href, p.label) : esc(p.text))).join("");
+/**
+ * "See your package options:" with the address alone on the next line reads
+ * as one link named by that line. Applied before showing or sending.
+ */
+export function joinLabelledLinks(text: string): string {
+  return text.replace(/^([^\n:]{2,60}?):[ \t]*\n[ \t]*(https?:\/\/\S+)[ \t]*$/gm, (_m, label: string, url: string) => (/https?:\/\//.test(label) ? _m : `[${label.trim()}](${url})`));
 }
 
-/** The HTML part of an email written as text. */
-export function emailHtmlFromText(text: string): string {
-  const paragraphs = stripEmptyLinks(text).replace(/\r\n/g, "\n").trim().split(/\n{2,}/);
-  const body = paragraphs.map((p) => `<p style="margin:0 0 14px;">${p.split("\n").map(lineToHtml).join("<br>")}</p>`).join("\n");
-  return `<!DOCTYPE html><html><body style="margin:0;padding:16px;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#2B2622;"><div style="max-width:620px;">${body}</div></body></html>`;
+/** The HTML part of an email written as text, in the office's email look. */
+export function emailHtmlFromText(text: string, style: EmailStyle = DEFAULT_EMAIL_STYLE, origin = "https://www.cratesdjs.com"): string {
+  const st = style;
+  const link = (href: string, label: string) => `<a href="${esc(href)}" style="color:${st.accentColor};font-weight:600;text-decoration:underline;">${esc(label)}</a>`;
+  const button = (href: string, label: string) =>
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px;"><tr><td style="border-radius:999px;background:${st.accentColor};"><a href="${esc(href)}" style="display:inline-block;padding:11px 22px;font-weight:700;font-size:15px;color:${st.buttonTextColor};text-decoration:none;border-radius:999px;">${esc(label)}</a></td></tr></table>`;
+  const paragraphs = joinLabelledLinks(stripEmptyLinks(text)).replace(/\r\n/g, "\n").trim().split(/\n{2,}/);
+  const body = paragraphs
+    .map((p) => {
+      const lines = p.split("\n").map((line) => {
+        const { bullet, parts } = linkSegments(line);
+        // A link alone on its line becomes a button (when that's turned on).
+        if (st.linkButtons && parts.length === 1 && "href" in parts[0]) return { block: true, html: button(parts[0].href, parts[0].label) };
+        return { block: false, html: (bullet ? "• " : "") + parts.map((x) => ("href" in x ? link(x.href, x.label) : esc(x.text))).join("") };
+      });
+      let html = "";
+      let open = false;
+      for (const l of lines) {
+        if (l.block) {
+          if (open) {
+            html += "</p>";
+            open = false;
+          }
+          html += l.html;
+        } else {
+          html += open ? `<br>${l.html}` : `<p style="margin:0 0 14px;">${l.html}`;
+          open = true;
+        }
+      }
+      if (open) html += "</p>";
+      return html;
+    })
+    .join("\n");
+  const logo = st.showLogo && st.logoUrl ? (st.logoUrl.startsWith("/") ? origin + st.logoUrl : st.logoUrl) : null;
+  return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head><body style="margin:0;padding:0;background:${st.pageColor};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${st.pageColor};"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#FFFFFF;border-radius:16px;overflow:hidden;">
+${logo ? `<tr><td align="center" style="background:${st.headerColor};padding:22px 24px;"><img src="${esc(logo)}" alt="Digital Crate DJs" height="44" style="display:block;height:44px;width:auto;border:0;"></td></tr>` : ""}
+<tr><td style="padding:28px 28px 12px;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#2B2622;">${body}</td></tr>
+</table>
+${st.footer ? `<p style="margin:14px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#7A7064;">${esc(st.footer)}</p>` : ""}
+</td></tr></table></body></html>`;
 }
 
 /** The plain-text part: [Name](address) becomes "Name: address" so it still works without HTML. */
 export function emailTextFromText(text: string): string {
-  return stripEmptyLinks(text).replace(/\[([^\]]{1,80})\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, (_m, label: string, url: string) => `${label}: ${url}`);
+  return joinLabelledLinks(stripEmptyLinks(text)).replace(/\[([^\]]{1,80})\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, (_m, label: string, url: string) => `${label}: ${url}`);
 }
 
 /** [Name]() or [Name]({{token}}) left unfilled → just the name. */

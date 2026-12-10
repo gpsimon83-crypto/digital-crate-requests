@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { Mail, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Mail } from "lucide-react";
+import { emailHtmlFromText } from "@/lib/email-links";
+import { DEFAULT_EMAIL_STYLE, normalizeEmailStyle, type EmailStyle } from "@/lib/email-style";
 
 interface EmailPreviewModalProps {
   open: boolean;
@@ -19,63 +22,95 @@ interface EmailPreviewModalProps {
   onCancel: () => void;
 }
 
-// Shows exactly what will land in the client's inbox — merge-filled subject/body
-// plus the sending DJ's signature — before the real send fires. Portaled like
-// ConfirmModal, but wider since it's showing a full email rather than a prompt.
+/**
+ * Shows the email exactly as it lands in the client's inbox (the office's
+ * email look, named links, buttons, signature) before it's sent. Fits the
+ * screen: the email scrolls inside, Back and Send stay pinned at the bottom.
+ * A full-height sheet on phones, a centered window on wider screens.
+ */
 export function EmailPreviewModal({ open, to, subject, body, signature, sending, error, fromLabel, onSend, onCancel }: EmailPreviewModalProps) {
-  if (!open) return null;
+  const [style, setStyle] = useState<EmailStyle>(DEFAULT_EMAIL_STYLE);
+
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    fetch("/api/email-style")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => live && j?.style && setStyle(normalizeEmailStyle(j.style)))
+      .catch(() => {});
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      live = false;
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onCancel]);
+
+  const html = useMemo(() => {
+    const full = signature ? `${body}\n\n${signature}` : body;
+    const origin = typeof window !== "undefined" ? window.location.origin : undefined;
+    return emailHtmlFromText(full, style, origin);
+  }, [body, signature, style]);
+
+  if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40" onClick={onCancel} />
-      <div className="relative flex w-full max-w-lg flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-[0_8px_30px_rgba(0,0,0,0.15)]">
-        <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="email-preview-title">
+      <div className="absolute inset-0 bg-black/50" onClick={onCancel} />
+      <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-card shadow-[0_12px_40px_rgba(0,0,0,0.25)] sm:h-[min(880px,calc(100dvh-3rem))] sm:max-w-2xl sm:rounded-2xl sm:border sm:border-border">
+        <header className="flex shrink-0 items-start gap-3 border-b border-border px-5 pb-4 pt-[max(16px,env(safe-area-inset-top))] sm:px-6 sm:pt-5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold" aria-hidden>
             <Mail size={18} />
           </span>
-          <div>
-            <h2 className="text-base font-semibold">Preview email</h2>
-            <p className="mt-1 text-sm text-muted">This is exactly what {to ?? "your client"} will receive.</p>
+          <div className="min-w-0 flex-1">
+            <h2 id="email-preview-title" className="text-base font-semibold">
+              Preview email
+            </h2>
+            <p className="text-sm text-muted">Exactly what {to ?? "your client"} will receive.</p>
           </div>
-        </div>
+          <button type="button" onClick={onCancel} aria-label="Close preview" className="rounded-full p-1.5 text-muted hover:bg-panel hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+            <X size={18} />
+          </button>
+        </header>
 
-        <div className="flex flex-col gap-2 rounded-[10px] border border-black/10 bg-panel p-4 text-sm">
+        <dl className="grid shrink-0 grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b border-border px-5 py-3 text-sm sm:px-6">
           {fromLabel && (
-            <p>
-              <span className="font-semibold">From: </span>
-              <span className="text-muted">{fromLabel}</span>
-            </p>
+            <>
+              <dt className="font-semibold">From</dt>
+              <dd className="min-w-0 truncate text-muted">{fromLabel}</dd>
+            </>
           )}
           {to && (
-            <p>
-              <span className="font-semibold">To: </span>
-              <span className="text-muted">{to}</span>
+            <>
+              <dt className="font-semibold">To</dt>
+              <dd className="min-w-0 truncate text-muted">{to}</dd>
+            </>
+          )}
+          <dt className="font-semibold">Subject</dt>
+          <dd className="min-w-0 text-muted">{subject || "(no subject)"}</dd>
+        </dl>
+
+        {/* The email itself, rendered as the inbox shows it (no scripts run). */}
+        <iframe title="Email preview" srcDoc={html} sandbox="" className="min-h-0 w-full flex-1 bg-white" />
+
+        <footer className="shrink-0 border-t border-border bg-card px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
+          {error && (
+            <p role="alert" className="mb-3 rounded-[10px] border border-status-declined/40 bg-status-declined/10 px-3 py-2 text-sm text-status-declined">
+              {error}
             </p>
           )}
-          <p>
-            <span className="font-semibold">Subject: </span>
-            <span className="text-muted">{subject || "(no subject)"}</span>
-          </p>
-          <div className="mt-1 whitespace-pre-wrap border-t border-black/10 pt-3">
-            {body}
-            {signature && <>{"\n\n"}<span className="text-muted">{signature}</span></>}
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="secondary" onClick={onCancel} className="min-h-11 flex-1 sm:flex-none">
+              Back to edit
+            </Button>
+            <Button variant="primary" onClick={onSend} disabled={sending} className="min-h-11 flex-1 sm:flex-none">
+              {sending ? "Sending…" : "Send email"}
+            </Button>
           </div>
-        </div>
-
-        {error && (
-          <p role="alert" className="rounded-[10px] border border-status-declined/40 bg-status-declined/10 px-3 py-2 text-sm text-status-declined">
-            {error}
-          </p>
-        )}
-
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={onCancel}>
-            Back to edit
-          </Button>
-          <Button variant="primary" size="sm" onClick={onSend} disabled={sending}>
-            {sending ? "Sending…" : "Send Email"}
-          </Button>
-        </div>
+        </footer>
       </div>
     </div>,
     document.body

@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-email-look",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "Branded emails: your logo, colors and link buttons, with a real preview",
+    summary: "Every email from a project, automation or the system now goes out in your email look (logo band, colors, links as buttons), and Preview & Send shows exactly that before you send.",
+    bullets: [
+      "Communications → Settings → Email look: pick a logo (or upload one), colors, a footer line, and whether a link on its own line shows as a button; live preview; Save",
+      "Preview & Send shows the real email; it fits the screen on desktop and phone, scrolls inside, and Back and Send stay at the bottom",
+      "A label line followed by an address (\"See your package options:\" then the link) becomes one named button",
+      "Designed emails in Communications → Templates keep their own look"
+    ],
+    link: { href: "/admin/communications?tab=settings", label: "Open Email look" },
+    action: "Run migration 0079 in Supabase (SQL editor) to save an email look."
+  },
+  {
     id: "2026-12-10-named-links-everywhere",
     date: "2026-12-10",
     area: "CRM",

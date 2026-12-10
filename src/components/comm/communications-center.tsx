@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EmailLookPanel } from "@/components/comm/email-look";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Copy, Eye, Mail, MailX, MousePointerClick, Pencil, Plus, Send, Trash2 } from "lucide-react";
@@ -454,6 +455,10 @@ function SettingsPanel({ provider }: { provider: Provider }) {
   }
 
   return (
+    <>
+    <div className="pt-6">
+      <EmailLookPanel />
+    </div>
     <section className="grid gap-8 py-6 lg:grid-cols-2" data-tour="comm-settings">
       <div>
         <h2 className="font-display text-2xl font-light">Email delivery</h2>
@@ -514,5 +519,6 @@ function SettingsPanel({ provider }: { provider: Provider }) {
         </ul>
       </div>
     </section>
+    </>
   );
 }
