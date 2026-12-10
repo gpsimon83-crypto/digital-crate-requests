@@ -75,13 +75,14 @@ export async function createFileItem(input: {
   return data as LibraryItem;
 }
 
-export async function updateTextTemplate(id: string, input: { title?: string; description?: string; subject?: string; body?: string }) {
+export async function updateTextTemplate(id: string, input: { title?: string; description?: string; subject?: string; body?: string; djCanUse?: boolean }) {
   const db = createAdminClient();
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (input.title !== undefined) updates.title = input.title;
   if (input.description !== undefined) updates.description = input.description;
   if (input.subject !== undefined) updates.subject = input.subject;
   if (input.body !== undefined) updates.body = input.body;
+  if (input.djCanUse !== undefined) updates.dj_can_use = input.djCanUse;
 
   const { data, error } = await db.from("library_items").update(updates).eq("id", id).select().single();
   if (error) throw error;

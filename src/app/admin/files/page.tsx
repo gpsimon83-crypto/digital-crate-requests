@@ -26,6 +26,8 @@ interface LibraryItem {
   file_url: string | null;
   file_name: string | null;
   created_at: string;
+  /** DJs can pick it from their projects (migration 0077; missing = yes). */
+  dj_can_use?: boolean;
 }
 
 const CATEGORY_TABS: { key: Category | "all"; label: string }[] = [
@@ -347,6 +349,26 @@ function AdminLibraryPageInner() {
                           {item.description && <p className="mt-0.5 text-sm text-muted">{item.description}</p>}
                           {item.category === "email_template" && item.subject && (
                             <p className="mt-1 text-xs text-muted">Subject: {item.subject}</p>
+                          )}
+                          {item.category === "email_template" && (
+                            <label className="mt-2 inline-flex items-center gap-2 text-xs" data-tour="library-dj-can-use">
+                              <input
+                                type="checkbox"
+                                checked={item.dj_can_use !== false}
+                                onChange={async (e) => {
+                                  const v = e.target.checked;
+                                  setItems((list) => (list ?? []).map((x) => (x.id === item.id ? { ...x, dj_can_use: v } : x)));
+                                  const r = await fetch(`/api/admin/library/${item.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dj_can_use: v }) });
+                                  if (!r.ok) {
+                                    const j = await r.json().catch(() => ({}));
+                                    setItems((list) => (list ?? []).map((x) => (x.id === item.id ? { ...x, dj_can_use: !v } : x)));
+                                    setError(j.error || "Couldn't update.");
+                                  }
+                                }}
+                                className="accent-[var(--gold)]"
+                              />
+                              DJs can use in project emails
+                            </label>
                           )}
                         </div>
                       </div>

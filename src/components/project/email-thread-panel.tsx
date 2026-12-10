@@ -25,7 +25,10 @@ interface EmailTemplateOption {
   title: string;
   subject: string | null;
   body: string | null;
+  source?: "builtin" | "communications" | "library";
 }
+
+const SOURCE_LABEL = { builtin: "Ready-made", communications: "Communications", library: "Library" } as const;
 
 export function EmailThreadPanel({
   eventId,
@@ -106,9 +109,10 @@ export function EmailThreadPanel({
 
   async function loadEmailTemplates() {
     try {
-      const res = await fetch("/api/admin/library?category=email_template");
+      // Admins get every template; a DJ gets only the ones an admin allowed.
+      const res = await fetch(`/api/events/${eventId}/email-templates`, { cache: "no-store" });
       const data = await res.json();
-      if (res.ok) setEmailTemplates(withBuiltinTemplates<EmailTemplateOption>(data.items ?? []));
+      if (res.ok) setEmailTemplates(data.templates ?? []);
     } catch {
       // template picker just won't have options — compose box still works freeform
     }
@@ -238,11 +242,18 @@ export function EmailThreadPanel({
             className="rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-xs focus:border-gold focus:outline-none disabled:opacity-50"
           >
             <option value="">Use a template…</option>
-            {emailTemplates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.title}
-              </option>
-            ))}
+            {(["builtin", "communications", "library"] as const).map((src) => {
+              const list = emailTemplates.filter((t) => (t.source ?? "library") === src);
+              return list.length ? (
+                <optgroup key={src} label={SOURCE_LABEL[src]}>
+                  {list.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null;
+            })}
           </select>
         )}
         <input

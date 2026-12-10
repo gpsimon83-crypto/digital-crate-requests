@@ -18,6 +18,27 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-dj-email-templates": [
+    {
+      path: "/admin/communications?tab=templates",
+      target: '[data-tour="comm-dj-can-use"], [data-tour="comm-template"]',
+      title: "Choose what DJs can send",
+      body: "Client and Personal templates show in every project's Use a template… for you. Tick DJs can use in project emails to let DJs pick it from their projects too."
+    },
+    {
+      path: "/admin/files?category=email_template",
+      target: '[data-tour="library-dj-can-use"], main',
+      title: "Library templates too",
+      body: "Library email templates have the same switch. They start on, so DJs keep the templates they already had; untick any that should stay office-only."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="email-compose"], [data-tour="project-header"]',
+      title: "Pick one when you email a client",
+      body: "On a project, Email client → Use a template… lists Ready-made, Communications and Library templates, filled in for this project. Read it over, then Send.",
+      waitHint: "Open any project from All Projects, then Email client."
+    }
+  ],
   "2026-12-10-portal-invite-email": [
     {
       path: "/admin/events/*",

@@ -19,6 +19,22 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-dj-email-templates",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "Communications templates in project emails; you choose which ones DJs can use",
+    summary: "Your Client and Personal templates from Communications now show under Use a template… when you email a client from a project. Each template has a \"DJs can use\" switch, so DJs only see the emails you allow.",
+    bullets: [
+      "Project → Email client → Use a template…: grouped as Ready-made, Communications and Library",
+      "Communications templates are sent as a plain email from the project (with your signature), with the client's name, date, venue and portal link filled in. Designed sends still go from Communications",
+      "Communications → Templates: \"DJs can use in project emails\" on each Client/Personal template (off to start)",
+      "Library → Email Templates: the same switch (on to start, so DJs keep what they had)",
+      "Clients and school/venue logins never see templates"
+    ],
+    link: { href: "/admin/communications?tab=templates", label: "Open Templates" },
+    action: "Run migration 0077 in Supabase (SQL editor) to turn on the DJ switches."
+  },
+  {
     id: "2026-12-10-portal-invite-email",
     date: "2026-12-10",
     area: "CRM",

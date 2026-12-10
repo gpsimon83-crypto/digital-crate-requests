@@ -25,6 +25,21 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params;
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Invalid design" }, { status: 400 });
+  // Just the "DJs can use" switch.
+  if (typeof body.dj_can_use === "boolean" && !("blocks" in body)) {
+    try {
+      const db = createAdminClient();
+      const { data, error } = await db.from("comm_email_designs").update({ dj_can_use: body.dj_can_use, updated_by: auth.userId }).eq("id", id).is("archived_at", null).select("id, dj_can_use").maybeSingle();
+      if (error) {
+        if (/dj_can_use/.test(error.message)) return NextResponse.json({ error: "Run migration 0077 in Supabase first, then try again." }, { status: 503 });
+        throw error;
+      }
+      if (!data) return NextResponse.json({ error: "Design not found" }, { status: 404 });
+      return NextResponse.json({ design: data });
+    } catch (err) {
+      return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
+    }
+  }
   const design = sanitizeDesign(body);
   try {
     const db = createAdminClient();

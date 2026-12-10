@@ -12,18 +12,21 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const { id } = await params;
   const body = await req.json();
-  const { title, description, subject, body: emailBody } = body as {
+  const { title, description, subject, body: emailBody, dj_can_use } = body as {
     title?: string;
     description?: string;
     subject?: string;
     body?: string;
+    dj_can_use?: boolean;
   };
 
   try {
-    const item = await updateTextTemplate(id, { title, description, subject, body: emailBody });
+    const item = await updateTextTemplate(id, { title, description, subject, body: emailBody, djCanUse: typeof dj_can_use === "boolean" ? dj_can_use : undefined });
     return NextResponse.json({ item });
   } catch (err) {
-    return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
+    const msg = errorMessage(err);
+    if (/dj_can_use/.test(msg)) return NextResponse.json({ error: "Run migration 0077 in Supabase first, then try again." }, { status: 503 });
+    return NextResponse.json({ error: msg }, { status: 503 });
   }
 }
 

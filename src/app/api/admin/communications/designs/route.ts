@@ -12,9 +12,12 @@ export async function GET() {
   try {
     await ensureStarterDesigns();
     const db = createAdminClient();
-    const { data, error } = await db.from("comm_email_designs").select(LIST_COLS).is("archived_at", null).order("updated_at", { ascending: false });
-    if (error) throw error;
-    return NextResponse.json({ designs: data ?? [] });
+    // dj_can_use comes with migration 0077; before it, list without it.
+    let r = await db.from("comm_email_designs").select(`${LIST_COLS}, dj_can_use`).is("archived_at", null).order("updated_at", { ascending: false });
+    const djReady = !r.error;
+    if (r.error) r = (await db.from("comm_email_designs").select(LIST_COLS).is("archived_at", null).order("updated_at", { ascending: false })) as typeof r;
+    if (r.error) throw r.error;
+    return NextResponse.json({ designs: r.data ?? [], djReady });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }

@@ -31,6 +31,8 @@ interface DesignRow {
   audience: string;
   is_starter: boolean;
   updated_at: string;
+  /** DJs can pick it when they email a client from a project (migration 0077). */
+  dj_can_use?: boolean;
 }
 
 interface SendRow {
@@ -93,6 +95,7 @@ export function CommunicationsCenter({ tab }: { tab: CommTab }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [toggleError, setToggleError] = useState<string | null>(null);
   const [openSend, setOpenSend] = useState<string | null>(null);
   const [audienceFilter, setAudienceFilter] = useState<"all" | EmailAudience>("all");
 
@@ -235,7 +238,20 @@ export function CommunicationsCenter({ tab }: { tab: CommTab }) {
               onDuplicate={(id) => createDesign(id)}
               onDelete={setDeleteId}
               onNew={() => createDesign(undefined, audienceFilter === "all" ? "client" : audienceFilter)}
+              onToggleDj={async (id, v) => {
+                setDesigns((list) => (list ?? []).map((d) => (d.id === id ? { ...d, dj_can_use: v } : d)));
+                const r = await fetch(`/api/admin/communications/designs/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dj_can_use: v }) });
+                if (!r.ok) {
+                  const j = await r.json().catch(() => ({}));
+                  setDesigns((list) => (list ?? []).map((d) => (d.id === id ? { ...d, dj_can_use: !v } : d)));
+                  setToggleError(j.error || "Couldn't update.");
+                } else setToggleError(null);
+              }}
             />
+            {toggleError && <p role="alert" className="mt-3 text-sm text-status-declined">{toggleError}</p>}
+            <p className="mt-4 text-xs text-muted">
+              Client and Personal templates also show under Use a template… when you email a client from a project. Turn on <b>DJs can use</b> to let DJs pick it from their projects too.
+            </p>
           </section>
         )}
 
@@ -267,7 +283,8 @@ function DesignGrid({
   onDuplicate,
   onDelete,
   onNew,
-  compact
+  compact,
+  onToggleDj
 }: {
   designs: DesignRow[];
   loading: boolean;
@@ -275,6 +292,8 @@ function DesignGrid({
   onDelete: (id: string) => void;
   onNew?: () => void;
   compact?: boolean;
+  /** Templates tab: the "DJs can use" switch (client/personal templates). */
+  onToggleDj?: (id: string, v: boolean) => void;
 }) {
   if (loading) return <p className="text-sm text-muted">Loading…</p>;
   if (!designs.length) return <EmptyState icon={Mail} title="No templates yet" body="Create your first email with New email." />;
@@ -302,6 +321,12 @@ function DesignGrid({
               </Button>
               <span className="ml-auto text-[11px] text-muted">{AUDIENCE_LABELS[normalizeAudience(d.audience)]}</span>
             </div>
+            {onToggleDj && ["client", "personal"].includes(normalizeAudience(d.audience)) && (
+              <label className="mt-2 flex items-center gap-2 border-t border-border pt-2 text-xs" data-tour="comm-dj-can-use">
+                <input type="checkbox" checked={!!d.dj_can_use} onChange={(e) => onToggleDj(d.id, e.target.checked)} className="accent-[var(--gold)]" />
+                DJs can use in project emails
+              </label>
+            )}
           </div>
         </div>
       ))}
