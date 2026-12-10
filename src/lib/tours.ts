@@ -18,6 +18,21 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-portal-invite-email": [
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-email-client"], [data-tour="project-header"]',
+      title: "Invite the client to their portal",
+      body: "Email client opens the compose box. Pick Use a template… → Portal Invite: Your Package Options; the package, portal and sign-up links fill in for this project. Read it over, then Send.",
+      waitHint: "Open an inquiry from All Projects."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-portal-chip"], [data-tour="project-header"]',
+      title: "Then see if they opened it",
+      body: "Once they sign in, this shows that the portal was opened and when."
+    }
+  ],
   "2026-12-10-portal-visits-tour": [
     {
       path: "/admin/events/*",

@@ -16,7 +16,8 @@ import { officeCopyFor, officeInbox } from "@/lib/office-copy";
 import { sendSystemEmail, systemEmailAddress, systemEmailReady } from "@/lib/send-system-email";
 import { recordOutboundMessage } from "@/lib/data/email";
 import { flagDeliveryFailure } from "@/lib/notify-submission";
-import { fillMergeFields, type MergeContext } from "@/lib/merge-fields";
+import { fillMergeFields, packageLinkFor, type MergeContext } from "@/lib/merge-fields";
+import { isSchoolEvent } from "@/lib/venue/school-server";
 import { isStaffRole, accountRole } from "@/lib/roles";
 import { TRIGGERS, parseDateTrigger } from "@/lib/automation-capabilities";
 import type { EventCategory } from "@/lib/event-category";
@@ -26,7 +27,7 @@ export { TRIGGERS };
 const OFFICE_NAME = "Digital Crate DJs";
 
 const EVENT_SELECT =
-  "id, event_code, client_id, title, event_type, event_category, service_type, status, event_status, starts_at, ends_at, created_at, contract_status, quoted_amount, final_amount, dj_id, djs(display_name), venues(name), clients(first_name, last_name, company_name, email, referral_source)";
+  "id, event_code, client_id, title, event_type, event_category, service_type, status, event_status, starts_at, ends_at, created_at, contract_status, quoted_amount, final_amount, dj_id, venue_id, djs(display_name), venues(name), clients(first_name, last_name, company_name, email, referral_source)";
 
 interface EventContext {
   id: string;
@@ -105,7 +106,7 @@ async function getReviewUrl(): Promise<string | undefined> {
   return data?.review_url ?? undefined;
 }
 
-function buildMergeContext(event: EventContext, origin: string, reviewUrl?: string): MergeContext {
+function buildMergeContext(event: EventContext, origin: string, reviewUrl?: string, school = false): MergeContext {
   const client = event.clients;
   const clientName = client ? client.company_name || [client.first_name, client.last_name].filter(Boolean).join(" ") : undefined;
   return {
@@ -119,6 +120,8 @@ function buildMergeContext(event: EventContext, origin: string, reviewUrl?: stri
     venueName: event.venues?.name ?? undefined,
     djName: event.djs?.display_name ?? undefined,
     portalLink: `${origin}/portal/events/${event.id}`,
+    packageLink: packageLinkFor(origin, event.id, school),
+    signupLink: `${origin}/portal/signup`,
     eventCode: event.event_code
   };
 }
@@ -155,7 +158,8 @@ async function runAction(action: AutomationAction, event: EventContext, origin: 
       if (!template || !template.body) return "Skipped — email template not found";
 
       const reviewUrl = await getReviewUrl();
-      const ctx = buildMergeContext(event, origin, reviewUrl);
+      const school = event.event_category === "school_dance" || (await isSchoolEvent(createAdminClient(), event as { venue_id?: string | null; event_category?: string | null }).catch(() => false));
+      const ctx = buildMergeContext(event, origin, reviewUrl, school);
       // The project tag lets the client's reply be filed back into this project's thread.
       const tag = `[${event.event_code}]`;
       const filled = fillMergeFields(template.subject || event.title || "Update from Digital Crate DJs", ctx).trim();

@@ -26,7 +26,7 @@ import { EVENT_CATEGORY_LABELS } from "@/lib/event-category";
 // exceptions handled via the Pipeline Stage dropdown in the sidebar, not
 // steps a project "arrives at" in sequence.
 const FORWARD_PIPELINE_STAGES = PIPELINE_STAGES.filter((s) => s !== "Declined" && s !== "Archived");
-import { type MergeContext } from "@/lib/merge-fields";
+import { packageLinkFor, type MergeContext } from "@/lib/merge-fields";
 import { clientName } from "@/lib/format";
 import { EmailThreadPanel } from "@/components/project/email-thread-panel";
 import { ClientReceivedCard, type ReceivedInquiry } from "@/components/project/client-received-card";
@@ -331,6 +331,8 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
       depositAmount: !noMoney && event.deposit_amount != null ? money(Math.round(event.deposit_amount * 100)) : undefined,
       balanceDue: noMoney ? undefined : money(balanceCents),
       portalLink: `${origin}/portal/events/${id}`,
+      packageLink: packageLinkFor(origin, id, event.event_category === "school_dance" || !!venueMedia?.isSchool),
+      signupLink: `${origin}/portal/signup`,
       schedulerLink: `${origin}/schedule`,
       eventCode: event.event_code
     };

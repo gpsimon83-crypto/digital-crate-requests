@@ -17,6 +17,10 @@ export interface MergeContext {
   depositAmount?: string;
   balanceDue?: string;
   portalLink?: string;
+  /** Where the client picks a package: the package builder, or a school dance's Booking & Billing tab. */
+  packageLink?: string;
+  /** First time in the portal: create an account with the email on file. */
+  signupLink?: string;
   schedulerLink?: string;
   eventCode?: string;
   reviewLink?: string;
@@ -39,10 +43,17 @@ export const MERGE_TOKENS: { token: string; label: string }[] = [
   { token: "deposit_amount", label: "Deposit amount" },
   { token: "balance_due", label: "Balance due" },
   { token: "portal_link", label: "Client portal link" },
+  { token: "package_link", label: "Package options link (in the portal)" },
+  { token: "portal_signup_link", label: "Create portal account link" },
   { token: "scheduler_link", label: "Booking/scheduler link" },
   { token: "event_code", label: "Event code" },
   { token: "review_link", label: "Review link (Google/The Knot/etc.)" }
 ];
+
+/** The portal page where this event's client chooses a package. */
+export function packageLinkFor(origin: string, eventId: string, school: boolean): string {
+  return school ? `${origin}/portal/events/${eventId}?tab=billing` : `${origin}/portal/events/${eventId}/package`;
+}
 
 export function fillMergeFields(text: string, ctx: MergeContext): string {
   const values: Record<string, string> = {
@@ -60,6 +71,8 @@ export function fillMergeFields(text: string, ctx: MergeContext): string {
     deposit_amount: ctx.depositAmount || "TBD",
     balance_due: ctx.balanceDue || "$0",
     portal_link: ctx.portalLink || "",
+    package_link: ctx.packageLink || ctx.portalLink || "",
+    portal_signup_link: ctx.signupLink || "",
     scheduler_link: ctx.schedulerLink || "",
     event_code: ctx.eventCode || "",
     review_link: ctx.reviewLink || ""

@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-portal-invite-email",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "Email template: invite an inquiry to their portal and package options",
+    summary: "A ready-made email, \"Portal Invite: Your Package Options\", that sends the client their package options, their portal link and how to create their login. The links fill in for each project.",
+    bullets: [
+      "On a project: Activity → compose → Use a template… → Portal Invite: Your Package Options, then Send",
+      "Package options open the package builder, or Booking & Billing for a school dance",
+      "New fill-ins for any template: {{package_link}} and {{portal_signup_link}}",
+      "Optional automation \"Portal invite for new inquiries\" (off until you turn it on in Automations) sends it to every new lead",
+      "Edit the wording in Library → Email templates"
+    ],
+    action: "Run migration 0076 in Supabase (SQL editor); it adds the template."
+  },
+  {
     id: "2026-12-10-portal-visits-tour",
     date: "2026-12-10",
     area: "CRM",
