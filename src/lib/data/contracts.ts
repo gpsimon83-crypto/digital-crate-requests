@@ -25,6 +25,41 @@ export interface ContractRow {
   esign_status: string | null;
   created_at: string;
   updated_at: string;
+  /** Terms frozen when issued (migration 0078). */
+  issued_amount?: number | null;
+  issued_deposit?: number | null;
+  issued_package?: { name: string | null; price: number | null; pricing_type: string | null; hours: number | null } | null;
+  issued_event?: { starts_at: string | null; ends_at: string | null; timezone: string | null; venue: string | null; guests: number | null } | null;
+  replaced_by?: string | null;
+}
+
+/** Every quote issued on a project, newest first, with the current one marked. For the client and staff. */
+export async function listIssuedQuotes(eventId: string) {
+  const db = createAdminClient();
+  let data: unknown[] | null = null;
+  try {
+    const r = await db.from("contracts").select("*").eq("event_id", eventId).not("sent_at", "is", null).order("sent_at", { ascending: false });
+    if (r.error) return [];
+    data = r.data;
+  } catch {
+    return [];
+  }
+  const rows = (data ?? []) as ContractRow[];
+  const currentId = rows.find((r) => !r.replaced_by && (r.status === "sent" || r.status === "signed"))?.id ?? null;
+  return rows.map((r, i) => ({
+    id: r.id,
+    number: rows.length - i,
+    title: r.title,
+    status: r.status,
+    sentAt: r.sent_at,
+    signedAt: r.signed_at,
+    voidedAt: r.voided_at,
+    current: r.id === currentId,
+    amount: r.issued_amount ?? null,
+    deposit: r.issued_deposit ?? null,
+    packageName: r.issued_package?.name ?? null,
+    event: r.issued_event ?? null
+  }));
 }
 
 interface EventJoinRow {
@@ -282,8 +317,12 @@ export async function sendContract(id: string, force = false) {
     .single();
   if (error) throw error;
 
+  await recordIssuedTerms(existing.event_id, id);
+
   try {
-    await trySendViaSignWell(existing.event_id, id, existing.title, existing.body);
+    // Test projects sign in the portal only (SignWell would email the fictional signer).
+    const { isTestEvent } = await import("@/lib/test-projects");
+    if (!(await isTestEvent(db, existing.event_id))) await trySendViaSignWell(existing.event_id, id, existing.title, existing.body);
   } catch (err) {
     // A SignWell failure shouldn't block the contract from being marked
     // sent — staff still see it in Contracts and can retry/investigate;
@@ -293,6 +332,46 @@ export async function sendContract(id: string, force = false) {
 
   await syncEventContractStatus(existing.event_id);
   return data as ContractRow;
+}
+
+/**
+ * Freezes what this quote was issued with (price, retainer, package, date and
+ * venue) so a revised quote never rewrites earlier terms, and marks earlier
+ * issued quotes on the project as replaced by this one. Needs migration 0078;
+ * does nothing before it.
+ */
+export async function recordIssuedTerms(eventId: string, contractId: string) {
+  const db = createAdminClient();
+  try {
+    const { data: ev } = await db
+      .from("events")
+      .select("quoted_amount, final_amount, deposit_amount, package_snapshot, starts_at, ends_at, timezone, expected_guests, venues(name)")
+      .eq("id", eventId)
+      .maybeSingle();
+    if (!ev) return;
+    const snap = ev.package_snapshot as { name?: string; price?: number | null; pricing_type?: string; hours?: number | null } | null;
+    const venue = (Array.isArray(ev.venues) ? ev.venues[0] : ev.venues) as { name?: string } | null;
+    const { error } = await db
+      .from("contracts")
+      .update({
+        issued_amount: ev.final_amount ?? ev.quoted_amount ?? null,
+        issued_deposit: ev.deposit_amount ?? null,
+        issued_package: snap ? { name: snap.name ?? null, price: snap.price ?? null, pricing_type: snap.pricing_type ?? null, hours: snap.hours ?? null } : null,
+        issued_event: { starts_at: ev.starts_at, ends_at: ev.ends_at, timezone: ev.timezone, venue: venue?.name ?? null, guests: ev.expected_guests ?? null }
+      })
+      .eq("id", contractId)
+      .is("issued_event", null);
+    if (error) return; // migration 0078 not run yet
+    await db
+      .from("contracts")
+      .update({ replaced_by: contractId })
+      .eq("event_id", eventId)
+      .neq("id", contractId)
+      .not("sent_at", "is", null)
+      .is("replaced_by", null);
+  } catch {
+    // terms snapshot is best-effort
+  }
 }
 
 export async function voidContract(id: string, reason?: string) {

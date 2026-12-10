@@ -51,7 +51,14 @@ export async function getClientForAuthUser(userId: string) {
  * (lib/venue/school-server), who may sign, pay and approve only when an
  * admin has ticked "Can sign & pay" for them.
  */
-export async function getPortalActor(userId: string, eventId: string): Promise<{ client: NonNullable<Awaited<ReturnType<typeof getClientForAuthUser>>>; viaSchool: boolean; canSignPay: boolean } | null> {
+export type TestRole = "advisor" | "billing";
+
+export async function getPortalActor(
+  userId: string,
+  eventId: string
+): Promise<{ client: NonNullable<Awaited<ReturnType<typeof getClientForAuthUser>>>; viaSchool: boolean; canSignPay: boolean; actingAs?: { role: TestRole; label: string } } | null> {
+  const acting = await staffActingOnTest(userId, eventId);
+  if (acting) return acting;
   const own = await getClientForAuthUser(userId);
   if (own) {
     const mine = await getClientEvent(own.id, eventId);
@@ -121,3 +128,30 @@ export async function updateClientEventNight(
   return data;
 }
 
+
+/**
+ * Test projects only (events.is_test): staff previewing the client portal can
+ * act as the school advisor (no signing or paying) or the billing contact
+ * (signs and pays), chosen in the preview banner (cookie dcdj_test_role).
+ * Real projects stay read-only in preview.
+ */
+async function staffActingOnTest(userId: string, eventId: string) {
+  try {
+    const { cookies } = await import("next/headers");
+    const role = (await cookies()).get("dcdj_test_role")?.value;
+    if (role !== "advisor" && role !== "billing") return null;
+    const db = createAdminClient();
+    const { data: ev } = await db.from("events").select("client_id, is_test, billing_contact").eq("id", eventId).maybeSingle();
+    if (!ev?.is_test || !ev.client_id) return null;
+    const { data: u } = await db.auth.admin.getUserById(userId);
+    const { accountRole, isStaffRole } = await import("@/lib/roles");
+    if (!isStaffRole(accountRole(u?.user))) return null;
+    const { data: client } = await db.from("clients").select("*").eq("id", ev.client_id).maybeSingle();
+    if (!client) return null;
+    const billing = (ev.billing_contact ?? null) as { name?: string } | null;
+    const label = role === "billing" ? `${billing?.name || "Billing contact"} (billing contact, test)` : `${[client.first_name, client.last_name].filter(Boolean).join(" ") || "School advisor"} (advisor, test)`;
+    return { client, viaSchool: true, canSignPay: role === "billing", actingAs: { role: role as TestRole, label } };
+  } catch {
+    return null;
+  }
+}

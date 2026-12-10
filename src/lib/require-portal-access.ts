@@ -29,7 +29,16 @@ export async function requirePortalReadAccess(eventId: string) {
       .eq("id", eventId)
       .maybeSingle();
     if (!event) return { authorized: false as const, status: 404, error: "Event not found" };
-    return { authorized: true as const, event, isStaffPreview: true, canSignPay: false, viaSchool: false };
+    // A test project can be worked as the advisor or billing contact (see getPortalActor).
+    const acting = (event as { is_test?: boolean }).is_test ? await getPortalActor(user.id, eventId) : null;
+    return {
+      authorized: true as const,
+      event,
+      isStaffPreview: true,
+      canSignPay: acting?.canSignPay ?? false,
+      viaSchool: acting?.viaSchool ?? false,
+      actingAs: acting?.actingAs ?? null
+    };
   }
 
   const actor = await getPortalActor(user.id, eventId);

@@ -19,6 +19,26 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-school-booking-flow",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "School bookings: test projects, quote history, QuickBooks invoice links and the school date rule",
+    summary: "Run a full school booking safely with a TEST project, see every issued quote with the current one marked, link QuickBooks invoices to a project, and a school's date now confirms only once the contract is signed and the retainer is received.",
+    bullets: [
+      "Projects → Test school booking: a fictional Sample High School, advisor and DJ marked TEST. Test projects never email, text, charge cards, run automations, sync to Google Calendar, block a real DJ, or count in reports",
+      "In a test project's client preview, Act as the school advisor or the billing contact to work it through the real screens",
+      "Quotes: each issued quote keeps its price, retainer, package and date; the current one is marked and earlier ones are kept as Replaced (project Details and the client's Booking & Billing)",
+      "QuickBooks: link an invoice by number with due date, total, paid and its QuickBooks pay link; the school's billing staff see View & Pay in QuickBooks. Invoices are still created, edited and paid in QuickBooks",
+      "School dances confirm only with a signed contract and the retainer received (Stripe, or paid on a linked QuickBooks retainer invoice). Accepting a quote or linking an invoice never confirms by itself",
+      "School requests: an optional room, and a repeat of the same request no longer makes a second project",
+      "The client's date shows \"Requested · not confirmed yet\" until it's confirmed, with a \"What you asked for\" summary",
+      "A \"Reply owed\" chip on the project shows when the client is waiting on you",
+      "Schools can add their billing contact and a purchase order number"
+    ],
+    link: { href: "/admin/events", label: "Open Projects" },
+    action: "Run migration 0078 in Supabase (SQL editor)."
+  },
+  {
     id: "2026-12-10-named-email-links",
     date: "2026-12-10",
     area: "CRM",

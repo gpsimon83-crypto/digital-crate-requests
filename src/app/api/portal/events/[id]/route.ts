@@ -5,7 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getPortalClient, updateClientEventNight } from "@/lib/data/portal";
 import { requirePortalReadAccess } from "@/lib/require-portal-access";
 import { listEventPayments, computeBalance } from "@/lib/data/payments";
-import { listContractsForEvent } from "@/lib/data/contracts";
+import { listContractsForEvent, listIssuedQuotes } from "@/lib/data/contracts";
+import { listEventInvoices, withQuickBooksPaid } from "@/lib/data/invoices";
+import { conversationState } from "@/lib/conversation-state";
 import { listChangeOrdersForEvent } from "@/lib/data/contract-change-orders";
 import { listUpcomingMeetingsForClient } from "@/lib/data/event-meetings";
 import { schoolBlock } from "@/lib/school/server";
@@ -31,7 +33,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     let balance = computeBalance(event, []);
     try {
       payments = await listEventPayments(id);
-      balance = computeBalance(event, payments);
+      balance = withQuickBooksPaid(computeBalance(event, payments), await listEventInvoices(createAdminClient(), id));
       // Clients see their own payments, not staff notes or voided entries.
       payments = payments
         .filter((p) => p.status !== "voided")
@@ -71,7 +73,26 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
         venueMedia = null;
       }
     }
-    return NextResponse.json({ event, payments, balance, contract, changeOrders, meetings, staffPreview: access.isStaffPreview, portalThemeByCategory, school, venueMedia });
+    const quotes = await listIssuedQuotes(id);
+    const invoices = await listEventInvoices(createAdminClient(), id);
+    return NextResponse.json({
+      event,
+      payments,
+      balance,
+      contract,
+      changeOrders,
+      meetings,
+      staffPreview: access.isStaffPreview,
+      actingAs: (access as { actingAs?: unknown }).actingAs ?? null,
+      canSignPay: access.canSignPay,
+      portalThemeByCategory,
+      school,
+      venueMedia,
+      quotes,
+      // QuickBooks invoices: only for those who can pay (school billing staff, or the client).
+      invoices: access.canSignPay || !access.viaSchool ? invoices : [],
+      conversation: await conversationState(createAdminClient(), id)
+    });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
@@ -105,6 +126,30 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       ...(venueLoadInNotes !== undefined ? { venue_load_in_notes: venueLoadInNotes } : {})
     });
     if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+
+    // The school's billing contact and purchase order number (migration 0078).
+    const { billingContact, poNumber } = body as { billingContact?: { name?: unknown; email?: unknown; phone?: unknown } | null; poNumber?: unknown };
+    if (billingContact !== undefined || poNumber !== undefined) {
+      const db = createAdminClient();
+      const patch: Record<string, unknown> = {};
+      if (billingContact !== undefined) {
+        const name = String(billingContact?.name ?? "").trim().slice(0, 120);
+        const email = String(billingContact?.email ?? "").trim().slice(0, 200);
+        const phone = String(billingContact?.phone ?? "").trim().slice(0, 40);
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "That billing email doesn't look right." }, { status: 400 });
+        patch.billing_contact = name || email || phone ? { name, email, phone } : null;
+      }
+      if (poNumber !== undefined) {
+        const po = String(poNumber ?? "").trim().slice(0, 60);
+        patch.po_number = po || null;
+        patch.po_received_at = po ? new Date().toISOString() : null;
+      }
+      const { error } = await db.from("events").update(patch).eq("id", id);
+      if (error) {
+        if (/billing_contact|po_number/.test(error.message)) return NextResponse.json({ error: "This needs migration 0078. Ask Digital Crate DJs to finish setting it up." }, { status: 503 });
+        throw error;
+      }
+    }
 
     // School events: clean-edit preference and announcements & music cues (migration 0074).
     let savedSchoolMusic;

@@ -55,11 +55,16 @@ export async function getReportsSummary(range: ReportRange) {
     return d <= to;
   };
 
-  const { data: eventsData, error } = await db
-    .from("events")
-    .select(
-      "id, event_type, event_category, status, starts_at, created_at, quoted_amount, final_amount, dj_id, djs(display_name), client_id, clients(referral_source)"
-    );
+  // Test projects never count in reports.
+  const { realOnly } = await import("@/lib/test-projects");
+  const { data: eventsData, error } = await realOnly(
+    db,
+    db
+      .from("events")
+      .select(
+        "id, event_type, event_category, status, starts_at, created_at, quoted_amount, final_amount, dj_id, djs(display_name), client_id, clients(referral_source)"
+      )
+  );
   if (error) throw error;
   const events = eventsData as unknown as EventRow[];
 

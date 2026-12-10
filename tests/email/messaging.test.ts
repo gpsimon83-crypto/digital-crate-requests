@@ -68,6 +68,7 @@ vi.mock("@/lib/notify-submission", () => ({
 vi.mock("@/lib/data/portal", () => ({
   getClientForAuthUser: async () => ({ id: "c1", email: "lee@example.com", first_name: "Ann", last_name: "Lee" }),
   getPortalClient: async () => ({ id: "c1", email: "lee@example.com", first_name: "Ann", last_name: "Lee" }),
+  getPortalActor: async () => ({ client: { id: "c1", email: "lee@example.com", first_name: "Ann", last_name: "Lee" }, viaSchool: false, canSignPay: true }),
   getClientEvent: async (_c: string, id: string) => EVENTS[id] ?? null
 }));
 vi.mock("@/lib/require-portal-access", () => ({ requirePortalReadAccess: async (id: string) => ({ authorized: true, event: { ...EVENTS[id], djs: EVENTS[id].dj_id ? { display_name: "DJ Penny" } : null } }) }));

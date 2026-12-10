@@ -3,6 +3,7 @@ import { requireEventAccess } from "@/lib/require-event-access";
 import { listEventMessages, recordOutboundMessage } from "@/lib/data/email";
 import { getEmailAccountWithSecretForDj } from "@/lib/data/email-accounts";
 import { sendEmailFromAccount } from "@/lib/send-email";
+import { isTestEvent } from "@/lib/test-projects";
 import { buildEmailSignature } from "@/lib/email-signature";
 import { createEventFile } from "@/lib/data/event-files";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -100,6 +101,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const clientRow = Array.isArray(access.event.clients) ? access.event.clients[0] : access.event.clients;
   const clientEmail = clientRow?.email;
   if (!clientEmail) return NextResponse.json({ error: "This project has no client email on file." }, { status: 400 });
+
+  // Test project: the reply is saved to the conversation (the client sees it in their portal) and never emailed.
+  if (await isTestEvent(createAdminClient(), id)) {
+    if (attachmentFiles.length) return NextResponse.json({ error: "Attachments aren't saved on test projects." }, { status: 400 });
+    const fromName = access.isAdmin ? OFFICE_NAME : (access.dj?.display_name ?? OFFICE_NAME);
+    const message = await recordOutboundMessage({
+      eventId: id,
+      clientId: access.event.client_id,
+      fromEmail: "test-not-sent@cratesdjs.invalid",
+      fromName,
+      toEmail: clientEmail,
+      subject: subjectInput?.trim() || access.event.title,
+      body,
+      resendMessageId: `test-not-sent-${crypto.randomUUID()}`,
+      sentByUserId: access.user.id
+    });
+    return NextResponse.json({ message, testNotSent: true });
+  }
 
   const from = await sender(access);
   if (from.as === null) return NextResponse.json({ error: from.reason }, { status: 400 });

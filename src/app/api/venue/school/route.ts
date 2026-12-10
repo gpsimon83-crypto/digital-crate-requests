@@ -61,6 +61,9 @@ export async function GET(req: NextRequest) {
       };
     });
 
+    // A test school (migration 0078); before it, no school is a test.
+    const t = await db.from("venues").select("is_test").eq("id", venue.id).maybeSingle();
+    const isTest = !t.error && !!(t.data as { is_test?: boolean } | null)?.is_test;
     return NextResponse.json({
       school: true,
       today: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date()),
@@ -69,6 +72,7 @@ export async function GET(req: NextRequest) {
       venue: {
         id: venue.id,
         name: venue.name,
+        isTest,
         logoUrl: venue.logo_url,
         coverUrl: venue.cover_url,
         coverFocus: venue.cover_focus,

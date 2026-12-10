@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getPortalClient, getClientEvent } from "@/lib/data/portal";
+import { getPortalActor, getClientEvent } from "@/lib/data/portal";
+import { isTestEvent } from "@/lib/test-projects";
 import { requirePortalReadAccess } from "@/lib/require-portal-access";
 import { listEventMessages, recordInboundMessage } from "@/lib/data/email";
 import { getEmailAccountWithSecretForDj } from "@/lib/data/email-accounts";
@@ -52,7 +53,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!text) return NextResponse.json({ error: "Message can't be empty." }, { status: 400 });
 
   try {
-    const client = await getPortalClient(user.id, id);
+    const actor = await getPortalActor(user.id, id);
+    const client = actor?.client ?? null;
     if (!client) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
     const event = await getClientEvent(client.id, id);
     if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
@@ -62,17 +64,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     // The DJ's mailbox when they've connected one; otherwise the office reads it and passes it on.
     const account = event.dj_id ? await getEmailAccountWithSecretForDj(event.dj_id) : null;
     const to = account?.emailAddress ?? (await officeInbox(db));
-    const clientName = [client.first_name, client.last_name].filter(Boolean).join(" ") || client.company_name || "Client";
+    const clientName = actor?.actingAs?.label ?? ([client.first_name, client.last_name].filter(Boolean).join(" ") || client.company_name || "Client");
+    const testProject = await isTestEvent(db, id);
     const subject = `Message from ${client.first_name ?? "your client"} [${event.event_code}]`;
     const footer = account
       ? `Sent from ${clientName}'s client portal (${event.title}). Reply to this email to answer them: it goes to ${client.email} and shows in their portal.`
       : `Sent from ${clientName}'s client portal (${event.title})${event.dj_id ? ". Their DJ hasn't connected a mailbox yet" : ". No DJ is assigned yet"}. Answer them from the project so it shows in their portal: ${appOrigin()}/admin/events/${id}?tab=Activity`;
 
     let sentId: string | null = null;
-    try {
-      sentId = await sendSystemEmail({ to, replyTo: client.email, subject, text: `${text}\n\n—\n${footer}` });
-    } catch (err) {
-      console.error("client portal message send failed for event", id, err);
+    if (testProject) {
+      // Test project: saved to the conversation only, never emailed.
+      sentId = `test-not-sent-${crypto.randomUUID()}`;
+    } else {
+      try {
+        sentId = await sendSystemEmail({ to, replyTo: client.email, subject, text: `${text}\n\n—\n${footer}` });
+      } catch (err) {
+        console.error("client portal message send failed for event", id, err);
+      }
     }
     if (!sentId) {
       await flagDeliveryFailure({ eventId: id, title: `A client message didn't send: ${event.title}`, body: `${clientName} wrote: ${text.slice(0, 300)}` });

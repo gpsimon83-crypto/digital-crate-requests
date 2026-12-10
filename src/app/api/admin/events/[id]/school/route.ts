@@ -16,6 +16,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   try {
     const db = createAdminClient();
     const { data: ev } = await db.from("events").select("id, status, venue_id, event_category, package_snapshot, starts_at, ends_at, title, client_id, clients(first_name, last_name, email, phone)").eq("id", id).maybeSingle();
+    const roomRow = await db.from("events").select("room").eq("id", id).maybeSingle();
     if (!ev) return NextResponse.json({ error: "Not found" }, { status: 404 });
     if (!(await isSchoolEvent(db, ev))) return NextResponse.json({ school: false });
     const ent = await db.from("events").select("entitlements").eq("id", id).maybeSingle();
@@ -31,6 +32,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       liveRequests: entitlements.live_requests,
       liveOpen: !ent.error && liveRequestsEligible({ status: ev.status, entitlements: ent.data?.entitlements }),
       title: ev.title,
+      room: roomRow.error ? null : ((roomRow.data as { room?: string | null } | null)?.room ?? null),
       startsAt: ev.starts_at,
       endsAt: ev.ends_at,
       client: client ? { name: [client.first_name, client.last_name].filter(Boolean).join(" "), email: client.email, phone: client.phone } : null
@@ -45,7 +47,14 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const staff = await requireStaffUser();
   if (staff instanceof NextResponse) return staff;
   const { id } = await params;
-  const b = (await req.json().catch(() => ({}))) as { liveRequests?: unknown };
+  const b = (await req.json().catch(() => ({}))) as { liveRequests?: unknown; room?: unknown };
+  // The room or space at the school (migration 0078).
+  if (b.room !== undefined) {
+    const room = String(b.room ?? "").trim().slice(0, 80) || null;
+    const { error } = await createAdminClient().from("events").update({ room }).eq("id", id);
+    if (error) return NextResponse.json({ error: /room/.test(error.message) ? "Run migration 0078 in Supabase first, then try again." : error.message }, { status: 503 });
+    if (typeof b.liveRequests !== "boolean") return NextResponse.json({ ok: true, room });
+  }
   if (typeof b.liveRequests !== "boolean") return NextResponse.json({ error: "liveRequests must be true or false" }, { status: 400 });
   try {
     const db = createAdminClient();

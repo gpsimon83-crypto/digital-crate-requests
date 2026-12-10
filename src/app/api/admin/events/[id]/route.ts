@@ -10,6 +10,9 @@ import { PIPELINE_STAGES } from "@/lib/pipeline-stage";
 import { diffTrackedFields, recordChangeOrderIfSigned, listChangeOrdersForEvent } from "@/lib/data/contract-change-orders";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { venueKinds } from "@/lib/venue/school-server";
+import { listIssuedQuotes } from "@/lib/data/contracts";
+import { listEventInvoices, withQuickBooksPaid } from "@/lib/data/invoices";
+import { conversationState } from "@/lib/conversation-state";
 import { confirmBooking, supabaseConfirmDeps } from "@/lib/security/booking-confirmation";
 
 const VALID_STATUSES = ["inquiry", "pending_confirmation", "confirmed", "live", "ended", "declined"];
@@ -31,7 +34,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     let balance = computeBalance(event, []);
     try {
       payments = await listEventPayments(id);
-      balance = computeBalance(event, payments);
+      balance = withQuickBooksPaid(computeBalance(event, payments), await listEventInvoices(createAdminClient(), id));
     } catch {
       // leave payments/balance at their zeroed defaults
     }
@@ -40,8 +43,16 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const received = await receivedInquiry(id);
     const venueMedia = await venueMediaFor(event.venue_id as string | null);
 
-    if (noMoney) return NextResponse.json({ event: stripMoney(event), payments: [], balance: null, changeOrders: [], money: false, received: stripMoney(received), venueMedia });
-    return NextResponse.json({ event, payments, balance, changeOrders, money: true, received, venueMedia });
+    if (noMoney) return NextResponse.json({ event: stripMoney(event), payments: [], balance: null, changeOrders: [], money: false, received: stripMoney(received), venueMedia, conversation: await conversationState(createAdminClient(), id) });
+    const db2 = createAdminClient();
+    const invoices = await listEventInvoices(db2, id);
+    let invoicesReady = false;
+    try {
+      invoicesReady = !(await db2.from("event_invoices").select("id").limit(1)).error;
+    } catch {
+      invoicesReady = false;
+    }
+    return NextResponse.json({ event, payments, balance, changeOrders, money: true, received, venueMedia, quotes: await listIssuedQuotes(id), invoices, invoicesReady, conversation: await conversationState(db2, id) });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }

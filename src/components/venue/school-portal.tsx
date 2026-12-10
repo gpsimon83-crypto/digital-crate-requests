@@ -68,6 +68,8 @@ export interface SchoolData {
     contact: { name: string | null; email: string | null; phone: string | null };
     colors: BrandColors;
     musicRules: MusicRules;
+    /** A test school: staff can work it from the preview. */
+    isTest?: boolean;
   };
   upcoming: SchoolDance[];
   past: SchoolDance[];
@@ -270,7 +272,12 @@ export function SchoolPortal({ data, onReload }: { data: SchoolData; onReload: (
         </header>
 
         <main className="mx-auto flex max-w-[1400px] flex-col gap-4 px-4 py-4 lg:gap-5 lg:px-6">
-          {preview && (
+          {preview && venue.isTest && (
+            <p className="flex items-center gap-2 rounded-[12px] border border-[#b42318]/50 bg-[#b42318]/15 px-4 py-2 text-sm text-[#ffd9d4]" data-tour="school-test-banner">
+              <b className="rounded bg-[#b42318] px-1.5 text-[10px] tracking-wide text-white">TEST</b> Test school: you&apos;re acting as its advisor. Requests here make TEST projects that never email, charge or sync.
+            </p>
+          )}
+          {preview && !venue.isTest && (
             <p className="flex items-center gap-2 rounded-[10px] border border-[#4c86ff]/40 bg-[#4c86ff]/10 px-3 py-2 text-xs text-[#b9d0ff]">
               <Eye size={14} /> Admin preview: this is what the school&apos;s staff see. Read-only.
             </p>
@@ -516,7 +523,7 @@ export function SchoolPortal({ data, onReload }: { data: SchoolData; onReload: (
         ))}
       </nav>
 
-      {requestFor && <RequestDateDialog venueId={venue.id} preview={preview} today={data.today} startType={requestFor.danceType} accent={accent} onClose={() => setRequestFor(null)} onDone={onReload} />}
+      {requestFor && <RequestDateDialog venueId={venue.id} preview={preview && !venue.isTest} today={data.today} startType={requestFor.danceType} accent={accent} onClose={() => setRequestFor(null)} onDone={onReload} />}
       {qrFor && <RequestLinkDialog dance={qrFor} accent={accent} onClose={() => setQrFor(null)} />}
       {djOpen && (
         <Dialog label={djOpen.name} onClose={() => setDjOpen(null)}>
@@ -607,6 +614,7 @@ function RequestDateDialog({ venueId, preview, today, startType, accent, onClose
   const [date, setDate] = useState("");
   const [guests, setGuests] = useState("");
   const [notes, setNotes] = useState("");
+  const [room, setRoom] = useState("");
   const [phone, setPhone] = useState("");
   const [needPhone, setNeedPhone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -620,7 +628,7 @@ function RequestDateDialog({ venueId, preview, today, startType, accent, onClose
       const r = await fetch("/api/venue/school/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ venueId, danceType, date, guests: guests ? Number(guests) : undefined, notes, phone })
+        body: JSON.stringify({ venueId, danceType, date, guests: guests ? Number(guests) : undefined, notes, phone, room: room.trim() || undefined })
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -675,7 +683,11 @@ function RequestDateDialog({ venueId, preview, today, startType, accent, onClose
           )}
           <label className="block">
             <span className={labelCls}>Anything we should know</span>
-            <textarea rows={3} className={fieldCls} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Times, theme, where in the school, budget approval…" maxLength={1000} />
+            <textarea rows={3} className={fieldCls} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Times, theme, budget approval…" maxLength={1000} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className={C.muted}>Room or space (optional)</span>
+            <input className={fieldCls} value={room} onChange={(e) => setRoom(e.target.value)} placeholder="e.g. Main Gym" maxLength={80} />
           </label>
           <button type="submit" disabled={busy || preview || !date} className={cn("min-h-11 rounded-full px-5 text-sm font-semibold disabled:opacity-50", FOCUS_RING)} style={{ background: accent, color: textOn(accent) }}>
             {busy ? "Sending…" : preview ? "Preview: read-only" : "Send request"}

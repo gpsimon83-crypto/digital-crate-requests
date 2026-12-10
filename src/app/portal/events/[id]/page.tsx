@@ -8,7 +8,10 @@ import { Button } from "@/components/ui/button";
 import { TagPicker } from "@/components/dashboard/tag-picker";
 import { SongSlotField } from "@/components/portal/song-slot-field";
 import { PortalFilesList } from "@/components/portal/portal-files-list";
-import { ClientEventHeader, ClientJourneyPanel } from "@/components/portal/client-event-layout";
+import { ClientEventHeader, ClientJourneyPanel, RequestSummary } from "@/components/portal/client-event-layout";
+import { PortalBillingPanel } from "@/components/portal/billing-panel";
+import type { IssuedQuote, LinkedInvoice } from "@/components/project/billing-records";
+import type { ConversationState } from "@/lib/conversation-state";
 import { GuidedTour } from "@/components/admin/guided-tour";
 import { TakeTourButton, TourOffer } from "@/components/portal/portal-tour";
 import { Tabs } from "@/components/ui/tabs";
@@ -94,6 +97,11 @@ interface EventDetail {
   package_id?: string | null;
   couple_display_name: string | null;
   portal_hero_image_url: string | null;
+  is_test?: boolean;
+  room?: string | null;
+  created_at?: string | null;
+  billing_contact?: { name?: string; email?: string; phone?: string } | null;
+  po_number?: string | null;
   portal_hero_settings: (Partial<HeroSettings> & PortalHeroExtras & { portalTheme?: string | null; backdrop?: unknown }) | null;
   portal_hero_headline_override: string | null;
   portal_hero_subheading_override: string | null;
@@ -208,6 +216,11 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
 
   const [school, setSchool] = useState<SchoolInfo | null>(null);
   const [venueMedia, setVenueMedia] = useState<{ coverUrl: string | null; isSchool: boolean } | null>(null);
+  const [quotes, setQuotes] = useState<IssuedQuote[]>([]);
+  const [invoices, setInvoices] = useState<LinkedInvoice[]>([]);
+  const [actingAs, setActingAs] = useState<{ role: "advisor" | "billing"; label: string } | null>(null);
+  const [canSignPay, setCanSignPay] = useState(true);
+  const [conversation, setConversation] = useState<ConversationState | null>(null);
   const [contract, setContract] = useState<ContractInfo | null>(null);
   const [changeOrders, setChangeOrders] = useState<ChangeOrderData[]>([]);
   const [meetings, setMeetings] = useState<PortalMeeting[]>([]);
@@ -229,6 +242,11 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
       }
       setSchool(data.school ?? null);
       setVenueMedia(data.venueMedia ?? null);
+      setQuotes(data.quotes ?? []);
+      setInvoices(data.invoices ?? []);
+      setActingAs(data.actingAs ?? null);
+      setCanSignPay(data.canSignPay !== false);
+      setConversation(data.conversation ?? null);
       setContract(data.contract ?? null);
       setChangeOrders(data.changeOrders ?? []);
       setMeetings(data.meetings ?? []);
@@ -432,8 +450,33 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
 
       <PortalTopHeader eventId={id} firstName={firstName} />
       {staffPreview && (
-        <div className="sticky top-0 z-40 border-b border-[#4c86ff]/30 bg-[#eaf1ff] px-4 py-2 text-center text-xs text-[#24418a]">
-          Admin preview: you&apos;re seeing exactly what the client sees. Changes and payments here only work from the client&apos;s own login.
+        <div className="sticky top-0 z-40 border-b border-[#4c86ff]/30 bg-[#eaf1ff] px-4 py-2 text-center text-xs text-[#24418a]" data-tour="portal-preview-banner">
+          {event.is_test ? (
+            <span className="flex flex-wrap items-center justify-center gap-2">
+              <b className="rounded bg-[#b42318] px-1.5 py-0.5 text-[10px] tracking-wide text-white">TEST</b>
+              Test project: nothing here emails, texts, charges cards or syncs to Google Calendar.
+              <label className="flex items-center gap-1">
+                Act as
+                <select
+                  value={actingAs?.role ?? "view"}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    document.cookie = v === "view" ? "dcdj_test_role=; path=/; max-age=0" : `dcdj_test_role=${v}; path=/; max-age=28800; samesite=lax`;
+                    void load();
+                  }}
+                  className="rounded border border-[#4c86ff]/40 bg-white px-1.5 py-0.5"
+                  data-tour="portal-act-as"
+                >
+                  <option value="view">Viewing only</option>
+                  <option value="advisor">School advisor</option>
+                  <option value="billing">Billing contact</option>
+                </select>
+              </label>
+              {actingAs && <span>· acting as {actingAs.label}</span>}
+            </span>
+          ) : (
+            <>Admin preview: you&apos;re seeing exactly what the client sees. Changes and payments here only work from the client&apos;s own login.</>
+          )}
         </div>
       )}
 
@@ -463,6 +506,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
           venueName={event.venues?.name ?? null}
           stats={headerStats}
           messageHref={tabHref("files")}
+          dateConfirmed={["confirmed", "live", "ended"].includes(event.status)}
         />
 
         <div className="mt-6">
@@ -475,12 +519,30 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
 
         {activeTab === "overview" && (
           <div className="mt-6 flex flex-col gap-6">
+            {!["confirmed", "live", "ended"].includes(event.status) && (
+              <div className="mb-6">
+                <RequestSummary
+                  submittedAt={event.created_at ?? null}
+                  statusLabel={event.status === "declined" ? "Not available" : school?.requested?.name ? `Package requested: ${school.requested.name}` : "Request received; waiting on Digital Crate DJs"}
+                  items={[
+                    { label: "Event", value: event.event_type },
+                    { label: "Date", value: event.starts_at ? new Date(event.starts_at).toLocaleDateString(undefined, { timeZone: event.timezone ?? undefined, weekday: "short", month: "short", day: "numeric", year: "numeric" }) : null },
+                    { label: "Time", value: event.starts_at ? `${new Date(event.starts_at).toLocaleTimeString(undefined, { timeZone: event.timezone ?? undefined, hour: "numeric", minute: "2-digit" })}${event.ends_at ? `–${new Date(event.ends_at).toLocaleTimeString(undefined, { timeZone: event.timezone ?? undefined, hour: "numeric", minute: "2-digit" })}` : ""}` : null },
+                    { label: "Venue", value: event.venues?.name ?? null },
+                    { label: "Room", value: event.room || "Not given yet" },
+                    { label: isSchool ? "Students" : "Guests", value: event.expected_guests != null ? String(event.expected_guests) : null },
+                    { label: "Package", value: school?.requested?.name ?? (event.package_snapshot as { name?: string } | null)?.name ?? null }
+                  ]}
+                />
+              </div>
+            )}
             <ProjectDayCards
               eventId={id}
               isWedding={false}
               venueName={event.venues?.name ?? null}
               venueId={event.venue_id ?? null}
               venuePhotoUrl={venueMedia?.coverUrl ?? null}
+              roomName={event.room ?? null}
               isSchool={isSchool}
               category={event.event_category}
               startsAt={event.starts_at}
@@ -578,6 +640,18 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
       {school && activeTab === "billing" && (
         <div className="mt-6">
           <SchoolPackagePicker eventId={id} info={school} booked={["confirmed", "live", "ended"].includes(event.status)} onRequested={() => void load()} />
+          <div className="mt-6">
+            <PortalBillingPanel
+              eventId={id}
+              quotes={quotes}
+              invoices={invoices}
+              canSeeInvoices={canSignPay}
+              school
+              billingContact={event.billing_contact ?? null}
+              poNumber={event.po_number ?? null}
+              onSaved={() => void load()}
+            />
+          </div>
           {!school.canSignPay && (
             <p className="mt-4 rounded-[12px] border border-border bg-panel/60 px-4 py-3 text-sm text-muted">
               You can request a package and plan the dance. Signing the contract and paying are limited to school staff marked as allowed to sign and pay.
@@ -589,13 +663,24 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
       {activeTab === "files" && (
         <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]" data-tour="portal-files">
           <section aria-labelledby="messages-h" className="min-w-0">
-            <h2 id="messages-h" className="mb-3 font-display text-[26px] leading-tight">Messages</h2>
+            <h2 id="messages-h" className="mb-1 font-display text-[26px] leading-tight">Messages</h2>
+            {conversation?.owes && (
+              <p className="mb-3 text-sm text-muted" data-tour="portal-reply-owed">
+                {conversation.owes === "client" ? "Digital Crate DJs replied. Your turn." : "Sent. Waiting on Digital Crate DJs to reply."}
+              </p>
+            )}
             <ConversationPanel eventId={id} />
           </section>
           <section aria-labelledby="files-h" className="min-w-0">
             <h2 id="files-h" className="mb-3 font-display text-[26px] leading-tight">Files</h2>
             <PortalFilesList eventId={id} />
           </section>
+        </div>
+      )}
+
+      {!school && activeTab === "billing" && (quotes.length > 0 || (canSignPay && invoices.length > 0)) && (
+        <div className="mt-6">
+          <PortalBillingPanel eventId={id} quotes={quotes} invoices={invoices} canSeeInvoices={canSignPay} school={false} billingContact={null} poNumber={null} onSaved={() => void load()} />
         </div>
       )}
 

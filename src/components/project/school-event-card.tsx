@@ -17,6 +17,7 @@ interface SchoolAdmin {
   liveRequests?: boolean;
   liveOpen?: boolean;
   title?: string;
+  room?: string | null;
   startsAt?: string | null;
   endsAt?: string | null;
   client?: { name: string; email: string | null; phone: string | null } | null;
@@ -58,6 +59,7 @@ export function SchoolEventCard({ eventId }: { eventId: string }) {
       <p className="flex items-center gap-2 text-sm font-semibold">
         <GraduationCap size={16} className="text-gold" aria-hidden /> School dance
       </p>
+      <RoomField eventId={eventId} room={d.room ?? null} onSaved={load} />
       <p className="text-sm">
         <span className="text-muted">Package: </span>
         {d.packageName ? <strong>{d.packageName}</strong> : <span className="text-muted">Not chosen yet</span>}
@@ -167,5 +169,40 @@ function DuplicateDialog({ eventId, d, onClose, onDone }: { eventId: string; d: 
         </div>
       </div>
     </SideDrawer>
+  );
+}
+
+/** The room or space at the school (e.g. "Main Gym"). Blank until the school says. */
+function RoomField({ eventId, room, onSaved }: { eventId: string; room: string | null; onSaved: () => void }) {
+  const [v, setV] = useState(room ?? "");
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <div className="flex flex-wrap items-end gap-2" data-tour="project-school-room">
+      <label className="flex flex-col gap-1 text-xs text-muted">
+        Room or space
+        <input value={v} onChange={(e) => (setV(e.target.value), setState("idle"))} placeholder="Not given yet" maxLength={80} className="rounded-[10px] border border-border bg-panel px-3 py-2 text-sm text-foreground focus:border-gold focus:outline-none" />
+      </label>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={state === "saving" || v.trim() === (room ?? "")}
+        onClick={async () => {
+          setState("saving");
+          const r = await fetch(`/api/admin/events/${eventId}/school`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: v }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            setState("error");
+            setErr(j.error || "Couldn't save.");
+            return;
+          }
+          setState("saved");
+          onSaved();
+        }}
+      >
+        {state === "saving" ? "Saving…" : "Save room"}
+      </Button>
+      <span role="status" className="text-xs text-muted">{state === "saved" ? "Saved." : state === "error" ? err : ""}</span>
+    </div>
   );
 }

@@ -14,6 +14,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const staff = await requireStaffUser();
   if (staff instanceof NextResponse) return staff;
   const { id } = await params;
+  // Test projects keep payments out of the books: record them as a QuickBooks test invoice instead.
+  const { isTestEvent } = await import("@/lib/test-projects");
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  if (await isTestEvent(createAdminClient(), id)) {
+    return NextResponse.json({ error: "Test project: payments aren't recorded here (they'd count in Finance). Link a QuickBooks test invoice and set what's paid instead." }, { status: 400 });
+  }
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
   const parsed = parseManualPayment(body, today);

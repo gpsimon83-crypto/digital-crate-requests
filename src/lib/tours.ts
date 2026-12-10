@@ -18,6 +18,12 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-school-booking-flow": [
+    { path: "/admin/events", target: '[data-tour="projects-test-school"], main', title: "Test school booking", body: "Sets up a fictional school, advisor and DJ marked TEST and opens the school's portal, where you request the date as its advisor. Nothing on a test project emails, texts, charges, syncs or counts in reports." },
+    { path: "/admin/events/*", target: '[data-tour="project-reply-owed"], [data-tour="project-header"]', title: "Who owes the next reply", body: "Reply owed means the client wrote last and is waiting on you; it clears when you answer.", waitHint: "Open any project." },
+    { path: "/admin/events/*", target: '[data-tour="project-billing-records"], [data-tour="project-header"]', title: "Quotes and QuickBooks invoices", body: "Every issued quote keeps its own terms, with the current one marked. Link a QuickBooks invoice by number; enter the same number again to update what's been paid." },
+    { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "What the school sees", body: "View client portal: the date shows Requested until it's confirmed, What you asked for, Booking & Billing with quotes and View & Pay in QuickBooks (billing staff only). On a TEST project, Act as the advisor or billing contact from the blue bar." }
+  ],
   "2026-12-10-named-email-links": [
     {
       path: "/admin/events/*",

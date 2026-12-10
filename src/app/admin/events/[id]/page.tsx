@@ -31,6 +31,8 @@ import { clientName } from "@/lib/format";
 import { EmailThreadPanel } from "@/components/project/email-thread-panel";
 import { ClientReceivedCard, type ReceivedInquiry } from "@/components/project/client-received-card";
 import { SchoolEventCard } from "@/components/project/school-event-card";
+import { ProjectBillingRecords, type IssuedQuote, type LinkedInvoice } from "@/components/project/billing-records";
+import type { ConversationState } from "@/lib/conversation-state";
 import { eventTypePhoto } from "@/lib/project-photos";
 import { BANNER_BOX, HEADER_GRID } from "@/components/portal/client-event-layout";
 import { PlaybookPanel } from "@/components/project/playbook-panel";
@@ -132,6 +134,8 @@ interface EventDetail {
   contract_status: "none" | "draft" | "sent" | "signed" | "void";
   couple_display_name: string | null;
   portal_hero_image_url: string | null;
+  is_test?: boolean;
+  room?: string | null;
   /** Client portal visits (migration 0076). */
   portal_first_opened_at?: string | null;
   portal_last_opened_at?: string | null;
@@ -271,6 +275,10 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
   const [moneyFlag, setMoneyFlag] = useState<boolean | null>(null);
   const [received, setReceived] = useState<ReceivedInquiry | null>(null);
   const [venueMedia, setVenueMedia] = useState<{ coverUrl: string | null; isSchool: boolean } | null>(null);
+  const [quotes, setQuotes] = useState<IssuedQuote[]>([]);
+  const [invoices, setInvoices] = useState<LinkedInvoice[]>([]);
+  const [invoicesReady, setInvoicesReady] = useState(false);
+  const [conversation, setConversation] = useState<ConversationState | null>(null);
   const noMoney = workOnly || moneyFlag === false;
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [balance, setBalance] = useState<Balance | null>(null);
@@ -390,6 +398,10 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
       setChangeOrders(eventData.changeOrders ?? []);
       setReceived(eventData.received ?? null);
       setVenueMedia(eventData.venueMedia ?? null);
+      setQuotes(eventData.quotes ?? []);
+      setInvoices(eventData.invoices ?? []);
+      setInvoicesReady(!!eventData.invoicesReady);
+      setConversation(eventData.conversation ?? null);
 
       const contractsData = await contractsRes.json();
       setContracts(contractsRes.ok ? contractsData.contracts ?? [] : []);
@@ -787,6 +799,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
             <div className={cn("flex flex-col justify-center rounded-[16px] bg-[var(--header-panel)] text-[var(--header-fg)]", gala ? "px-7 py-7" : "lg:px-2")}>
               <p className="text-[11px] font-semibold uppercase tracking-[3px] text-gold" style={gala ? { color: "var(--gold-light)" } : undefined}>
                 Project detail
+                {event.is_test && <span className="ml-2 rounded bg-[#b42318] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white" title="Test project: nothing emails, texts, charges cards, syncs to Google Calendar or counts in reports.">TEST</span>}
               </p>
               <h1 className="mt-2 font-display text-4xl leading-[1.08] sm:text-[44px]">{event.title}</h1>
               {event.clients?.email && (
@@ -796,6 +809,19 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                   data-tour="project-email-client"
                 >
                   <Mail size={13} aria-hidden /> Email client
+                </Link>
+              )}
+              {conversation?.owes && (
+                <Link
+                  href={`/admin/events/${id}?tab=Activity#compose`}
+                  className={cn(
+                    "mt-2 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
+                    conversation.owes === "dcdjs" ? "bg-status-declined/12 text-status-declined" : "bg-[color-mix(in_srgb,var(--header-fg)_8%,transparent)] text-[var(--header-muted)]"
+                  )}
+                  data-tour="project-reply-owed"
+                >
+                  {conversation.owes === "dcdjs" ? "Reply owed: " : "Waiting on client · "}
+                  {conversation.owes === "dcdjs" ? `${conversation.lastFrom ?? "the client"} wrote` : "you replied"} {conversation.lastAt ? new Date(conversation.lastAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""}
                 </Link>
               )}
               <PortalOpenedChip firstAt={event.portal_first_opened_at} lastAt={event.portal_last_opened_at} count={event.portal_open_count} by={event.portal_last_opened_by} />
@@ -858,6 +884,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
               venueName={venueLabel}
               venueId={event.venue_id ?? null}
               venuePhotoUrl={venueMedia?.coverUrl ?? null}
+              roomName={event.room ?? null}
               isSchool={isSchool}
               category={event.event_category}
               startsAt={event.starts_at}
@@ -1430,8 +1457,9 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                   <EquipmentPlanCard eventId={id} />
 
                   <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-                    <div id="project-contracts" className="scroll-mt-6">
+                    <div id="project-contracts" className="scroll-mt-6 flex flex-col gap-4">
                       <ContractsPanel eventId={id} contracts={contracts} onChange={load} />
+                      {!noMoney && (quotes.length > 0 || invoicesReady) && <ProjectBillingRecords eventId={id} quotes={quotes} invoices={invoices} ready={invoicesReady} onChanged={load} />}
                     </div>
                     <GlassCard className="flex flex-col gap-2">
                       <p className="text-xs uppercase tracking-[1.5px] text-muted">Client notes</p>

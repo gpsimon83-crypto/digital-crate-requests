@@ -388,10 +388,13 @@ function AdminEventsPageContent() {
         title="Projects"
         subtitle="Every event, from first inquiry to final payment."
         action={
-          <Button variant="primary" onClick={() => setShowCreate((v) => !v)}>
-            {showCreate ? <X size={15} /> : <Plus size={15} />}
-            {showCreate ? "Cancel" : "New Project"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!workOnly && <CreateTestSchoolButton />}
+            <Button variant="primary" onClick={() => setShowCreate((v) => !v)}>
+              {showCreate ? <X size={15} /> : <Plus size={15} />}
+              {showCreate ? "Cancel" : "New Project"}
+            </Button>
+          </div>
         }
       />
       <div className="flex flex-col gap-4 p-6">
@@ -721,6 +724,7 @@ function eventColumns(onStageChange: (eventId: string, stage: string) => void, o
         return (
           <>
             <Link href={`/admin/events/${e.id}`} data-tour="project-link" title={e.title} className="line-clamp-2 break-words font-medium hover:text-gold hover:underline">
+              {(e as { is_test?: boolean }).is_test && <span className="mr-1.5 rounded bg-[#b42318] px-1.5 py-0.5 align-middle text-[10px] font-bold tracking-wide text-white">TEST</span>}
               {e.title}
             </Link>
             {name ? <div className="text-xs text-muted">{name}</div> : <div className="text-xs text-status-urgent">No client linked</div>}
@@ -861,5 +865,35 @@ function SelectField({
         ))}
       </select>
     </label>
+  );
+}
+
+/** Sets up the fictional Sample High School (test) and opens its School portal preview, where the date is requested. */
+function CreateTestSchoolButton() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <span className="flex items-center gap-2">
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={busy}
+        data-tour="projects-test-school"
+        title="Fictional school, advisor and DJ, all marked TEST: nothing emails, texts, charges, syncs or counts in reports."
+        onClick={async () => {
+          setBusy(true);
+          setErr(null);
+          const r = await fetch("/api/admin/test-projects/school", { method: "POST" });
+          const j = await r.json().catch(() => ({}));
+          setBusy(false);
+          if (!r.ok) return setErr(j.error || "Couldn't set up the test school.");
+          router.push(`/venue?venue=${j.venueId}`);
+        }}
+      >
+        {busy ? "Setting up…" : "Test school booking"}
+      </Button>
+      {err && <span className="text-xs text-status-declined">{err}</span>}
+    </span>
   );
 }

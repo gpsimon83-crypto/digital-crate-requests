@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { realOnly } from "@/lib/test-projects";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { errorMessage } from "@/lib/error-message";
 import { requireAdmin } from "@/lib/require-admin";
@@ -14,7 +15,7 @@ export async function GET() {
       db.from("tips").select("amount_cents, dj_id, event_id"),
       db.from("boosts").select("amount_cents"),
       db.from("song_requests").select("amount_cents, payment_status, genre"),
-      db.from("events").select("id, dj_id, venue_id, status, djs(display_name), venues(name)"),
+      realOnly(db, db.from("events").select("id, dj_id, venue_id, status, djs(display_name), venues(name)")),
       db.from("djs").select("id, display_name"),
       db.from("venues").select("id, name"),
     ]);

@@ -31,7 +31,8 @@ export function ClientEventHeader({
   timezone,
   venueName,
   stats,
-  messageHref
+  messageHref,
+  dateConfirmed
 }: {
   photo: string;
   /** The photo is the event's own upload (use its saved crop). */
@@ -45,6 +46,8 @@ export function ClientEventHeader({
   venueName: string | null;
   stats: { label: string; value: string }[];
   messageHref: string;
+  /** The date stays "Requested" until the booking is confirmed. */
+  dateConfirmed?: boolean;
 }) {
   const s = mergeHeroSettings(heroSettings);
   const tz = timezone ?? undefined;
@@ -68,6 +71,14 @@ export function ClientEventHeader({
           <span className="flex items-center gap-2">
             <CalendarDays size={17} strokeWidth={1.6} className="opacity-80" aria-hidden />
             {startsAt ? new Date(startsAt).toLocaleDateString(undefined, { timeZone: tz, weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Date to be confirmed"}
+            {dateConfirmed !== undefined && (
+              <span
+                className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", dateConfirmed ? "bg-status-approved/15 text-status-approved" : "border border-dashed border-gold text-gold")}
+                data-tour="portal-date-status"
+              >
+                {dateConfirmed ? "Confirmed" : "Requested · not confirmed yet"}
+              </span>
+            )}
           </span>
           {startsAt && (
             <span className="flex items-center gap-2">
@@ -203,5 +214,26 @@ function DateLockRow({ lock, actionHref }: { lock: Journey["lock"]; actionHref: 
         ))}
       </ol>
     </div>
+  );
+}
+
+/** What the school (or client) asked for, as submitted, with where the request stands. */
+export function RequestSummary({ items, submittedAt, statusLabel }: { items: { label: string; value: string | null }[]; submittedAt: string | null; statusLabel: string }) {
+  const shown = items.filter((i) => i.value);
+  return (
+    <section className="rounded-[16px] border border-border bg-panel/95 p-5 shadow-[var(--shadow-card)]" aria-labelledby="request-h" data-tour="portal-request-summary">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="request-h" className="font-display text-2xl">What you asked for</h2>
+        <p className="text-xs text-muted">{submittedAt ? `Sent ${new Date(submittedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · ` : ""}{statusLabel}</p>
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+        {shown.map((i) => (
+          <div key={i.label} className="min-w-0">
+            <dt className="text-[11px] uppercase tracking-wide text-muted">{i.label}</dt>
+            <dd className="truncate">{i.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

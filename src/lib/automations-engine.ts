@@ -219,6 +219,9 @@ export async function runAutomations(
   extra: Record<string, string> = {}
 ): Promise<void> {
   try {
+    // Test projects never run automations (no emails, texts or tasks from them).
+    const { isTestEvent } = await import("@/lib/test-projects");
+    if (await isTestEvent(createAdminClient(), eventId)) return;
     const automations = await listActiveAutomationsForTrigger(trigger);
     if (automations.length === 0) return;
 
@@ -255,7 +258,8 @@ export async function runDateBasedAutomations(origin: string): Promise<{ checked
   if (automations.length === 0) return { checked: 0, ran: 0 };
 
   const db = createAdminClient();
-  const { data: events } = await db.from("events").select("id, starts_at, created_at").eq("event_status", "confirmed");
+  const { realOnly } = await import("@/lib/test-projects");
+  const { data: events } = await (await realOnly(db, db.from("events").select("id, starts_at, created_at").eq("event_status", "confirmed")));
   if (!events || events.length === 0) return { checked: 0, ran: 0 };
 
   const today = startOfDay(new Date());

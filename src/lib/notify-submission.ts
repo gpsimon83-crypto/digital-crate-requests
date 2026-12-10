@@ -87,6 +87,10 @@ export async function alertStaffOfSubmission(input: { title: string; body: strin
     console.error("in-app submission alert failed for event", input.eventId, err);
   }
 
+  // Test projects: the bell alert above only, no alert emails.
+  const { isTestEvent } = await import("@/lib/test-projects");
+  if (await isTestEvent(createAdminClient(), input.eventId)) return;
+
   const opsEmails = opsEmailList();
 
   if (opsEmails.length === 0) {

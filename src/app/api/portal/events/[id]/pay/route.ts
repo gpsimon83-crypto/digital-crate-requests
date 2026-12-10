@@ -26,6 +26,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     // School staff: only those the office marked "Can sign & pay".
     if (!actor.canSignPay) return NextResponse.json({ error: "Only school staff allowed to sign and pay can make payments. Ask Digital Crate DJs to give you access, or ask your business office." }, { status: 403 });
     const client = actor.client;
+    // Test projects never take a real card payment.
+    const { isTestEvent } = await import("@/lib/test-projects");
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    if (await isTestEvent(createAdminClient(), id)) {
+      return NextResponse.json({ error: "Test project: card payments are turned off. Staff record test payments by linking a QuickBooks test invoice on the project." }, { status: 400 });
+    }
 
     const event = await getClientEvent(client.id, id);
     if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });

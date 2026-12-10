@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { realOnly } from "@/lib/test-projects";
 import { getConnectionWithSecrets, updateAccessToken, updateSyncToken, updateScheduleSyncToken, recordSyncResult } from "@/lib/data/calendar-connection";
 import { upsertBusyBlock, removeBusyBlock, clearAllBusyBlocks } from "@/lib/data/external-busy-blocks";
 import { refreshAccessToken, upsertGoogleEvent, deleteGoogleEvent, listGoogleEvents, listGoogleCalendars, isOwnEvent, getGoogleEvent } from "@/lib/google-calendar";
@@ -43,11 +44,15 @@ interface SyncEventRow {
 
 async function pushEventsToGoogle(accessToken: string, calendarId: string): Promise<number> {
   const db = createAdminClient();
-  const { data, error } = await db
-    .from("events")
-    .select("id, title, event_type, starts_at, ends_at, status, google_event_id, venues(name), clients(first_name, last_name, company_name)")
-    .not("starts_at", "is", null)
-    .gte("starts_at", new Date(Date.now() - PAST_CUTOFF_MS).toISOString());
+  // Test projects never go to Google Calendar.
+  const { data, error } = await realOnly(
+    db,
+    db
+      .from("events")
+      .select("id, title, event_type, starts_at, ends_at, status, google_event_id, venues(name), clients(first_name, last_name, company_name)")
+      .not("starts_at", "is", null)
+      .gte("starts_at", new Date(Date.now() - PAST_CUTOFF_MS).toISOString())
+  );
   if (error) throw error;
 
   let count = 0;
