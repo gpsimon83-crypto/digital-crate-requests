@@ -8,6 +8,14 @@ import type { Journey } from "@/lib/portal-journey";
 import { cn } from "@/lib/utils";
 
 /**
+ * Banner size and spacing shared by the client event page and admin Project
+ * Detail: a fixed 685:320 photo (never stretched by a long title), beside the
+ * details column, 24px apart.
+ */
+export const HEADER_GRID = "grid gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:items-center";
+export const BANNER_BOX = "relative aspect-[685/320] w-full overflow-hidden rounded-[16px] border border-border bg-panel bg-cover shadow-[var(--shadow-card)]";
+
+/**
  * The client portal's event header, laid out like Project Detail on the
  * admin side: the banner photo on the left, the event's name, date, time,
  * venue and three key facts on the right.
@@ -43,9 +51,9 @@ export function ClientEventHeader({
   const countdown = computeCountdown(startsAt, timezone);
   const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeZone: tz, hour: "numeric", minute: "2-digit" });
   return (
-    <header className="grid gap-6 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:items-stretch" data-tour="portal-header">
+    <header className={HEADER_GRID} data-tour="portal-header">
       <div
-        className="relative aspect-[16/8] w-full overflow-hidden rounded-[16px] border border-border bg-panel bg-cover shadow-[var(--shadow-card)] lg:aspect-auto lg:h-full lg:min-h-[280px]"
+        className={BANNER_BOX}
         style={{ backgroundImage: `url(${JSON.stringify(photo)})`, backgroundPosition: uploaded ? `${s.xPosition}% ${s.yPosition}%` : "50% 50%", backgroundSize: uploaded && s.zoom > 100 ? `${s.zoom}%` : "cover" }}
         role="img"
         aria-label=""

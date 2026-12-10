@@ -32,6 +32,7 @@ import { EmailThreadPanel } from "@/components/project/email-thread-panel";
 import { ClientReceivedCard, type ReceivedInquiry } from "@/components/project/client-received-card";
 import { SchoolEventCard } from "@/components/project/school-event-card";
 import { eventTypePhoto } from "@/lib/project-photos";
+import { BANNER_BOX, HEADER_GRID } from "@/components/portal/client-event-layout";
 import { PlaybookPanel } from "@/components/project/playbook-panel";
 import { PaymentLedger, type LedgerPayment } from "@/components/project/payment-ledger";
 import { CLASSIC_TABS, MakeRecurringCard, RESIDENCY_TABS, ResidencyBody, ResidencyTop, type Drawer } from "@/components/residency/residency-view";
@@ -724,10 +725,10 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
       ) : (
         <>
           {/* Split header: banner photo, then the project's title and key facts. */}
-          <header data-tour="project-header" className="mx-6 mt-4 grid gap-6 sm:mx-8 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:items-stretch">
+          <header data-tour="project-header" className={cn("mx-6 mt-4 sm:mx-8", HEADER_GRID)}>
             <div>
               <div
-                className="relative aspect-[16/8] w-full overflow-hidden rounded-[16px] border border-border bg-panel bg-cover bg-center shadow-[var(--shadow-card)] lg:aspect-auto lg:h-full lg:min-h-[280px]"
+                className={cn(BANNER_BOX, "bg-center")}
                 style={{ backgroundImage: `url(${JSON.stringify(bannerPhoto)})` }}
                 data-tour="project-banner"
               >
