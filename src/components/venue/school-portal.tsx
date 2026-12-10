@@ -70,6 +70,9 @@ export interface SchoolData {
 }
 
 const TZ = "America/Chicago";
+/** Used until the school uploads its own banner (Admin → the school's venue page → Branding). */
+const SCHOOL_BANNER = "/brand/school-cards/school-banner.webp";
+const SCHOOL_BANNER_FOCUS: CoverFocus = { desktop: { x: 70, y: 50 }, mobile: { x: 82, y: 50 } };
 const NAV = [
   { id: "overview", label: "Dashboard", short: "Home", icon: LayoutDashboard },
   { id: "dances", label: "Dances", short: "Dances", icon: CalendarDays },
@@ -270,7 +273,15 @@ export function SchoolPortal({ data, onReload }: { data: SchoolData; onReload: (
           )}
 
           <div id="overview" className="scroll-mt-20">
-            <VenueBanner name={venue.name} subtitle={venue.city} logoUrl={venue.logoUrl} coverUrl={venue.coverUrl} focus={venue.coverFocus} label="School Partner" labelColor={accent} />
+            <VenueBanner
+              name={venue.name}
+              subtitle={venue.city}
+              logoUrl={venue.logoUrl}
+              coverUrl={venue.coverUrl ?? SCHOOL_BANNER}
+              focus={venue.coverUrl ? venue.coverFocus : SCHOOL_BANNER_FOCUS}
+              label="School Partner"
+              labelColor={accent}
+            />
           </div>
 
           <div className="flex flex-col gap-3 rounded-[14px] border border-[#c99428]/35 bg-gradient-to-r from-[#c99428]/[0.14] to-black/20 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -286,10 +297,10 @@ export function SchoolPortal({ data, onReload }: { data: SchoolData; onReload: (
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <MetricCard image="/brand/venue-cards/upcoming-nights.webp" icon={CalendarDays} value={data.upcoming.length} title="Upcoming dances" action="View dances" onClick={() => scrollToId("dances")} />
-            <MetricCard image="/brand/venue-cards/assigned-djs.webp" icon={Headphones} value={lineup.length} title="Your DJs" action="Meet your DJs" onClick={() => scrollToId("lineup")} />
-            <MetricCard image="/brand/venue-cards/pending-confirmation.webp" icon={FileSignature} value={toSign.length} title="Contracts to sign" action="Review contracts" onClick={() => scrollToId("payments")} />
-            <MetricCard image="/brand/venue-cards/holiday-requests.webp" icon={CreditCard} value={balanceCents ? money(balanceCents) : "$0"} title="Balance due" action="Contracts & payments" onClick={() => scrollToId("payments")} />
+            <MetricCard image="/brand/school-cards/upcoming-dances.webp" icon={CalendarDays} value={data.upcoming.length} title="Upcoming dances" action="View dances" onClick={() => scrollToId("dances")} />
+            <MetricCard image="/brand/school-cards/your-djs.webp" icon={Headphones} value={lineup.length} title="Your DJs" action="Meet your DJs" onClick={() => scrollToId("lineup")} />
+            <MetricCard image="/brand/school-cards/contracts-to-sign.webp" icon={FileSignature} value={toSign.length} title="Contracts to sign" action="Review contracts" onClick={() => scrollToId("payments")} />
+            <MetricCard image="/brand/school-cards/balance-due.webp" icon={CreditCard} value={balanceCents ? money(balanceCents) : "$0"} title="Balance due" action="Contracts & payments" onClick={() => scrollToId("payments")} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 [grid-template-areas:'dances'_'rules'_'lineup'_'payments'] lg:gap-5 xl:grid-cols-[minmax(0,62fr)_minmax(0,38fr)] xl:[grid-template-areas:'dances_rules'_'lineup_rules'_'payments_rules']">
