@@ -9,6 +9,7 @@ import { stripMoney } from "@/lib/strip-money";
 import { PIPELINE_STAGES } from "@/lib/pipeline-stage";
 import { diffTrackedFields, recordChangeOrderIfSigned, listChangeOrdersForEvent } from "@/lib/data/contract-change-orders";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { venueKinds } from "@/lib/venue/school-server";
 import { confirmBooking, supabaseConfirmDeps } from "@/lib/security/booking-confirmation";
 
 const VALID_STATUSES = ["inquiry", "pending_confirmation", "confirmed", "live", "ended", "declined"];
@@ -37,9 +38,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
     const changeOrders = await listChangeOrdersForEvent(id).catch(() => []);
     const received = await receivedInquiry(id);
+    const venueMedia = await venueMediaFor(event.venue_id as string | null);
 
-    if (noMoney) return NextResponse.json({ event: stripMoney(event), payments: [], balance: null, changeOrders: [], money: false, received: stripMoney(received) });
-    return NextResponse.json({ event, payments, balance, changeOrders, money: true, received });
+    if (noMoney) return NextResponse.json({ event: stripMoney(event), payments: [], balance: null, changeOrders: [], money: false, received: stripMoney(received), venueMedia });
+    return NextResponse.json({ event, payments, balance, changeOrders, money: true, received, venueMedia });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
@@ -174,6 +176,19 @@ async function receivedInquiry(eventId: string) {
     let res = await read(`${base}, package:packages(name)`);
     if (res.error) res = await read(base); // before the Services migration
     return res.error ? null : (res.data ?? null);
+  } catch {
+    return null;
+  }
+}
+
+/** The linked venue's own photo and whether it's a school (for the Venue card). Never fails the page. */
+async function venueMediaFor(venueId: string | null): Promise<{ coverUrl: string | null; isSchool: boolean } | null> {
+  if (!venueId) return null;
+  try {
+    const db = createAdminClient();
+    const { data } = await db.from("venues").select("cover_url").eq("id", venueId).maybeSingle();
+    const kind = (await venueKinds(db, [venueId])).kinds.get(venueId);
+    return { coverUrl: (data?.cover_url as string | null) ?? null, isSchool: kind?.venue_type === "school" };
   } catch {
     return null;
   }

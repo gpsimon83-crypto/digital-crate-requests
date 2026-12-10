@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronRight, Clock, Gem, MapPin, Music2, PartyPopper } from "lucide-react";
+import type { EventCategory } from "@/lib/event-category";
+import { EVENT_CATEGORY_LABELS } from "@/lib/event-category";
+import { eventTypePhoto, venuePhoto } from "@/lib/project-photos";
 
 type Day = { coverage: string[]; ceremonyLocation: string | null; setting: string | null; setupAccess: string | null; receptionStart: string | null; receptionEnd: string | null; venue: string | null };
 
@@ -23,7 +26,11 @@ export function ProjectDayCards({
   isWedding,
   venueName,
   venueId,
-  heroUrl,
+  venuePhotoUrl,
+  isSchool,
+  category,
+  roomName = null,
+  roomPhotoUrl = null,
   startsAt,
   endsAt,
   timezone,
@@ -34,7 +41,13 @@ export function ProjectDayCards({
   isWedding: boolean;
   venueName: string | null;
   venueId: string | null;
-  heroUrl: string | null;
+  /** The linked venue record's own photo. */
+  venuePhotoUrl: string | null;
+  isSchool: boolean;
+  category: EventCategory | null;
+  /** The room or event space chosen for this event, when one is on record. */
+  roomName?: string | null;
+  roomPhotoUrl?: string | null;
   startsAt: string | null;
   endsAt: string | null;
   timezone: string | null;
@@ -67,7 +80,8 @@ export function ProjectDayCards({
       Icon: MapPin,
       title: venue ?? "No venue yet",
       bits: [day?.setting, day?.setupAccess],
-      photo: heroUrl,
+      // The venue record's photo; schools without one get the generic school entrance.
+      photo: venuePhoto(venuePhotoUrl, isSchool),
       href: venueId ? `/admin/venues/${venueId}` : `${base}?tab=Details`
     }
   ];
@@ -88,8 +102,8 @@ export function ProjectDayCards({
       Icon: PartyPopper,
       title: "Dinner & dancing",
       bits: [range, day?.setting],
-      photo: "/project/reception.jpg",
-      photoPosition: "70% 50%",
+      photo: roomPhotoUrl ?? "/project/reception.jpg",
+      photoPosition: roomPhotoUrl ? undefined : "70% 50%",
       href: `${base}?tab=Files#wedding-basics`
     });
   } else {
@@ -97,9 +111,10 @@ export function ProjectDayCards({
       key: "event",
       eyebrow: "Event",
       Icon: Music2,
-      title: serviceType || "The event",
-      bits: [range, guests != null ? `${guests} guests` : null],
-      photo: null,
+      // The room, else the service, else the event type; with the venue and time from the event.
+      title: roomName || serviceType || (category ? EVENT_CATEGORY_LABELS[category] : null) || "The event",
+      bits: [venue, range, guests != null ? `${guests} guests` : null],
+      photo: roomPhotoUrl ?? eventTypePhoto(category, "event", { school: isSchool }),
       href: `${base}?tab=Details`
     });
   }

@@ -19,6 +19,20 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-09-project-photos",
+    date: "2026-12-09",
+    area: "CRM",
+    title: "Project Detail photos: banner, Venue and Event cards",
+    summary: "Projects without an uploaded banner now show a photo for their event type, and the Venue and Event cards show real photos instead of blank tiles.",
+    bullets: [
+      "Banner: the project's uploaded photo first, else a photo for the event type (school dances get a decorated gym). Only an uploaded banner goes to the Crate Request page, as before",
+      "Venue card: the photo from the linked venue's record; schools without one show a school entrance",
+      "Event card: a photo for the event type, with the venue name and the event time",
+      "The three school photos are also in the banner photo picker (Client portal banner → Project banner photos)"
+    ],
+    link: { href: "/admin/events", label: "Open All Projects" }
+  },
+  {
     id: "2026-12-09-school-events-portal",
     date: "2026-12-09",
     area: "CRM",

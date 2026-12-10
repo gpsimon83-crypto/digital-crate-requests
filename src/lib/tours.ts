@@ -18,6 +18,21 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-09-project-photos": [
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-banner"], [data-tour="project-header"]',
+      title: "Banner photo",
+      body: "Without an uploaded banner, the project shows a photo for its event type. Use the camera button to upload your own; that one also becomes the Crate Request page's hero image.",
+      waitHint: "Open any project from All Projects."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-day-cards"]',
+      title: "Venue and Event cards",
+      body: "The Venue card shows the linked venue's own photo (a school entrance for schools without one) and opens the venue. The Event card shows the venue and time and opens the project's Details."
+    }
+  ],
   "2026-12-09-school-events-portal": [
     {
       path: "/admin/services",

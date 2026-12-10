@@ -31,6 +31,7 @@ import { clientName } from "@/lib/format";
 import { EmailThreadPanel } from "@/components/project/email-thread-panel";
 import { ClientReceivedCard, type ReceivedInquiry } from "@/components/project/client-received-card";
 import { SchoolEventCard } from "@/components/project/school-event-card";
+import { eventTypePhoto } from "@/lib/project-photos";
 import { PlaybookPanel } from "@/components/project/playbook-panel";
 import { PaymentLedger, type LedgerPayment } from "@/components/project/payment-ledger";
 import { CLASSIC_TABS, MakeRecurringCard, RESIDENCY_TABS, ResidencyBody, ResidencyTop, type Drawer } from "@/components/residency/residency-view";
@@ -263,6 +264,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
   const workOnly = useWorkAccess() === true;
   const [moneyFlag, setMoneyFlag] = useState<boolean | null>(null);
   const [received, setReceived] = useState<ReceivedInquiry | null>(null);
+  const [venueMedia, setVenueMedia] = useState<{ coverUrl: string | null; isSchool: boolean } | null>(null);
   const noMoney = workOnly || moneyFlag === false;
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [balance, setBalance] = useState<Balance | null>(null);
@@ -379,6 +381,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
       setBalance(eventData.balance);
       setChangeOrders(eventData.changeOrders ?? []);
       setReceived(eventData.received ?? null);
+      setVenueMedia(eventData.venueMedia ?? null);
 
       const contractsData = await contractsRes.json();
       setContracts(contractsRes.ok ? contractsData.contracts ?? [] : []);
@@ -633,7 +636,12 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
     { label: "Service", value: event.service_type || "—" }
   ];
   const gala = theme === "gala";
-  const washPhoto = (residency ? residency.venue?.cover_url : null) ?? event.hero_image_url;
+  // Banner: the project's uploaded photo, else a photo for its event type (shown here only; never saved,
+  // so the Crate Request page still uses only an uploaded banner).
+  const isSchool = event.event_category === "school_dance" || !!venueMedia?.isSchool;
+  const bannerFallback = eventTypePhoto(event.event_category, "banner", { school: isSchool });
+  const bannerPhoto = event.hero_image_url ?? bannerFallback;
+  const washPhoto = (residency ? residency.venue?.cover_url : null) ?? bannerPhoto;
   // Final amount: staff-entered final, else the total agreed in an approved proposal or a signed contract.
   const signedContract = contracts.some((c) => c.status === "signed");
   const agreed: { amount: number; source: string } | null =
@@ -719,8 +727,9 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
           <header data-tour="project-header" className="mx-6 mt-4 grid gap-6 sm:mx-8 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:items-stretch">
             <div>
               <div
-                className={cn("relative aspect-[16/8] w-full overflow-hidden rounded-[16px] border border-border bg-cover bg-center shadow-[var(--shadow-card)] lg:aspect-auto lg:h-full lg:min-h-[280px]", !event.hero_image_url && "bg-panel")}
-                style={event.hero_image_url ? { backgroundImage: `url(${event.hero_image_url})` } : { backgroundImage: "radial-gradient(120% 90% at 30% 20%, var(--gold-soft), transparent 70%)" }}
+                className="relative aspect-[16/8] w-full overflow-hidden rounded-[16px] border border-border bg-panel bg-cover bg-center shadow-[var(--shadow-card)] lg:aspect-auto lg:h-full lg:min-h-[280px]"
+                style={{ backgroundImage: `url(${JSON.stringify(bannerPhoto)})` }}
+                data-tour="project-banner"
               >
                 <input
                   ref={heroFileInput}
@@ -733,8 +742,8 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                   }}
                 />
                 {!event.hero_image_url && (
-                  <button onClick={() => heroFileInput.current?.click()} disabled={uploadingHero} className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-muted hover:text-foreground">
-                    <ImagePlus size={28} strokeWidth={1.4} className="text-gold" /> Add a banner photo
+                  <button onClick={() => heroFileInput.current?.click()} disabled={uploadingHero} className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-[rgba(0,0,0,0.45)] px-3 py-1.5 text-xs text-white backdrop-blur-sm hover:bg-[rgba(0,0,0,0.6)]">
+                    <ImagePlus size={14} aria-hidden /> {isSchool ? "School dance" : "Event-type"} photo · Add your own
                   </button>
                 )}
                 <div className="absolute right-3 top-3 flex gap-1.5">
@@ -758,7 +767,11 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                   </button>
                 </div>
               </div>
-              <p className="mt-2 text-[11px] text-muted">This banner photo also becomes the hero image guests see on the event&rsquo;s Crate Request page.</p>
+              <p className="mt-2 text-[11px] text-muted">
+                {event.hero_image_url
+                  ? "This banner photo also becomes the hero image guests see on the event\u2019s Crate Request page."
+                  : "Showing a photo for this event type. Upload a banner and it also becomes the hero image guests see on the event\u2019s Crate Request page."}
+              </p>
             </div>
 
             <div className={cn("flex flex-col justify-center rounded-[16px] bg-[var(--header-panel)] text-[var(--header-fg)]", gala ? "px-7 py-7" : "lg:px-2")}>
@@ -833,7 +846,9 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
               isWedding={isWedding}
               venueName={venueLabel}
               venueId={event.venue_id ?? null}
-              heroUrl={event.hero_image_url}
+              venuePhotoUrl={venueMedia?.coverUrl ?? null}
+              isSchool={isSchool}
+              category={event.event_category}
               startsAt={event.starts_at}
               endsAt={event.ends_at}
               timezone={event.timezone}
