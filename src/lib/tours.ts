@@ -18,6 +18,51 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-portal-visits-tour": [
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-portal-chip"], [data-tour="project-header"]',
+      title: "Has the client opened their portal?",
+      body: "This shows whether the client has signed in to their portal for this event, how many visits, and when they last looked. Visits also show in Activity.",
+      waitHint: "Open any project from All Projects."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-portal-opened"], [data-tour="event-client-portal"]',
+      title: "Client portal box",
+      body: "The same, with who opened it last (useful for schools with several staff logins). The first open also sends you a bell alert."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="event-client-portal"], [data-tour="project-header"]',
+      title: "What the client sees",
+      body: "View client portal shows their page: \"To lock in your date\" with a button for each step, and Take the tour at the top right, which walks them through the booking steps and every tab."
+    }
+  ],
+  // Client walkthroughs: started by the client from their event page ("Take the tour"), not from What's New.
+  "client-portal": [
+    { path: "/portal/events/*", target: '[data-tour="portal-header"]', title: "Your event at a glance", body: "Your date, time, venue, guest count and your DJ, all in one place. Message your DJ any time from here." },
+    { path: "/portal/events/*", target: '[data-tour="portal-journey"]', title: "Your booking", body: "These steps show where you are: Package, Contract, Payment, Planning and Event day." },
+    { path: "/portal/events/*", target: '[data-tour="portal-date-lock"], [data-tour="portal-journey"]', title: "Lock in your date", body: "Your date is held for you once you've chosen a package, signed the contract and paid the deposit. Each step here is a button that takes you to it." },
+    { path: "/portal/events/*", target: '[data-tour="portal-next-action"], [data-tour="portal-journey"]', title: "Your next step", body: "This button always takes you to the one thing to do next." },
+    { path: "/portal/events/*", target: '[data-tour="portal-tabs"]', title: "Everything else", body: "These tabs hold the rest: music and planning, your contract and payments, forms, and messages and files.", follow: 'a[role="tab"][href$="tab=billing"]' },
+    { path: "/portal/events/*?tab=billing", target: '[data-tour="portal-billing"], [data-tour="portal-tabs"]', title: "Contract & Payments", body: "Read and sign your contract, see what's paid and what's due, and pay securely by card.", follow: 'a[role="tab"][href$="tab=music"]' },
+    { path: "/portal/events/*?tab=music", target: '[data-tour="portal-music-grid"], [data-tour="portal-tabs"]', title: "Music & Planning", body: "Tell your DJ what to play and what to skip, and add the timeline and vendor details. Press Save changes when you're done.", follow: 'a[role="tab"][href$="tab=files"]' },
+    { path: "/portal/events/*?tab=files", target: '[data-tour="portal-files"], [data-tour="portal-tabs"]', title: "Messages & Files", body: "Message your DJ and the office here; replies show up in the same place. Files they share with you are on the right.", follow: 'a[role="tab"][href$="tab=overview"]' },
+    { path: "/portal/events/*", target: '[data-tour="portal-tour-button"], [data-tour="portal-header"]', title: "That's it", body: "You can take this tour again any time from Take the tour." }
+  ],
+  "client-portal-school": [
+    { path: "/portal/events/*", target: '[data-tour="portal-header"]', title: "Your dance at a glance", body: "The date, time, venue, expected students and your DJ, all in one place. Message your DJ any time from here." },
+    { path: "/portal/events/*", target: '[data-tour="portal-journey"]', title: "Your booking", body: "These steps show where the booking is: Package, Contract, Payment, Planning and Event day." },
+    { path: "/portal/events/*", target: '[data-tour="portal-date-lock"], [data-tour="portal-journey"]', title: "Lock in your date", body: "The date is held once you've chosen a package, the contract is signed and the deposit is paid. Each step here is a button that takes you to it. Signing and paying are done by staff your school has allowed to sign and pay." },
+    { path: "/portal/events/*", target: '[data-tour="portal-next-action"], [data-tour="portal-journey"]', title: "Your next step", body: "This button always takes you to the one thing to do next." },
+    { path: "/portal/events/*", target: '[data-tour="portal-tabs"]', title: "Everything else", body: "These tabs hold the rest: the event planner, music and requests, booking and billing, and messages and files.", follow: 'a[role="tab"][href$="tab=billing"]' },
+    { path: "/portal/events/*?tab=billing", target: '[data-tour="school-packages"], [data-tour="portal-billing"], [data-tour="portal-tabs"]', title: "Booking & Billing", body: "Pick a package and tap Request this package. Your contract and payments are below it.", follow: 'a[role="tab"][href$="tab=planner"]' },
+    { path: "/portal/events/*?tab=planner", target: '[data-tour="school-planner"], [data-tour="portal-tabs"]', title: "Event Planner", body: "Add the times for the night, how your DJ gets in, and who to find on the day.", follow: 'a[role="tab"][href$="tab=music"]' },
+    { path: "/portal/events/*?tab=music", target: '[data-tour="school-music"], [data-tour="portal-tabs"]', title: "Music & Requests", body: "Must-play and do-not-play songs, clean edits and announcements. When your package includes live requests, the QR code for students is here.", follow: 'a[role="tab"][href$="tab=files"]' },
+    { path: "/portal/events/*?tab=files", target: '[data-tour="portal-files"], [data-tour="portal-tabs"]', title: "Messages & Files", body: "Message your DJ and the office here; files they share with you are on the right.", follow: 'a[role="tab"][href$="tab=overview"]' },
+    { path: "/portal/events/*", target: '[data-tour="portal-tour-button"], [data-tour="portal-header"]', title: "That's it", body: "You can take this tour again any time from Take the tour." }
+  ],
   "2026-12-09-client-portal-layout": [
     {
       path: "/admin/events/*",
@@ -2137,6 +2182,9 @@ export const MEMBER_TOURS: Record<string, MemberTour> = {
 };
 
 export const hasTour = (id: string) => !!TOURS[id] || !!MEMBER_TOURS[id];
+
+/** Names for walkthroughs that aren't What's New entries. */
+export const TOUR_TITLES: Record<string, string> = { "client-portal": "Tour of your portal", "client-portal-school": "Tour of your school portal" };
 
 export function pathMatches(pattern: string, pathname: string, search: URLSearchParams): boolean {
   const [p, q] = pattern.split("?");

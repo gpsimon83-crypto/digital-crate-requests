@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
-import { TOURS, isConcrete, pathMatches } from "@/lib/tours";
+import { TOURS, TOUR_TITLES, isConcrete, pathMatches } from "@/lib/tours";
 import { UPDATES } from "@/lib/whats-new";
 import { djWalkthrough } from "@/lib/dj-walkthroughs";
 import { cn } from "@/lib/utils";
@@ -59,6 +59,11 @@ export function startTour(id: string, push: (href: string) => void, opts: { prev
   push(steps[0].path.replace(/\/\*.*$/, ""));
 }
 
+/** Starts a walkthrough on the page the viewer is already on (the client portal's "Take the tour"). */
+export function startTourHere(id: string) {
+  if (TOURS[id]?.length) writeState({ id, step: 0 });
+}
+
 export function hasTour(id: string) {
   return !!TOURS[id]?.length;
 }
@@ -99,11 +104,16 @@ export function GuidedTour() {
     const started = performance.now();
     const tick = () => {
       // First match that's actually on the page (a desktop-only sidebar item is skipped on a phone, and the other way round).
-      const el =
-        Array.from(document.querySelectorAll<HTMLElement>(targetSel)).find((e) => {
-          const b = e.getBoundingClientRect();
-          return b.width > 0 || b.height > 0;
-        }) ?? null;
+      // Selectors are tried in the order listed (a fallback after a comma is only used when the first isn't there).
+      const visible = (e: HTMLElement) => {
+        const b = e.getBoundingClientRect();
+        return b.width > 0 || b.height > 0;
+      };
+      let el: HTMLElement | null = null;
+      for (const sel of targetSel.split(/,(?![^[]*\])/)) {
+        el = Array.from(document.querySelectorAll<HTMLElement>(sel.trim())).find(visible) ?? null;
+        if (el) break;
+      }
       if (el) {
         if (!scrolled) {
           el.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -165,7 +175,7 @@ export function GuidedTour() {
 
   if (!mounted || !state || !steps || !step) return null;
 
-  const title = UPDATES.find((u) => u.id === state.id)?.title ?? djWalkthrough(state.id)?.title ?? "Walkthrough";
+  const title = UPDATES.find((u) => u.id === state.id)?.title ?? djWalkthrough(state.id)?.title ?? TOUR_TITLES[state.id] ?? "Walkthrough";
   const last = state.step === steps.length - 1;
 
   // Off the step's page: offer to continue (fixed page) or say what to open.

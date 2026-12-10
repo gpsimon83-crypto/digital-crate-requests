@@ -132,6 +132,11 @@ interface EventDetail {
   contract_status: "none" | "draft" | "sent" | "signed" | "void";
   couple_display_name: string | null;
   portal_hero_image_url: string | null;
+  /** Client portal visits (migration 0076). */
+  portal_first_opened_at?: string | null;
+  portal_last_opened_at?: string | null;
+  portal_open_count?: number | null;
+  portal_last_opened_by?: string | null;
   portal_hero_settings: (Partial<HeroSettings> & PortalHeroExtras) | null;
   portal_hero_headline_override: string | null;
   portal_hero_subheading_override: string | null;
@@ -609,6 +614,8 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
 
   const activity: { label: string; at: string }[] = [
     { label: "Project created", at: event.created_at },
+    ...(event.portal_first_opened_at ? [{ label: "Client first opened their portal", at: event.portal_first_opened_at }] : []),
+    ...(event.portal_last_opened_at && event.portal_last_opened_at !== event.portal_first_opened_at ? [{ label: `Client opened their portal (visit ${event.portal_open_count ?? ""})`.replace(" ()", ""), at: event.portal_last_opened_at }] : []),
     ...contracts.filter((c) => c.sent_at).map((c) => ({ label: `Contract sent — ${c.title}`, at: c.sent_at as string })),
     ...contracts
       .filter((c) => c.signed_at)
@@ -789,6 +796,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                   <Mail size={13} aria-hidden /> Email client
                 </Link>
               )}
+              <PortalOpenedChip firstAt={event.portal_first_opened_at} lastAt={event.portal_last_opened_at} count={event.portal_open_count} by={event.portal_last_opened_by} />
               <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px]">
                 <span className="flex items-center gap-2">
                   <CalendarDays size={17} strokeWidth={1.6} className="opacity-80" />
@@ -1574,6 +1582,18 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                   </button>
                 </div>
                 <p className="text-[11px] text-muted">Your client signs in here with the email on file.</p>
+                <p className="border-t border-border pt-2 text-xs" data-tour="project-portal-opened">
+                  {event.portal_last_opened_at ? (
+                    <>
+                      <span className="font-medium text-status-approved">Opened</span> {event.portal_open_count ?? 1} {event.portal_open_count === 1 ? "time" : "times"}. Last {new Date(event.portal_last_opened_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                      {event.portal_last_opened_by ? ` by ${event.portal_last_opened_by}` : ""}.
+                    </>
+                  ) : event.portal_open_count === undefined ? (
+                    <span className="text-muted">Portal visits show here once migration 0076 is run.</span>
+                  ) : (
+                    <span className="text-muted">Not opened yet.</span>
+                  )}
+                </p>
               </GlassCard>
 
               <GlassCard className="flex flex-col gap-2">
@@ -1674,5 +1694,25 @@ function Row({ label, value, bold = false }: { label: string; value: string; bol
       <span className={bold ? "" : "text-muted"}>{label}</span>
       <span className={bold ? "font-semibold" : ""}>{value}</span>
     </div>
+  );
+}
+
+/** Project header: whether the client has opened their portal yet. */
+function PortalOpenedChip({ firstAt, lastAt, count, by }: { firstAt?: string | null; lastAt?: string | null; count?: number | null; by?: string | null }) {
+  if (count === undefined) return null; // migration 0076 not run
+  const opened = !!lastAt;
+  const when = lastAt ? new Date(lastAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null;
+  return (
+    <span
+      className={cn(
+        "mt-2 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
+        opened ? "bg-status-approved/12 text-status-approved" : "bg-[color-mix(in_srgb,var(--header-fg)_8%,transparent)] text-[var(--header-muted)]"
+      )}
+      title={opened ? `First opened ${new Date(firstAt ?? lastAt!).toLocaleString()}${by ? ` · last by ${by}` : ""}` : "The client hasn't signed in to their portal for this event yet."}
+      data-tour="project-portal-chip"
+    >
+      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", opened ? "bg-status-approved" : "bg-[var(--header-muted)]")} />
+      {opened ? `Portal opened ${count ?? 1}× · last ${when}` : "Client hasn't opened the portal yet"}
+    </span>
   );
 }

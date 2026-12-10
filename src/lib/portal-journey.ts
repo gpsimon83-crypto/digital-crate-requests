@@ -54,7 +54,14 @@ export interface JourneyAction {
   path?: "package";
 }
 
+/** What holds the date: a package, a signed contract and the deposit. */
+export interface DateLock {
+  locked: boolean;
+  items: { key: "package" | "contract" | "deposit"; label: string; done: boolean; action: JourneyAction | null }[];
+}
+
 export interface Journey {
+  lock: DateLock;
   steps: { key: JourneyKey; label: string; state: JourneyState }[];
   current: JourneyKey;
   title: string;
@@ -92,62 +99,73 @@ export function clientJourney(i: JourneyInput): Journey {
     state: (done[key] || (key === "payment" && depositOnly) ? "done" : key === current ? "current" : "todo") as JourneyState
   }));
 
+  const deposit = i.paidCents > 0 || paidUp;
+  const lock: DateLock = {
+    locked: (signed && deposit) || (booked && done.contract && done.payment),
+    items: [
+      { key: "package", label: "Choose your package", done: done.package, action: done.package ? null : i.school ? { label: "Choose", tab: "billing" } : { label: "Choose", path: "package" } },
+      { key: "contract", label: "Sign the contract", done: signed || (booked && !sent), action: sent && !i.cannotSignPay ? { label: "Sign", tab: "billing" } : null },
+      { key: "deposit", label: "Pay the deposit", done: deposit || (booked && i.totalDueCents === 0), action: !deposit && i.totalDueCents > 0 && !i.cannotSignPay ? { label: "Pay", tab: "billing" } : null }
+    ]
+  };
+
   const planTab: PortalTab = i.school ? "planner" : "music";
+  const j = (x: Omit<Journey, "lock">): Journey => ({ ...x, lock });
   switch (current) {
     case "package":
-      return {
+      return j({
         steps,
         current,
         title: "Choose your package",
         now: i.packageChosen ? "We have your request." : "Pick the package that fits your event.",
-        next: "Digital Crate DJs confirms availability and sends your quote.",
+        next: "Digital Crate DJs confirms availability and sends your quote. Your date is locked in once the contract is signed and the deposit is paid.",
         action: i.school ? { label: "Choose a package", tab: "billing" } : { label: "Build your package", path: "package" }
-      };
+      });
     case "contract":
       return sent
-        ? {
+        ? j({
             steps,
             current,
             title: "Sign your contract",
             now: i.cannotSignPay ? "Your contract is ready. A staff member allowed to sign and pay needs to sign it." : "Your contract is ready to review and sign.",
-            next: "Then your deposit holds the date.",
+            next: "Then pay the deposit to lock in your date.",
             action: i.cannotSignPay ? null : { label: "Review & sign", tab: "billing" }
-          }
-        : {
+          })
+        : j({
             steps,
             current,
             title: "Your quote is on the way",
             now: "Digital Crate DJs is checking availability and preparing your quote and contract.",
             next: "You'll get an email when it's ready to sign.",
             action: { label: "Message us", tab: "files" }
-          };
+          });
     case "payment":
-      return {
+      return j({
         steps,
         current,
         title: i.paidCents > 0 ? "Pay the balance" : "Pay your deposit",
         now: i.cannotSignPay ? "Payments are made by staff allowed to sign and pay." : `${money(i.balanceCents)} due.`,
-        next: "Then plan the music and timeline with your DJ.",
+        next: i.paidCents > 0 ? "Then your DJ reviews the plan before the day." : "Your deposit locks in your date.",
         action: i.cannotSignPay ? null : { label: i.paidCents > 0 ? "Pay balance" : "Pay deposit", tab: "billing" }
-      };
+      });
     case "planning":
-      return {
+      return j({
         steps,
         current,
         title: "Plan the music and timeline",
         now: i.school ? "Add the timeline, load-in, contacts, songs and clean-edit rules." : "Add your must-play songs, do-not-play list and the day's timeline.",
         next: i.balanceCents > 0 ? `${money(i.balanceCents)} balance still due before the event.` : "Your DJ reviews everything before the day.",
         action: { label: "Open the plan", tab: planTab }
-      };
+      });
     default:
-      return {
+      return j({
         steps,
         current,
         title: ended ? "Thanks for dancing with us" : "It's event day",
         now: ended ? "We hope it was a great night." : "Your DJ has everything they need.",
         next: null,
         action: { label: "Message your DJ", tab: "files" }
-      };
+      });
   }
 }
 

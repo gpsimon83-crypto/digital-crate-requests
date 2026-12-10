@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Check, Clock, Hourglass, MapPin, MessageCircle } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarDays, Check, Clock, Hourglass, Lock, MapPin, MessageCircle } from "lucide-react";
 import { mergeHeroSettings, type HeroSettings } from "@/lib/hero-settings";
 import { computeCountdown } from "@/lib/portal-countdown";
 import type { Journey } from "@/lib/portal-journey";
@@ -136,6 +136,8 @@ export function ClientJourneyPanel({ journey, actionHref }: { journey: Journey; 
         </ol>
       </div>
       <div className="mx-5 h-px bg-border md:mx-6" aria-hidden />
+      <DateLockRow lock={journey.lock} actionHref={actionHref} />
+      <div className="mx-5 h-px bg-border md:mx-6" aria-hidden />
       <div className="flex flex-col gap-4 px-5 py-4 md:flex-row md:items-center md:gap-6 md:px-6" aria-live="polite">
         <div className="shrink-0 md:min-w-[220px]">
           <p className="text-[10px] font-semibold uppercase tracking-[2.5px] text-muted">Next step</p>
@@ -161,5 +163,45 @@ export function ClientJourneyPanel({ journey, actionHref }: { journey: Journey; 
         )}
       </div>
     </section>
+  );
+}
+
+/** "Lock in your date": the three things that hold the date, each linked to where it's done. */
+function DateLockRow({ lock, actionHref }: { lock: Journey["lock"]; actionHref: (a: NonNullable<Journey["action"]>) => string }) {
+  if (lock.locked)
+    return (
+      <p className="flex items-center gap-2 px-5 py-3 text-sm font-medium text-status-approved md:px-6" data-tour="portal-date-lock">
+        <CalendarCheck size={17} aria-hidden /> Your date is locked in.
+      </p>
+    );
+  return (
+    <div className="flex flex-col gap-2 px-5 py-3 md:flex-row md:items-center md:gap-4 md:px-6" data-tour="portal-date-lock">
+      <p className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+        <Lock size={15} className="text-gold" aria-hidden /> To lock in your date:
+      </p>
+      <ol className="flex flex-wrap gap-2">
+        {lock.items.map((it, n) => (
+          <li key={it.key}>
+            {it.action && !it.done ? (
+              <Link
+                href={actionHref(it.action)}
+                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-gold bg-gold/10 px-3 text-sm font-medium hover:bg-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gold text-[11px]" aria-hidden>{n + 1}</span>
+                {it.label} <ArrowRight size={14} aria-hidden />
+              </Link>
+            ) : (
+              <span className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-sm", it.done ? "border-transparent text-foreground" : "border-border text-muted")}>
+                <span className={cn("flex h-5 w-5 items-center justify-center rounded-full border text-[11px]", it.done ? "border-gold bg-gold text-[var(--on-gold)]" : "border-[var(--taupe)]")} aria-hidden>
+                  {it.done ? <Check size={11} strokeWidth={3} /> : n + 1}
+                </span>
+                {it.label}
+                <span className="sr-only">{it.done ? " (done)" : " (not yet)"}</span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

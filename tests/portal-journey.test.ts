@@ -47,3 +47,22 @@ describe("portal tabs", () => {
     expect(portalTab(null, false)).toBe("overview");
   });
 });
+
+describe("lock in your date", () => {
+  it("lists package, signature and deposit, each linked while it's open", () => {
+    const j = clientJourney({ ...base, packageChosen: true, contractStatus: "sent", totalDueCents: 105000, balanceCents: 105000 });
+    expect(j.lock.locked).toBe(false);
+    expect(j.lock.items.map((x) => [x.key, x.done, x.action?.tab ?? null])).toEqual([
+      ["package", true, null],
+      ["contract", false, "billing"],
+      ["deposit", false, "billing"]
+    ]);
+  });
+  it("is locked once signed and the deposit is in", () => {
+    expect(clientJourney({ ...base, status: "confirmed", packageChosen: true, contractStatus: "signed", totalDueCents: 105000, paidCents: 30000, balanceCents: 75000 }).lock.locked).toBe(true);
+  });
+  it("school staff who can't sign or pay see the steps without buttons", () => {
+    const j = clientJourney({ ...base, school: true, packageChosen: true, contractStatus: "sent", totalDueCents: 1000, balanceCents: 1000, cannotSignPay: true });
+    expect(j.lock.items.slice(1).map((x) => x.action)).toEqual([null, null]);
+  });
+});

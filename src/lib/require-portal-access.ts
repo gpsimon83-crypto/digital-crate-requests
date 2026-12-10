@@ -38,5 +38,5 @@ export async function requirePortalReadAccess(eventId: string) {
   const event = await getClientEvent(actor.client.id, eventId);
   if (!event) return { authorized: false as const, status: 404, error: "Event not found" };
 
-  return { authorized: true as const, event, isStaffPreview: false, canSignPay: actor.canSignPay, viaSchool: actor.viaSchool };
+  return { authorized: true as const, event, isStaffPreview: false, canSignPay: actor.canSignPay, viaSchool: actor.viaSchool, viewer: { id: user.id, email: user.email ?? null } };
 }

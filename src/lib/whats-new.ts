@@ -19,6 +19,20 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-portal-visits-tour",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "See when clients open their portal; \"Lock in your date\" and a portal tour for clients",
+    summary: "Every project now shows whether the client has opened their portal, how many times and when. In the portal, clients see exactly what locks in their date, and can take a guided tour.",
+    bullets: [
+      "Project Detail: a chip under the title (\"Portal opened 3× · last Dec 9, 11:40 PM\" or \"Client hasn't opened the portal yet\"), the same in the Client portal box, and visits in Activity",
+      "The first time a client opens their portal, you get an alert in the bell (no email). Your own previews aren't counted",
+      "Client portal: \"To lock in your date: Choose your package · Sign the contract · Pay the deposit\", each a button straight to where it's done, then \"Your date is locked in\"",
+      "Client portal: Take the tour (top right), and a one-time welcome offering it. It walks through the booking steps, what locks in the date, the next-step button and every tab. School staff get a school version"
+    ],
+    action: "Run migration 0076 in Supabase (SQL editor) to start recording portal visits."
+  },
+  {
     id: "2026-12-09-client-portal-layout",
     date: "2026-12-09",
     area: "CRM",

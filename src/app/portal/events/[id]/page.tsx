@@ -9,6 +9,8 @@ import { TagPicker } from "@/components/dashboard/tag-picker";
 import { SongSlotField } from "@/components/portal/song-slot-field";
 import { PortalFilesList } from "@/components/portal/portal-files-list";
 import { ClientEventHeader, ClientJourneyPanel } from "@/components/portal/client-event-layout";
+import { GuidedTour } from "@/components/admin/guided-tour";
+import { TakeTourButton, TourOffer } from "@/components/portal/portal-tour";
 import { Tabs } from "@/components/ui/tabs";
 import { ProjectDayCards } from "@/components/project/project-day-cards";
 import { clientJourney, portalTab } from "@/lib/portal-journey";
@@ -440,8 +442,14 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
           <Link href="/portal" className="flex items-center gap-1.5 rounded-[6px] text-sm text-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
             <ArrowLeft size={14} /> Your events
           </Link>
-          {firstName && <p className="hidden text-sm text-muted sm:block">Welcome back, {firstName}.</p>}
+          <div className="flex items-center gap-3">
+            {firstName && <p className="hidden text-sm text-muted sm:block">Welcome back, {firstName}.</p>}
+            <TakeTourButton school={!!school} />
+          </div>
         </div>
+
+        <TourOffer school={!!school} name={firstName} />
+        <GuidedTour />
 
         <ClientEventHeader
           photo={heroImage}
@@ -592,7 +600,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {activeTab === "billing" && (
-        <div className="mt-6">
+        <div className="mt-6" data-tour="portal-billing">
           <h2 className="mb-3 font-display text-[26px] leading-tight">Contract</h2>
           {contract ? (
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">

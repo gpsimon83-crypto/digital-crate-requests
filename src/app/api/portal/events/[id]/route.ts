@@ -10,6 +10,7 @@ import { listChangeOrdersForEvent } from "@/lib/data/contract-change-orders";
 import { listUpcomingMeetingsForClient } from "@/lib/data/event-meetings";
 import { schoolBlock } from "@/lib/school/server";
 import { venueKinds } from "@/lib/venue/school-server";
+import { recordPortalOpen } from "@/lib/portal-opens";
 import { normalizeSchoolMusic, normalizeSongList } from "@/lib/school/events";
 import { isSchoolEvent } from "@/lib/venue/school-server";
 
@@ -20,6 +21,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
   try {
     const event = access.event;
+    // Track the client's visits (not staff previews).
+    if (!access.isStaffPreview && access.viewer) await recordPortalOpen(createAdminClient(), id, access.viewer);
 
     // Payments is a separate concern from the rest of this page (contract,
     // night-builder) — a failure here (e.g. the payments migration not
