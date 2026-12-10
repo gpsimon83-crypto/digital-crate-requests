@@ -349,7 +349,7 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
 
         {(kind.venue_type === "bar" || !kindReady) && <NightPlansCard venueId={venueId} />}
 
-        <ManagersCard venueId={venueId} managers={managers} onChanged={refreshLog} onError={setError} />
+        <ManagersCard venueId={venueId} managers={managers} onChanged={refreshLog} onError={setError} school={kind.venue_type === "school"} />
 
         <Card title="Activity" hint="Every change to this venue's portal, newest first.">
           {log.length ? (
@@ -761,12 +761,15 @@ function ManagersCard({
   venueId,
   managers,
   onChanged,
-  onError
+  onError,
+  school = false
 }: {
   venueId: string;
   managers: VenueManager[];
   onChanged: () => Promise<void> | void;
   onError: (e: string) => void;
+  /** Schools: mark who may sign contracts and pay. */
+  school?: boolean;
 }) {
   const [form, setForm] = useState({ full_name: "", email: "", title: "", phone: "" });
   const [busy, setBusy] = useState(false);
@@ -814,7 +817,7 @@ function ManagersCard({
   }
 
   return (
-    <Card tour="venue-managers" title="Venue managers" hint="People at the venue who can sign in. Each manager only sees the venues they're added to.">
+    <Card tour="venue-managers" title="Venue managers" hint={school ? "School staff who can sign in. Only staff marked \"Can sign & pay\" can sign contracts, pay, or approve changes; everyone else can request packages and plan the dance." : "People at the venue who can sign in. Each manager only sees the venues they're added to."}>
       {managers.length ? (
         <ul className="divide-y divide-border">
           {managers.map((m) => (
@@ -846,6 +849,23 @@ function ManagersCard({
                 />
                 {m.is_active ? "Access on" : "Access off"}
               </span>
+              {school && (
+                <span className="flex items-center gap-2 text-xs" data-tour="venue-can-sign-pay">
+                  <ToggleSwitch
+                    checked={!!m.can_sign_pay}
+                    label="Can sign & pay"
+                    onChange={async (v) => {
+                      try {
+                        await call("PATCH", { managerId: m.id, can_sign_pay: v });
+                        await onChanged();
+                      } catch (err) {
+                        onError(err instanceof Error ? err.message : "Couldn't update.");
+                      }
+                    }}
+                  />
+                  {m.can_sign_pay ? "Can sign & pay" : "Can't sign or pay"}
+                </span>
+              )}
               <button className="p-1 text-muted hover:text-status-declined" onClick={() => setRemoveId(m.id)} aria-label={`Remove ${m.email}`}>
                 <Trash2 size={15} />
               </button>

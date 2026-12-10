@@ -12,7 +12,12 @@ const PHOTOS: Record<string, { src: string; pos: string }> = {
   forms: { src: "/portal/tabs/forms.webp", pos: "50% 30%" },
   documents: { src: "/portal/tabs/documents.webp", pos: "55% 44%" },
   music: { src: "/portal/tabs/music.webp", pos: "45% 48%" },
-  payments: { src: "/portal/tabs/payments.webp", pos: "42% 55%" }
+  payments: { src: "/portal/tabs/payments.webp", pos: "42% 55%" },
+  // School dance tabs
+  planner: { src: "/brand/school-cards/contracts-to-sign.webp", pos: "50% 50%" },
+  songs: { src: "/brand/school-cards/your-djs.webp", pos: "50% 50%" },
+  billing: { src: "/brand/school-cards/balance-due.webp", pos: "50% 50%" },
+  files: { src: "/portal/tabs/conversations.webp", pos: "50% 62%" }
 };
 
 /**

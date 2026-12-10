@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isSchoolEvent, venueKinds } from "@/lib/venue/school-server";
+import { CLEAN_EDIT_OPTIONS, normalizeSchoolMusic } from "@/lib/school/events";
 import { requireEventAccess } from "@/lib/require-event-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { linkForEvent, weddingBasicsTemplate } from "@/lib/data/questionnaire-links";
@@ -83,6 +85,23 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const pronunciations = party.filter((p) => p.pronunciation?.trim()).map((p) => ({ name: p.name, say: p.pronunciation! }));
     const announcements = typeof plan.mc_announcements === "string" && plan.mc_announcements.trim() ? plan.mc_announcements : null;
 
+    // A school dance: clean-edit choice, announcements/cues, and the school's rules.
+    let school: { cleanEdits: string; cleanNotes: string; cues: { time: string; label: string; note?: string }[]; rules: { cleanOnly: boolean; blockedArtists: string[]; blockedSongs: string[]; note: string } | null } | null = null;
+    {
+      const { data: sv } = await db.from("events").select("venue_id, event_category").eq("id", id).maybeSingle();
+      if (sv && (await isSchoolEvent(db, sv))) {
+        const sm = await db.from("events").select("school_music").eq("id", id).maybeSingle();
+        const m = normalizeSchoolMusic(sm.error ? null : sm.data?.school_music);
+        const kind = sv.venue_id ? (await venueKinds(db, [sv.venue_id])).kinds.get(sv.venue_id) : undefined;
+        school = {
+          cleanEdits: CLEAN_EDIT_OPTIONS.find((o) => o.id === m.cleanEdits)?.label ?? m.cleanEdits,
+          cleanNotes: m.cleanNotes,
+          cues: m.cues,
+          rules: kind?.venue_type === "school" ? kind.music_rules : null
+        };
+      }
+    }
+
     const tasks = await listEventTasks(db, id);
     const viewer = access.isAdmin ? "staff" : "dj";
     const unresolved = tasks
@@ -97,7 +116,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
         hours: e.starts_at ? `${time(e.starts_at)}${e.ends_at ? ` – ${time(e.ends_at)}` : ""}` : null,
         arrival,
         venue: { name: e.venues?.name ?? (e.venue_name as string | null), address: [e.venues?.address_line, e.venues?.city, e.venues?.state].filter(Boolean).join(", ") || null },
-        contacts: [venueContact, planner, e.clients ? { role: "Couple", name: [e.clients.first_name, e.clients.last_name].filter(Boolean).join(" "), phone: e.clients.phone ?? undefined } : null, partner ? { role: "Partner", ...partner } : null].filter(Boolean),
+        contacts: school ? vendors.filter((v) => v.name?.trim()) : [venueContact, planner, e.clients ? { role: "Couple", name: [e.clients.first_name, e.clients.last_name].filter(Boolean).join(" "), phone: e.clients.phone ?? undefined } : null, partner ? { role: "Partner", ...partner } : null].filter(Boolean),
         loadIn: (e.venue_load_in_notes as string | null) ?? null,
         coverage,
         guests: (e.expected_guests as number | null) ?? null,
@@ -110,6 +129,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
         doNotPlay: (e.do_not_play as string[] | null) ?? [],
         backup: (e.weather_backup_plan as string | null) ?? null,
         notes: (e.special_requests as string | null) ?? null,
+        school,
         unresolved
       },
       { headers: { "Cache-Control": "private, no-store" } }

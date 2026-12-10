@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { accountRole, isStaffRole } from "@/lib/roles";
 import { staffSessionMeetsMfa } from "@/lib/security/mfa";
 import { djRowForUser, viewAsDjIdFor } from "@/lib/view-as";
+import { liveRequestsEligible } from "@/lib/school/events";
 import { venueKinds } from "@/lib/venue/school-server";
 
 /** What a guest page may see. Event codes are short and printed on QR signs, so they're not secrets. */
@@ -44,7 +45,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ cod
     // A school dance shows its music rules on the request page (not the blocked lists themselves).
     const full = await schoolRulesFor(data.venue_id as string | null);
     const schoolRules = full ? { cleanOnly: full.cleanOnly, note: full.note, hasBlocked: full.blockedArtists.length + full.blockedSongs.length > 0 } : null;
-    return NextResponse.json({ event: { ...data, schoolRules } });
+    // A school dance takes requests only with a confirmed package that includes them.
+    let requestsClosed = false;
+    if (full) {
+      const ent = await db.from("events").select("entitlements").eq("id", (data as { id: string }).id).maybeSingle();
+      requestsClosed = !ent.error && !liveRequestsEligible({ status: (data as { status: string | null }).status, entitlements: ent.data?.entitlements });
+    }
+    return NextResponse.json({ event: { ...data, schoolRules, requestsClosed } });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }

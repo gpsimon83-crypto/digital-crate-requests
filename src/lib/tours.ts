@@ -18,6 +18,52 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-09-school-events-portal": [
+    {
+      path: "/admin/services",
+      target: '[data-tour="services-packages"], main',
+      title: "School packages",
+      body: "School Essentials, School Plus and School Signature live under School Events here. Edit names, prices, hours and features as for any package; what a school sees on its event page comes from here."
+    },
+    {
+      path: "/admin/venues/*",
+      target: '[data-tour="venue-school-colors"], [data-tour="venue-school"], [data-tour="venue-type"]',
+      title: "School colors",
+      body: "Pick a preset pair, or Suggest from logo to read the colors from the school's logo. Press Save at the bottom.",
+      waitHint: "Open a school from the venue list."
+    },
+    {
+      path: "/admin/venues/*",
+      target: '[data-tour="venue-can-sign-pay"], [data-tour="venue-managers"]',
+      title: "Who can sign and pay",
+      body: "Turn on Can sign & pay for the staff allowed to sign contracts, pay and approve changes (usually the principal or business office). Others can still request packages and plan the dance."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-school-card"], [data-tour="event-details"]',
+      title: "A school dance's project",
+      body: "On a school dance (Details tab), this card shows the package the school asked for. The request also appears under Asked about.",
+      waitHint: "Open a school dance from All Projects, then the Details tab."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-school-live"], [data-tour="project-school-card"], [data-tour="event-details"]',
+      title: "Live QR requests",
+      body: "On when the package includes them (School Plus and Signature); students can request once the dance is confirmed. Switch it to include or remove them for this dance."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-school-duplicate"], [data-tour="project-school-card"], [data-tour="event-details"]',
+      title: "Duplicate for next year",
+      body: "Makes a draft for next year with the same school, venue, load-in, music rules and timeline. You confirm the date and tick that contacts, package and price will be confirmed again."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-school-client-view"], [data-tour="project-school-card"], [data-tour="event-details"]',
+      title: "What the school sees",
+      body: "This opens the school's event page: Overview with the next step, Event Planner, Music & Requests, Booking & Billing (pick a package, contract, payments) and Files & Messages."
+    }
+  ],
   "2026-12-09-school-portal": [
     {
       path: "/admin/venues",

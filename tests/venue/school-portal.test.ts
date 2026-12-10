@@ -36,7 +36,7 @@ beforeEach(() => {
     { id: BAR, venue_type: "bar", is_active: true, portal_enabled: true, brand_colors: {}, music_rules: {} }
   ];
   db.events = [
-    { id: DANCE, client_id: "c-school", venue_id: SCHOOL },
+    { id: DANCE, client_id: "c-school", venue_id: SCHOOL, status: "confirmed", entitlements: { live_requests: true } },
     { id: BAR_NIGHT, client_id: "c-bar", venue_id: BAR }
   ];
   db.clients = [

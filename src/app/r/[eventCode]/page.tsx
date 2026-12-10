@@ -16,6 +16,8 @@ interface EventData {
   venues: { name: string } | null;
   djs: { display_name: string; photo_url: string | null; hero_settings: Partial<HeroSettings> | null } | null;
   guest_request_settings?: { requestsPaused?: boolean; welcomeMessage?: string };
+  /** A school dance whose package doesn't include live requests (or isn't confirmed yet). */
+  requestsClosed?: boolean;
 }
 
 interface TopRequest {
@@ -57,7 +59,8 @@ export default function EventWelcomePage({
   }, [eventCode]);
 
   const settings = event?.guest_request_settings ?? {};
-  const paused = settings.requestsPaused;
+  const closed = !!event?.requestsClosed;
+  const paused = settings.requestsPaused || closed;
 
   // Fallback chain: event's own hero photo -> DJ's hero photo (with DJ's tuning) -> luxury gradient background.
   const usingEventHero = Boolean(event?.hero_image_url);
@@ -102,7 +105,7 @@ export default function EventWelcomePage({
 
         {paused && (
           <GlassCard className="flex items-center justify-center gap-2 text-sm text-status-pending">
-            <PauseCircle size={16} /> Requests are paused right now — check back soon.
+            <PauseCircle size={16} /> {closed ? "Song requests aren't open for this dance." : "Requests are paused right now — check back soon."}
           </GlassCard>
         )}
 

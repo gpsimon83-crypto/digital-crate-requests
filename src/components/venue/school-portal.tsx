@@ -48,6 +48,10 @@ export interface SchoolDance {
   paidCents: number;
   balanceCents: number;
   dj: { name: string; photoUrl: string | null; bio: string | null } | null;
+  packageName?: string | null;
+  /** Live QR requests: a confirmed package that includes them. */
+  liveRequests?: boolean;
+  nextAction?: { key: string; label: string; tab: string };
 }
 
 export interface SchoolData {
@@ -284,6 +288,24 @@ export function SchoolPortal({ data, onReload }: { data: SchoolData; onReload: (
             />
           </div>
 
+          {data.upcoming[0] && (
+            <div className={cn(C.card, "flex flex-col gap-3 p-4 sm:flex-row sm:items-center")} data-tour="school-next-event">
+              {data.upcoming[0].startsAt && <DateTile iso={localDay(data.upcoming[0].startsAt)} />}
+              <div className="min-w-0 flex-1">
+                <p className={C.eyebrow} style={accentText}>
+                  Next dance
+                </p>
+                <p className="truncate text-[17px] font-medium text-[#f6efe2]">{data.upcoming[0].title}</p>
+                <p className={cn("text-sm", C.muted)}>
+                  Next step: <span className="text-[#f6efe2]">{data.upcoming[0].nextAction?.label ?? "Open the event"}</span>
+                </p>
+              </div>
+              <Link href={danceHref(data.upcoming[0])} className={cn("inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold", FOCUS_RING)} style={accentBtn}>
+                Open event
+              </Link>
+            </div>
+          )}
+
           <div className="flex flex-col gap-3 rounded-[14px] border border-[#c99428]/35 bg-gradient-to-r from-[#c99428]/[0.14] to-black/20 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-sm font-medium text-[#f6efe2]">
@@ -517,6 +539,13 @@ export function SchoolPortal({ data, onReload }: { data: SchoolData; onReload: (
   );
 }
 
+/** The dance's event page, opened on the tab its next step lives on. */
+function danceHref(d: SchoolDance) {
+  const t = d.nextAction?.tab;
+  const tab = t === "music" ? "songs" : t && t !== "overview" ? t : null;
+  return `/portal/events/${d.id}${tab ? `?tab=${tab}` : ""}`;
+}
+
 function DanceRow({ d, accent, onQr, onDj }: { d: SchoolDance; accent: string; onQr: () => void; onDj: () => void }) {
   const [label, cls] = CONTRACT[d.contractStatus] ?? CONTRACT.none;
   return (
@@ -533,6 +562,7 @@ function DanceRow({ d, accent, onQr, onDj }: { d: SchoolDance; accent: string; o
         </p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {d.status === "inquiry" ? <Pill cls="bg-[#d79a32]/15 text-[#f4c56e] border-[#d79a32]/45">Requested</Pill> : <Pill cls={cls}>{label}</Pill>}
+          {d.packageName && <Pill cls="bg-white/5 text-[#efe7d8] border-white/15">{d.packageName}</Pill>}
           {d.totalCents > 0 && <Pill cls={d.balanceCents ? "bg-white/5 text-[#efe7d8] border-white/15" : CONTRACT.signed[1]}>{d.balanceCents ? `${money(d.balanceCents)} due` : "Paid in full"}</Pill>}
         </div>
       </div>
@@ -543,12 +573,14 @@ function DanceRow({ d, accent, onQr, onDj }: { d: SchoolDance; accent: string; o
         </button>
       )}
       <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-col">
-        <Link href={`/portal/events/${d.id}`} className={cn("inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold", FOCUS_RING)} style={{ background: accent, color: textOn(accent) }} data-tour="school-dance-open">
-          <FileSignature size={14} aria-hidden /> {d.contractStatus === "sent" ? "Sign contract" : d.balanceCents ? "Contract & pay" : "Details"}
+        <Link href={danceHref(d)} className={cn("inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold", FOCUS_RING)} style={{ background: accent, color: textOn(accent) }} data-tour="school-dance-open">
+          <FileSignature size={14} aria-hidden /> {d.nextAction && d.nextAction.key !== "done" && d.nextAction.key !== "wait_quote" ? d.nextAction.label : "Open event"}
         </Link>
-        <button type="button" onClick={onQr} className={cn("inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-[#c99428]/35 px-4 text-xs", FOCUS_RING)} data-tour="school-dance-requests">
-          <QrCode size={14} aria-hidden /> Student requests
-        </button>
+        {d.liveRequests !== false && (
+          <button type="button" onClick={onQr} className={cn("inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-[#c99428]/35 px-4 text-xs", FOCUS_RING)} data-tour="school-dance-requests">
+            <QrCode size={14} aria-hidden /> Student requests
+          </button>
+        )}
       </div>
     </li>
   );

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorMessage } from "@/lib/error-message";
 import { createClient } from "@/lib/supabase/server";
-import { getPortalClient, getClientEvent } from "@/lib/data/portal";
+import { getPortalActor, getClientEvent } from "@/lib/data/portal";
 import { listEventPayments, computeBalance } from "@/lib/data/payments";
 import { getStripe } from "@/lib/stripe";
 
@@ -21,8 +21,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   try {
-    const client = await getPortalClient(user.id, id);
-    if (!client) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
+    const actor = await getPortalActor(user.id, id);
+    if (!actor) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
+    // School staff: only those the office marked "Can sign & pay".
+    if (!actor.canSignPay) return NextResponse.json({ error: "Only school staff allowed to sign and pay can make payments. Ask Digital Crate DJs to give you access, or ask your business office." }, { status: 403 });
+    const client = actor.client;
 
     const event = await getClientEvent(client.id, id);
     if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });

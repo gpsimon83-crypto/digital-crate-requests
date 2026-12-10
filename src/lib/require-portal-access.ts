@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { staffSessionMeetsMfa } from "@/lib/security/mfa";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPortalClient, getClientEvent } from "@/lib/data/portal";
+import { getPortalActor, getClientEvent } from "@/lib/data/portal";
 import { isStaffRole, accountRole } from "@/lib/roles";
 
 /**
@@ -29,14 +29,14 @@ export async function requirePortalReadAccess(eventId: string) {
       .eq("id", eventId)
       .maybeSingle();
     if (!event) return { authorized: false as const, status: 404, error: "Event not found" };
-    return { authorized: true as const, event, isStaffPreview: true };
+    return { authorized: true as const, event, isStaffPreview: true, canSignPay: false, viaSchool: false };
   }
 
-  const client = await getPortalClient(user.id, eventId);
-  if (!client) return { authorized: false as const, status: 403, error: "No client record linked to this account" };
+  const actor = await getPortalActor(user.id, eventId);
+  if (!actor) return { authorized: false as const, status: 403, error: "No client record linked to this account" };
 
-  const event = await getClientEvent(client.id, eventId);
+  const event = await getClientEvent(actor.client.id, eventId);
   if (!event) return { authorized: false as const, status: 404, error: "Event not found" };
 
-  return { authorized: true as const, event, isStaffPreview: false };
+  return { authorized: true as const, event, isStaffPreview: false, canSignPay: actor.canSignPay, viaSchool: actor.viaSchool };
 }

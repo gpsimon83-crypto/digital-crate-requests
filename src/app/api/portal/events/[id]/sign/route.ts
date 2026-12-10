@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorMessage } from "@/lib/error-message";
 import { createClient } from "@/lib/supabase/server";
-import { getPortalClient } from "@/lib/data/portal";
+import { getPortalActor } from "@/lib/data/portal";
 import { signContractForClient } from "@/lib/data/contracts";
 import { logActivity } from "@/lib/activity";
 import { runAutomations } from "@/lib/automations-engine";
@@ -22,8 +22,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   try {
-    const client = await getPortalClient(user.id, id);
-    if (!client) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
+    const actor = await getPortalActor(user.id, id);
+    if (!actor) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
+    // School staff: only those the office marked "Can sign & pay".
+    if (!actor.canSignPay) return NextResponse.json({ error: "Only school staff allowed to sign and pay can sign the contract. Ask Digital Crate DJs to give you access, or ask your business office." }, { status: 403 });
+    const client = actor.client;
 
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
     const userAgent = req.headers.get("user-agent");

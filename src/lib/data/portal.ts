@@ -46,21 +46,29 @@ export async function getClientForAuthUser(userId: string) {
 }
 
 /**
- * The client this login acts as for one event: the client's own login, or
- * a staff member of the school the event is at (lib/venue/school-server).
+ * Who this login is for one event: the client's own login (may do
+ * everything), or a staff member of the school the event is at
+ * (lib/venue/school-server), who may sign, pay and approve only when an
+ * admin has ticked "Can sign & pay" for them.
  */
-export async function getPortalClient(userId: string, eventId: string) {
+export async function getPortalActor(userId: string, eventId: string): Promise<{ client: NonNullable<Awaited<ReturnType<typeof getClientForAuthUser>>>; viaSchool: boolean; canSignPay: boolean } | null> {
   const own = await getClientForAuthUser(userId);
   if (own) {
     const mine = await getClientEvent(own.id, eventId);
-    if (mine) return own;
+    if (mine) return { client: own, viaSchool: false, canSignPay: true };
   }
   const { schoolEventForManager } = await import("@/lib/venue/school-server");
   const ev = await schoolEventForManager(userId, eventId);
-  if (!ev?.client_id) return own;
+  if (!ev?.client_id) return own ? { client: own, viaSchool: false, canSignPay: true } : null;
   const db = createAdminClient();
   const { data } = await db.from("clients").select("*").eq("id", ev.client_id).maybeSingle();
-  return data ?? own;
+  if (!data) return own ? { client: own, viaSchool: false, canSignPay: true } : null;
+  return { client: data, viaSchool: true, canSignPay: ev.canSignPay };
+}
+
+/** The client this login acts as for one event (see getPortalActor). */
+export async function getPortalClient(userId: string, eventId: string) {
+  return (await getPortalActor(userId, eventId))?.client ?? null;
 }
 
 export async function listClientEvents(clientId: string) {

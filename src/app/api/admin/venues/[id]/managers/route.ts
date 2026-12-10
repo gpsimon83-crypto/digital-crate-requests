@@ -103,14 +103,30 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
 }
 
-/** Turn a manager's access on or off for this venue. */
+/** Turn a manager's access on or off for this venue, or whether they may sign contracts and pay. */
 export async function PATCH(req: NextRequest, { params }: Params) {
   const admin = await requireVenueAdmin();
   if (admin instanceof NextResponse) return admin;
   const { id: venueId } = await params;
-  const b = (await req.json().catch(() => ({}))) as { managerId?: string; is_active?: boolean };
+  const b = (await req.json().catch(() => ({}))) as { managerId?: string; is_active?: boolean; can_sign_pay?: boolean };
   try {
     const db = createAdminClient();
+    if (typeof b.can_sign_pay === "boolean") {
+      const { data, error } = await db
+        .from("venue_managers")
+        .update({ can_sign_pay: b.can_sign_pay })
+        .eq("id", String(b.managerId ?? ""))
+        .eq("venue_id", venueId)
+        .select("id, email, can_sign_pay")
+        .maybeSingle();
+      if (error) {
+        if (/can_sign_pay/.test(error.message)) return NextResponse.json({ error: "Run migration 0074 in Supabase first, then try again." }, { status: 503 });
+        throw error;
+      }
+      if (!data) return NextResponse.json({ error: "Manager not found" }, { status: 404 });
+      await audit(venueId, admin, data.can_sign_pay ? "manager.can_sign_pay_on" : "manager.can_sign_pay_off", { email: data.email });
+      return NextResponse.json({ ok: true });
+    }
     const { data, error } = await db
       .from("venue_managers")
       .update({ is_active: !!b.is_active })

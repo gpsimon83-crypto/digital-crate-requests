@@ -25,6 +25,7 @@ type Brief = {
   doNotPlay: string[];
   backup: string | null;
   notes: string | null;
+  school?: { cleanEdits: string; cleanNotes: string; cues: { time: string; label: string; note?: string }[]; rules: { cleanOnly: boolean; blockedArtists: string[]; blockedSongs: string[]; note: string } | null } | null;
   unresolved: { title: string; owner: string; due: string | null; waiting: string | null }[];
 };
 
@@ -199,6 +200,33 @@ export default function BriefPage({ params }: { params: Promise<{ id: string }> 
             <Section title="Must play">{b.mustPlay.length ? <ul className="list-disc pl-4">{b.mustPlay.map((s, i) => <li key={i}>{s}</li>)}</ul> : <Empty>None listed.</Empty>}</Section>
             <Section title="Do not play">{b.doNotPlay.length ? <ul className="list-disc pl-4">{b.doNotPlay.map((s, i) => <li key={i}>{s}</li>)}</ul> : <Empty>None listed.</Empty>}</Section>
           </div>
+          {b.school && (
+            <div className="grid gap-3 sm:grid-cols-2" data-tour="brief-school">
+              <Section title="School rules">
+                <p>
+                  <span className="font-medium">Versions:</span> {b.school.rules?.cleanOnly ? "Clean only (school rule)" : b.school.cleanEdits}
+                </p>
+                {b.school.cleanNotes && <p className="mt-1 whitespace-pre-line">{b.school.cleanNotes}</p>}
+                {b.school.rules?.blockedArtists.length ? <p className="mt-1"><span className="font-medium">Artists not played:</span> {b.school.rules.blockedArtists.join(", ")}</p> : null}
+                {b.school.rules?.blockedSongs.length ? <p className="mt-1"><span className="font-medium">Songs not played:</span> {b.school.rules.blockedSongs.join(", ")}</p> : null}
+                {b.school.rules?.note && <p className="mt-1 text-muted">{b.school.rules.note}</p>}
+              </Section>
+              <Section title="Announcements & cues">
+                {b.school.cues.length ? (
+                  <ul className="flex flex-col gap-1">
+                    {b.school.cues.map((c, i) => (
+                      <li key={i}>
+                        <span className="font-medium">{c.time || "—"}</span> {c.label}
+                        {c.note && <span className="text-muted"> · {c.note}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <Empty>None planned.</Empty>
+                )}
+              </Section>
+            </div>
+          )}
           {b.notes && <Section title="Client notes"><p className="whitespace-pre-line">{b.notes}</p></Section>}
         </>
       )}

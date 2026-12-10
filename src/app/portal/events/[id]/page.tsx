@@ -19,6 +19,8 @@ import { NextStepsCard } from "@/components/portal/next-steps-card";
 import { PlanningChecklistCard } from "@/components/portal/planning-checklist-card";
 import { UpcomingMeetingCard, type PortalMeeting } from "@/components/portal/upcoming-meeting-card";
 import { ChangeOrdersPanel, type ChangeOrderData } from "@/components/project/change-orders-panel";
+import { SchoolPackagePicker, type SchoolInfo } from "@/components/portal/school/school-booking";
+import { SchoolMusicTab, SchoolOverviewCard, SchoolPlannerTab } from "@/components/portal/school/school-sections";
 import { ArrowLeft, X, FileText, FileSignature, DollarSign, Music2, ChevronRight, MessageCircle, Ban, NotebookPen, Contact, Truck, CalendarClock, Disc3, Users, MapPin, CircleCheck, type LucideIcon } from "lucide-react";
 import { Breadcrumbs, Col, FieldGroup, Grid, INPUT, MetricRow, MetricTile, SectionCard } from "@/components/layout/grid";
 import type { HeroSettings } from "@/lib/hero-settings";
@@ -79,6 +81,7 @@ interface EventDetail {
   final_amount: number | null;
   deposit_amount: number | null;
   contract_status: "none" | "draft" | "sent" | "signed" | "void";
+  package_id?: string | null;
   couple_display_name: string | null;
   portal_hero_image_url: string | null;
   portal_hero_settings: (Partial<HeroSettings> & PortalHeroExtras & { portalTheme?: string | null; backdrop?: unknown }) | null;
@@ -141,7 +144,15 @@ const TABS = [
   { key: "payments", label: "Payments" }
 ] as const;
 
-type TabKey = (typeof TABS)[number]["key"];
+/** A school dance's event page: the same parts, in the order school staff work through them. */
+const SCHOOL_TABS = [
+  { key: "overview", label: "Overview" },
+  { key: "planner", label: "Event Planner" },
+  { key: "songs", label: "Music & Requests" },
+  { key: "billing", label: "Booking & Billing" },
+  { key: "files", label: "Files & Messages" }
+] as const;
+
 
 export default function PortalEventPage({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -155,7 +166,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   const { id } = usePromise(params);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const activeTab = (searchParams.get("tab") as TabKey | null) ?? "overview";
+  const activeTab: string = searchParams.get("tab") ?? "overview";
 
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [balance, setBalance] = useState<Balance | null>(null);
@@ -186,6 +197,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   const [timelineSaved, setTimelineSaved] = useState(false);
   const [checklistCount, setChecklistCount] = useState<number | null>(null);
 
+  const [school, setSchool] = useState<SchoolInfo | null>(null);
   const [contract, setContract] = useState<ContractInfo | null>(null);
   const [changeOrders, setChangeOrders] = useState<ChangeOrderData[]>([]);
   const [meetings, setMeetings] = useState<PortalMeeting[]>([]);
@@ -205,6 +217,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         setStaffPreview(true);
         setFirstName(data.event.clients?.first_name ?? null);
       }
+      setSchool(data.school ?? null);
       setContract(data.contract ?? null);
       setChangeOrders(data.changeOrders ?? []);
       setMeetings(data.meetings ?? []);
@@ -358,7 +371,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
     });
   }
 
-  function goTo(tab: TabKey) {
+  function goTo(tab: string) {
     router.push(`/portal/events/${id}?tab=${tab}`);
   }
 
@@ -413,11 +426,19 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         />
 
         <div className="mt-8">
-          <PortalPhotoTabs items={TABS} active={activeTab} hrefFor={tabHref} overviewPhoto={heroImage} />
+          <PortalPhotoTabs items={school ? SCHOOL_TABS : TABS} active={activeTab} hrefFor={tabHref} overviewPhoto={heroImage ?? (school ? "/brand/school-cards/upcoming-dances.webp" : null)} />
         </div>
 
         {activeTab === "overview" && (
           <div className="mt-8 flex flex-col gap-6">
+            {school ? (
+              <SchoolOverviewCard
+                info={school}
+                event={{ status: event.status, package_id: event.package_id, contract_status: event.contract_status, starts_at: event.starts_at }}
+                balanceCents={balance?.balanceCents ?? 0}
+                tabHref={tabHref}
+              />
+            ) : (
             <div className="grid gap-4 sm:grid-cols-3">
               <SummaryCard
                 icon={FileSignature}
@@ -433,6 +454,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                 href={tabHref("music")}
               />
             </div>
+            )}
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
               <div className="flex min-w-0 flex-col gap-6">
@@ -453,6 +475,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
 
                 <UpcomingMeetingCard meetings={meetings} />
 
+                {!school && (
                 <NextStepsCard
                   eventId={id}
                   questionnaireCompleted={questionnaireCompleted}
@@ -466,18 +489,19 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                   onOpenContracts={() => goTo("contracts")}
                   onOpenPayments={() => goTo("payments")}
                 />
+                )}
 
                 {isWedding && <PlanningChecklistCard eventId={id} />}
 
                 <GlassCard className="flex flex-col gap-1">
                   <div className="mb-1 flex items-center justify-between">
                     <p className="text-xs font-semibold uppercase tracking-[2.5px] text-muted">Recent conversations</p>
-                    <Link href={tabHref("conversations")} className="rounded-[6px] text-xs font-medium text-gold-dim hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                    <Link href={tabHref(school ? "files" : "conversations")} className="rounded-[6px] text-xs font-medium text-gold-dim hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                       View all
                     </Link>
                   </div>
                   {lastMessage ? (
-                    <Link href={tabHref("conversations")} className="flex items-center gap-3 rounded-[10px] px-1 py-2 text-left hover:bg-panel/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                    <Link href={tabHref(school ? "files" : "conversations")} className="flex items-center gap-3 rounded-[10px] px-1 py-2 text-left hover:bg-panel/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-panel text-xs font-semibold text-muted">
                         {(lastMessage.direction === "inbound" ? "You" : (lastMessage.from_name ?? "DJ")).slice(0, 2).toUpperCase()}
                       </span>
@@ -501,19 +525,39 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                 heroSettings={event.djs?.hero_settings ?? null}
                 bio={event.djs?.bio ?? null}
                 status={event.status}
-                onStartConversation={() => goTo("conversations")}
+                onStartConversation={() => goTo(school ? "files" : "conversations")}
               />
             </div>
           </div>
         )}
 
-      {activeTab === "conversations" && (
+      {school && activeTab === "planner" && (
+        <SchoolPlannerTab eventId={id} initialTimeline={event.day_timeline ?? []} initialLoadIn={event.venue_load_in_notes ?? ""} initialContacts={event.vendor_contacts ?? []} />
+      )}
+
+      {school && activeTab === "songs" && (
+        <SchoolMusicTab eventId={id} info={school} initialMust={event.must_play ?? []} initialSkip={event.do_not_play ?? []} eventCode={event.event_code} title={displayName} />
+      )}
+
+      {school && activeTab === "billing" && (
         <div className="mt-6">
+          <SchoolPackagePicker eventId={id} info={school} booked={["confirmed", "live", "ended"].includes(event.status)} onRequested={() => void load()} />
+          {!school.canSignPay && (
+            <p className="mt-4 rounded-[12px] border border-border bg-panel/60 px-4 py-3 text-sm text-muted">
+              You can request a package and plan the dance. Signing the contract and paying are limited to school staff marked as allowed to sign and pay.
+            </p>
+          )}
+        </div>
+      )}
+
+      {(activeTab === "conversations" || (school && activeTab === "files")) && (
+        <div className="mt-6">
+          {school && <h2 className="mb-3 font-display text-[28px] font-light leading-tight">Messages</h2>}
           <ConversationPanel eventId={id} />
         </div>
       )}
 
-      {activeTab === "contracts" && (
+      {(activeTab === "contracts" || (school && activeTab === "billing")) && (
         <div className="mt-6">
           {contract ? (
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -539,6 +583,8 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                   Signed {contract.esign_document_id ? "via SignWell" : `by ${contract.signed_by_name}`} on{" "}
                   {contract.signed_at ? new Date(contract.signed_at).toLocaleDateString() : "—"}
                 </p>
+              ) : school && !school.canSignPay ? (
+                <p className="text-sm text-muted">Ready to sign. A school staff member allowed to sign and pay needs to sign it.</p>
               ) : contract.esign_document_id ? (
                 <p className="text-sm text-muted">
                   We sent a secure link to sign this contract to your email. Check your inbox (and spam folder) — once you sign there, it&rsquo;ll show as signed here automatically.
@@ -590,7 +636,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )}
 
-      {activeTab === "documents" && (
+      {(activeTab === "documents" || (school && activeTab === "files")) && (
         <div className="mt-6">
           <PortalFilesList eventId={id} />
         </div>
@@ -1002,7 +1048,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )}
 
-      {activeTab === "payments" && (
+      {(activeTab === "payments" || (school && activeTab === "billing")) && (
         <div className="mt-6 max-w-2xl">
           {balance && balance.totalDueCents > 0 ? (
             <GlassCard neon className="flex flex-col gap-3">
@@ -1012,7 +1058,10 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                 <Row label="Paid so far" value={`$${(balance.paidCents / 100).toFixed(2)}`} />
                 <Row label="Balance due" value={`$${(balance.balanceCents / 100).toFixed(2)}`} bold />
               </div>
-              {balance.balanceCents > 0 && (
+              {balance.balanceCents > 0 && school && !school.canSignPay && (
+                <p className="text-sm text-muted">Payments are made by school staff allowed to sign and pay.</p>
+              )}
+              {balance.balanceCents > 0 && (!school || school.canSignPay) && (
                 <div className="flex flex-wrap gap-2">
                   {event.deposit_amount && balance.paidCents === 0 && (
                     <Link href={`/portal/events/${id}/pay?kind=deposit&amount=${Math.min(Math.round(event.deposit_amount * 100), balance.balanceCents)}`}>

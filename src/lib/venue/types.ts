@@ -60,6 +60,8 @@ export interface VenueManager {
   is_active: boolean;
   invited_at: string;
   last_seen_at: string | null;
+  /** School staff allowed to sign contracts and make payments (migration 0074). */
+  can_sign_pay?: boolean;
 }
 
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

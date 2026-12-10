@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
+import { dominantColors, SCHOOL_COLOR_PRESETS } from "@/lib/venue/logo-colors";
 import { textOn, VENUE_TYPES, type BrandColors, type MusicRules, type VenueType } from "@/lib/venue/kinds";
 
 const inputCls = "w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none";
@@ -50,6 +53,7 @@ export function SchoolSettingsCard({ draft, logoUrl, venueName, onChange }: { dr
       <div className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold">School colors</h2>
         <p className="text-xs text-muted">The School portal is themed in these, with the logo from Branding above.</p>
+        <SchoolColorHelpers logoUrl={logoUrl} current={c} onPick={(colors) => onChange({ ...draft, brand_colors: colors })} />
         <div className="flex flex-wrap gap-4">
           {(["primary", "accent"] as const).map((k) => (
             <label key={k} className="flex items-center gap-2 text-sm">
@@ -100,5 +104,88 @@ export function SchoolSettingsCard({ draft, logoUrl, venueName, onChange }: { dr
         </label>
       </div>
     </section>
+  );
+}
+
+/** Preset school color pairs, and colors suggested from the uploaded logo. */
+function SchoolColorHelpers({ logoUrl, current, onPick }: { logoUrl: string | null; current: BrandColors; onPick: (c: BrandColors) => void }) {
+  const [suggested, setSuggested] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  async function suggest() {
+    if (!logoUrl) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      // Through the image optimizer: same origin, so the canvas can read the pixels.
+      const src = logoUrl.startsWith("/") ? logoUrl : `/_next/image?url=${encodeURIComponent(logoUrl)}&w=256&q=90`;
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      await new Promise<void>((ok, fail) => {
+        img.onload = () => ok();
+        img.onerror = () => fail(new Error("load"));
+        img.src = src;
+      });
+      const size = 96;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = Math.max(1, Math.round((img.naturalHeight / img.naturalWidth) * size)) || size;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("canvas");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const found = dominantColors(ctx.getImageData(0, 0, canvas.width, canvas.height).data, 3);
+      setSuggested(found);
+      if (!found.length) setNote("No clear colors in the logo. Pick a preset or set them by hand.");
+    } catch {
+      setNote("Couldn't read the logo. Pick a preset or set the colors by hand.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const same = (a: BrandColors) => a.primary.toLowerCase() === current.primary.toLowerCase() && a.accent.toLowerCase() === current.accent.toLowerCase();
+  const chip = (p: BrandColors, label: string) => (
+    <button
+      key={label}
+      type="button"
+      onClick={() => onPick(p)}
+      aria-pressed={same(p)}
+      className={cn("flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold", same(p) ? "border-gold" : "border-border hover:border-gold/60")}
+    >
+      <span className="flex" aria-hidden>
+        <span className="h-4 w-4 rounded-full border border-black/10" style={{ background: p.primary }} />
+        <span className="-ml-1.5 h-4 w-4 rounded-full border border-black/10" style={{ background: p.accent }} />
+      </span>
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="flex flex-col gap-2" data-tour="venue-school-colors">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void suggest()}
+          disabled={!logoUrl || busy}
+          className="min-h-9 rounded-full bg-gold px-3 text-xs font-semibold text-[#1a140b] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+          title={logoUrl ? undefined : "Upload the school's logo in Branding first"}
+        >
+          {busy ? "Reading logo…" : "Suggest from logo"}
+        </button>
+        {!logoUrl && <span className="text-xs text-muted">Upload the logo in Branding to get suggestions.</span>}
+        {suggested && suggested.length >= 2 && (
+          <>
+            {chip({ primary: suggested[0], accent: suggested[1] }, "From logo")}
+            {suggested[2] && chip({ primary: suggested[0], accent: suggested[2] }, "From logo (alt)")}
+          </>
+        )}
+        {suggested && suggested.length === 1 && chip({ primary: suggested[0], accent: "#FFFFFF" }, "From logo")}
+      </div>
+      {note && <p className="text-xs text-muted">{note}</p>}
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Preset school colors">
+        {SCHOOL_COLOR_PRESETS.map((p) => chip({ primary: p.primary, accent: p.accent }, p.name))}
+      </div>
+    </div>
   );
 }

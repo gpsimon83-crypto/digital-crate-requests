@@ -30,6 +30,7 @@ import { type MergeContext } from "@/lib/merge-fields";
 import { clientName } from "@/lib/format";
 import { EmailThreadPanel } from "@/components/project/email-thread-panel";
 import { ClientReceivedCard, type ReceivedInquiry } from "@/components/project/client-received-card";
+import { SchoolEventCard } from "@/components/project/school-event-card";
 import { PlaybookPanel } from "@/components/project/playbook-panel";
 import { PaymentLedger, type LedgerPayment } from "@/components/project/payment-ledger";
 import { CLASSIC_TABS, MakeRecurringCard, RESIDENCY_TABS, ResidencyBody, ResidencyTop, type Drawer } from "@/components/residency/residency-view";
@@ -1438,6 +1439,8 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                       <PackageTemplatePicker eventId={id} />
                     </div>
                   )}
+
+                  {!workOnly && <SchoolEventCard eventId={id} />}
 
                   {!noMoney && <PackageSelectionPanel eventId={id} />}
 

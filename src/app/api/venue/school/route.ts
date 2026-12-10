@@ -4,6 +4,7 @@ import { errorMessage } from "@/lib/error-message";
 import { requireVenueAccess } from "@/lib/venue/server";
 import { venueKinds } from "@/lib/venue/school-server";
 import { computeBalance, type PaymentRow } from "@/lib/data/payments";
+import { liveRequestsEligible, nextAction } from "@/lib/school/events";
 
 /**
  * The School portal (a venue whose type is School): the school's dances
@@ -24,13 +25,16 @@ export async function GET(req: NextRequest) {
 
     const { data: rows, error } = await db
       .from("events")
-      .select("id, title, event_code, event_type, starts_at, ends_at, status, contract_status, quoted_amount, final_amount, expected_guests, guest_request_settings, djs(display_name, photo_url, bio, hero_settings)")
+      .select("id, title, event_code, event_type, starts_at, ends_at, status, contract_status, quoted_amount, final_amount, expected_guests, guest_request_settings, package_id, package_snapshot, djs(display_name, photo_url, bio, hero_settings)")
       .eq("venue_id", venue.id)
       .neq("status", "declined")
       .order("starts_at", { ascending: true });
     if (error) throw error;
     const ids = (rows ?? []).map((r) => r.id as string);
     const { data: pays } = ids.length ? await db.from("payments").select("event_id, amount_cents, status").in("event_id", ids).eq("status", "succeeded") : { data: [] };
+    // Live requests per dance (events.entitlements, migration 0074). Before the migration every dance keeps its link.
+    const ent = ids.length ? await db.from("events").select("id, entitlements").in("id", ids) : { data: [], error: null };
+    const entById = new Map(((ent.error ? [] : ent.data) ?? []).map((e) => [e.id as string, e.entitlements]));
     const now = Date.now();
     const dances = (rows ?? []).map((r) => {
       const mine = ((pays ?? []) as (PaymentRow & { event_id: string })[]).filter((p) => p.event_id === r.id);
@@ -50,6 +54,9 @@ export async function GET(req: NextRequest) {
         paidCents: bal.paidCents,
         balanceCents: bal.balanceCents,
         dj: dj ? { name: dj.display_name, photoUrl: dj.photo_url, bio: dj.bio ?? null } : null,
+        packageName: ((r.package_snapshot as { name?: string } | null)?.name as string | undefined) ?? null,
+        liveRequests: ent.error ? true : liveRequestsEligible({ status: r.status, entitlements: entById.get(r.id) }),
+        nextAction: nextAction({ status: r.status, package_id: r.package_id, package_snapshot: r.package_snapshot, contract_status: r.contract_status, balanceCents: bal.balanceCents, startsAt: r.starts_at }),
         upcoming: !r.starts_at || new Date(r.ends_at ?? r.starts_at).getTime() >= now - 6 * 3600_000
       };
     });

@@ -22,9 +22,13 @@ export async function GET(_req: NextRequest, { params }: Params) {
       db.from("venue_managers").select("id, venue_id, user_id, email, full_name, title, phone, is_active, invited_at, last_seen_at").eq("venue_id", id).order("invited_at"),
       db.from("venue_audit_log").select("id, actor_label, action, detail, created_at").eq("venue_id", id).order("created_at", { ascending: false }).limit(30)
     ]);
+    // Who may sign and pay (migration 0074); missing column = nobody yet.
+    const signers = await db.from("venue_managers").select("id, can_sign_pay").eq("venue_id", id);
+    const signPay = new Map(((signers.error ? [] : signers.data) as { id: string; can_sign_pay: boolean | null }[]).map((r) => [r.id, !!r.can_sign_pay]));
+    const withSign = (managers ?? []).map((m) => ({ ...m, can_sign_pay: signPay.get(m.id) ?? false }));
     const locs = await loadLocations(db, id);
     const kinds = await venueKinds(db, [id]);
-    return NextResponse.json({ venue: toVenue(row), locations: locs.locations, locationsReady: locs.ready, kind: kinds.kinds.get(id) ?? null, kindReady: kinds.ready, managers: managers ?? [], log: log ?? [] });
+    return NextResponse.json({ venue: toVenue(row), locations: locs.locations, locationsReady: locs.ready, kind: kinds.kinds.get(id) ?? null, kindReady: kinds.ready, managers: withSign, signPayReady: !signers.error, log: log ?? [] });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }

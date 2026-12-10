@@ -19,6 +19,25 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-09-school-events-portal",
+    date: "2026-12-09",
+    area: "CRM",
+    title: "School dances: event pages, packages, music planning and live requests",
+    summary: "Each school dance now has its own event page for the school's staff, with Overview, Event Planner, Music & Requests, Booking & Billing, and Files & Messages. Schools pick a package, plan the night, and get a QR code for live requests when their package includes it.",
+    bullets: [
+      "School packages: School Essentials, School Plus and School Signature, edited at Admin → Services → School Events. Prices and hours you'd already set were kept (see the migration report)",
+      "Booking & Billing: the school picks one package and taps Request this package; you get an alert and the request is saved on the project (Details → Asked about). Progress shows Choose package → Review quote → Confirm booking",
+      "Music & Requests: must-play, do-not-play, clean edits and announcements/cues; Event Planner: timeline, load-in and day-of contacts. The DJ's day-before brief shows all of it",
+      "Live QR requests come with confirmed School Plus and Signature. Turn them on or off for any dance on the project (Details → School dance). Requests the DJ has paused are now refused by the server too",
+      "School staff logins: only staff marked \"Can sign & pay\" (venue page → Venue managers) can sign contracts, pay or approve changes; everyone else can still request packages and plan",
+      "Duplicate for next year (Details → School dance) makes a draft with the same school, venue, load-in, music rules and timeline; package, price, DJ, contracts, payments and messages stay on the original",
+      "School colors: pick a preset pair or Suggest from logo on the school's venue page",
+      "The school dashboard shows the next dance and its next step"
+    ],
+    link: { href: "/admin/venues", label: "Open Venues" },
+    action: "Run migration 0074 in Supabase (SQL editor). Then mark which school staff can sign & pay."
+  },
+  {
     id: "2026-12-09-school-portal",
     date: "2026-12-09",
     area: "CRM",

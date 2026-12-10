@@ -8,6 +8,9 @@ import { listEventPayments, computeBalance } from "@/lib/data/payments";
 import { listContractsForEvent } from "@/lib/data/contracts";
 import { listChangeOrdersForEvent } from "@/lib/data/contract-change-orders";
 import { listUpcomingMeetingsForClient } from "@/lib/data/event-meetings";
+import { schoolBlock } from "@/lib/school/server";
+import { normalizeSchoolMusic, normalizeSongList } from "@/lib/school/events";
+import { isSchoolEvent } from "@/lib/venue/school-server";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -48,7 +51,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       // keep the built-in defaults
     }
 
-    return NextResponse.json({ event, payments, balance, contract, changeOrders, meetings, staffPreview: access.isStaffPreview, portalThemeByCategory });
+    // School events (High School Events Portal): packages, progress, music, live requests.
+    const school = await schoolBlock(createAdminClient(), event, { canSignPay: access.canSignPay, viaSchool: access.viaSchool, staffPreview: access.isStaffPreview }).catch(() => null);
+
+    return NextResponse.json({ event, payments, balance, contract, changeOrders, meetings, staffPreview: access.isStaffPreview, portalThemeByCategory, school });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
@@ -64,14 +70,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params;
   const body = await req.json();
   const { mustPlay, doNotPlay, specialRequests, weddingMusicPlan, vendorContacts, dayTimeline, weatherBackupPlan, vendorMealCount, venueLoadInNotes } = body;
+  const { schoolMusic } = body as { schoolMusic?: unknown };
 
   try {
     const client = await getPortalClient(user.id, id);
     if (!client) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
 
     const event = await updateClientEventNight(client.id, id, {
-      ...(mustPlay !== undefined ? { must_play: mustPlay } : {}),
-      ...(doNotPlay !== undefined ? { do_not_play: doNotPlay } : {}),
+      ...(mustPlay !== undefined ? { must_play: normalizeSongList(mustPlay) } : {}),
+      ...(doNotPlay !== undefined ? { do_not_play: normalizeSongList(doNotPlay) } : {}),
       ...(specialRequests !== undefined ? { special_requests: specialRequests } : {}),
       ...(weddingMusicPlan !== undefined ? { wedding_music_plan: weddingMusicPlan } : {}),
       ...(vendorContacts !== undefined ? { vendor_contacts: vendorContacts } : {}),
@@ -82,7 +89,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     });
     if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
 
-    return NextResponse.json({ event });
+    // School events: clean-edit preference and announcements & music cues (migration 0074).
+    let savedSchoolMusic;
+    if (schoolMusic !== undefined) {
+      const db = createAdminClient();
+      if (!(await isSchoolEvent(db, event))) return NextResponse.json({ error: "Only school events have this." }, { status: 400 });
+      savedSchoolMusic = normalizeSchoolMusic(schoolMusic);
+      const { error } = await db.from("events").update({ school_music: savedSchoolMusic }).eq("id", id);
+      if (error) return NextResponse.json({ error: "School music planning needs a one-time database update (migration 0074). Your songs and timeline were saved." }, { status: 503 });
+    }
+
+    return NextResponse.json({ event, ...(savedSchoolMusic ? { schoolMusic: savedSchoolMusic } : {}) });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
