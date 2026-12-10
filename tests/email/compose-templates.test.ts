@@ -48,7 +48,7 @@ describe("compose templates", () => {
     const t = (await composeTemplatesFor(db(tables), true)).find((x) => x.title === "Welcome")!;
     const ctx = { clientFirstName: "Katie", venueName: "Ozaukee High School", portalLink: "https://x/portal/events/e1" };
     expect(fillMergeFields(t.subject, ctx)).toBe("Hi Katie");
-    expect(fillMergeFields(t.body, ctx)).toBe("YOUR EVENT\n\nSee you at Ozaukee High School\n\nOpen portal: https://x/portal/events/e1");
+    expect(fillMergeFields(t.body, ctx)).toBe("Your event\n\nSee you at Ozaukee High School\n\nOpen portal: https://x/portal/events/e1");
   });
   it("before migration 0077: admins still see them all, DJs see no Communications templates", async () => {
     expect((await composeTemplatesFor(db(tables, true), true)).length).toBe(6);

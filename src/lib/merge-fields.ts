@@ -72,7 +72,8 @@ export function fillMergeFields(text: string, ctx: MergeContext): string {
     balance_due: ctx.balanceDue || "$0",
     portal_link: ctx.portalLink || "",
     package_link: ctx.packageLink || ctx.portalLink || "",
-    portal_signup_link: ctx.signupLink || "",
+    // Every screen that knows the portal link knows the site, so the sign-up link is never left blank.
+    portal_signup_link: ctx.signupLink || signupFrom(ctx.portalLink),
     scheduler_link: ctx.schedulerLink || "",
     event_code: ctx.eventCode || "",
     review_link: ctx.reviewLink || ""
@@ -82,5 +83,22 @@ export function fillMergeFields(text: string, ctx: MergeContext): string {
   for (const [key, value] of Object.entries(values)) {
     result = result.replaceAll(`{{${key}}}`, value);
   }
-  return result;
+  return tidyLinks(result);
+}
+
+function signupFrom(portalLink?: string): string {
+  if (!portalLink) return "";
+  try {
+    return `${new URL(portalLink).origin}/portal/signup`;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * A named link whose address couldn't be filled in ([Name]() or [Name]({{token}}))
+ * becomes just its name, so an email never shows link markup.
+ */
+export function tidyLinks(text: string): string {
+  return text.replace(/\[([^\]]{1,80})\]\((\s*|\{\{[a-z_]+\}\})\)/g, "$1");
 }

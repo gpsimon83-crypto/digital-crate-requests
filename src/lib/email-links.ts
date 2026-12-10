@@ -88,17 +88,18 @@ const GENERIC = /^(link|url|open|visit|go|link below)$|(^|\s)(here|below|this li
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const a = (href: string, label: string) => `<a href="${esc(href)}" style="color:#A6763A;font-weight:600;text-decoration:underline;">${esc(label)}</a>`;
 
-/** One line of text → HTML, with every address shown as a named link. */
-function lineToHtml(line: string): string {
+export type LinkSegment = { text: string } | { href: string; label: string };
+
+/** One line of text split into plain text and named links (the same naming the email uses). */
+export function linkSegments(line: string): { bullet: boolean; parts: LinkSegment[] } {
   // "Open your portal: https://…" (the whole line is a label then an address)
   const labelled = line.match(/^\s*([^:\n]{2,60}?)\s*[:\-–]\s*(https?:\/\/\S+)\s*$/);
   if (labelled && !URL_RE.test(labelled[1])) {
     const label = labelled[1].replace(/^[-•*]\s*/, "").trim();
-    const bullet = /^\s*[-•*]\s*/.test(labelled[1]) ? "• " : "";
-    return bullet + a(labelled[2], GENERIC.test(label) ? linkName(labelled[2]) : label);
+    return { bullet: /^\s*[-•*]\s*/.test(labelled[1]), parts: [{ href: labelled[2], label: GENERIC.test(label) ? linkName(labelled[2]) : label }] };
   }
   // [Name](address) and bare addresses
-  const parts: string[] = [];
+  const parts: LinkSegment[] = [];
   let rest = line;
   const md = /\[([^\]]{1,80})\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/;
   while (rest) {
@@ -107,29 +108,41 @@ function lineToHtml(line: string): string {
     const mi = m?.index ?? Infinity;
     const ui = u?.index ?? Infinity;
     if (mi === Infinity && ui === Infinity) {
-      parts.push(esc(rest));
+      parts.push({ text: rest });
       break;
     }
     if (mi <= ui && m) {
-      parts.push(esc(rest.slice(0, mi)), a(m[2], m[1]));
+      if (mi > 0) parts.push({ text: rest.slice(0, mi) });
+      parts.push({ href: m[2], label: m[1] });
       rest = rest.slice(mi + m[0].length);
     } else if (u) {
-      const url = u[0];
-      parts.push(esc(rest.slice(0, ui)), a(url, linkName(url)));
-      rest = rest.slice(ui + url.length);
+      if (ui > 0) parts.push({ text: rest.slice(0, ui) });
+      parts.push({ href: u[0], label: linkName(u[0]) });
+      rest = rest.slice(ui + u[0].length);
     }
   }
-  return parts.join("");
+  return { bullet: false, parts };
+}
+
+/** One line of text → HTML, with every address shown as a named link. */
+function lineToHtml(line: string): string {
+  const { bullet, parts } = linkSegments(line);
+  return (bullet ? "• " : "") + parts.map((p) => ("href" in p ? a(p.href, p.label) : esc(p.text))).join("");
 }
 
 /** The HTML part of an email written as text. */
 export function emailHtmlFromText(text: string): string {
-  const paragraphs = text.replace(/\r\n/g, "\n").trim().split(/\n{2,}/);
+  const paragraphs = stripEmptyLinks(text).replace(/\r\n/g, "\n").trim().split(/\n{2,}/);
   const body = paragraphs.map((p) => `<p style="margin:0 0 14px;">${p.split("\n").map(lineToHtml).join("<br>")}</p>`).join("\n");
   return `<!DOCTYPE html><html><body style="margin:0;padding:16px;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#2B2622;"><div style="max-width:620px;">${body}</div></body></html>`;
 }
 
 /** The plain-text part: [Name](address) becomes "Name: address" so it still works without HTML. */
 export function emailTextFromText(text: string): string {
-  return text.replace(/\[([^\]]{1,80})\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, (_m, label: string, url: string) => `${label}: ${url}`);
+  return stripEmptyLinks(text).replace(/\[([^\]]{1,80})\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, (_m, label: string, url: string) => `${label}: ${url}`);
+}
+
+/** [Name]() or [Name]({{token}}) left unfilled → just the name. */
+function stripEmptyLinks(text: string): string {
+  return text.replace(/\[([^\]]{1,80})\]\((\s*|\{\{[a-z_]+\}\})\)/g, "$1");
 }

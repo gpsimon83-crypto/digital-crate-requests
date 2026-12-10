@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmailPreviewModal } from "@/components/ui/email-preview-modal";
 import { cn } from "@/lib/utils";
+import { LinkedText } from "@/components/ui/linked-text";
 import { BUILTIN_EMAIL_TEMPLATES, withBuiltinTemplates } from "@/lib/builtin-email-templates";
 import { fillMergeFields, type MergeContext } from "@/lib/merge-fields";
 import { Paperclip, X } from "lucide-react";
@@ -206,7 +207,7 @@ export function EmailThreadPanel({
                 <span className="font-medium text-foreground">{m.direction === "outbound" ? m.from_name || m.from_email : m.from_email}</span>
                 <span>{new Date(m.created_at).toLocaleString()}</span>
               </div>
-              <p className="whitespace-pre-wrap">{m.body}</p>
+              <LinkedText text={m.body} />
               {m.direction === "outbound" && (
                 <span className="text-[11px] text-muted">{m.seen_at ? `Seen ${new Date(m.seen_at).toLocaleDateString()}` : "Not yet seen"}</span>
               )}
@@ -275,6 +276,12 @@ export function EmailThreadPanel({
         <p id="compose-links-hint" className="text-[11px] text-muted">
           Links show as a name, not the address. Write <code>[Your portal](link)</code> or <code>Open your portal: link</code>; an address on its own gets a name like &ldquo;Your event portal&rdquo;.
         </p>
+        {/(https?:\/\/|\]\()/.test(composeText) && (
+          <div className="rounded-[10px] border border-border bg-panel/60 px-3 py-2 text-sm" data-tour="email-compose-preview">
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">How the client sees it</p>
+            <LinkedText text={composeText} />
+          </div>
+        )}
         {attachments.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {attachments.map((f, i) => (

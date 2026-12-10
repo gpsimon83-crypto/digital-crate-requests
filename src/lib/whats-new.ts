@@ -19,6 +19,19 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-named-links-everywhere",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "Named links in message threads and a preview while you write",
+    summary: "Message threads (yours and the client's) now show links as names like \"Open your portal\", the same as the email, and the compose box shows how the client will see your message.",
+    bullets: [
+      "Project Activity and the client's Messages & Files show named links instead of addresses or [name](link) markup",
+      "Compose: a \"How the client sees it\" preview appears once your message has a link",
+      "The portal sign-up link now fills in everywhere (it was blank from the DJ project page, contracts and automations), and a link that can't be filled shows as plain words, never markup",
+      "Every template we ship is checked automatically on each change, so an address, link markup or a blank fill-in can't slip back in"
+    ]
+  },
+  {
     id: "2026-12-10-school-booking-flow",
     date: "2026-12-10",
     area: "CRM",

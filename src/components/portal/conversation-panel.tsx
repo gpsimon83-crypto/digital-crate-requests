@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { LinkedText } from "@/components/ui/linked-text";
 
 interface Message {
   id: string;
@@ -68,7 +69,7 @@ export function ConversationPanel({ eventId }: { eventId: string }) {
         {messages && messages.length === 0 && <p className="text-xs text-muted">No messages yet — say hello below.</p>}
         {messages?.map((m) => (
           <div key={m.id} className={cn("max-w-[85%] rounded-[10px] px-3.5 py-2.5 text-sm", m.direction === "inbound" ? "self-end bg-gold/10 text-foreground" : "self-start bg-panel text-foreground")}>
-            <p className="whitespace-pre-wrap">{m.body}</p>
+            <LinkedText text={m.body} />
             <p className="mt-1 text-[10px] text-muted">
               {m.direction === "inbound" ? "You" : m.from_name || "Your DJ"} · {new Date(m.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
             </p>

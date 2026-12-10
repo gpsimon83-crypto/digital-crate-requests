@@ -288,7 +288,7 @@ function DJ_TEAM_STARTERS(): EmailDesign[] {
       }),
       b("button", { label: "Create my account", url: DJ_REGISTER }),
       b("text", {
-        text: "**Your username** is the DJ name you enter when you sign up (accents are dropped, so DJ Omertà becomes DJ Omerta). You can also sign in with your email address.\n\nOnce management approves your account, sign in any time at [digitalcratedjs.com/members](" + SITE + "/members/)."
+        text: "**Your username** is the DJ name you enter when you sign up (accents are dropped, so DJ Omertà becomes DJ Omerta). You can also sign in with your email address.\n\nOnce management approves your account, sign in any time at [the DJ members area](" + SITE + "/members/)."
       }),
       b("divider"),
       b("text", {

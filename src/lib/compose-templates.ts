@@ -46,7 +46,8 @@ export function designToText(design: EmailDesign): string {
       .trim();
   const out: string[] = [];
   for (const b of design.blocks) {
-    if (b.type === "heading") out.push(plain(b.text).toUpperCase());
+    // Headings keep their case: uppercasing would break a fill-in inside them ({{venue_name}} → {{VENUE_NAME}}).
+    if (b.type === "heading") out.push(plain(b.text));
     else if (b.type === "text" || b.type === "footer") out.push(plain(b.text));
     else if (b.type === "button") {
       const href = link(b.url);

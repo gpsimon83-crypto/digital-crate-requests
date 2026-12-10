@@ -18,6 +18,9 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-named-links-everywhere": [
+    { path: "/admin/events/*", target: '[data-tour="email-compose-preview"], [data-tour="email-compose"], [data-tour="project-header"]', title: "See it as the client will", body: "Write or pick a template with a link: the preview under the message shows it the way the client sees it, with named links.", waitHint: "Open any project, then Email client." }
+  ],
   "2026-12-10-school-booking-flow": [
     { path: "/admin/events", target: '[data-tour="projects-test-school"], main', title: "Test school booking", body: "Sets up a fictional school, advisor and DJ marked TEST and opens the school's portal, where you request the date as its advisor. Nothing on a test project emails, texts, charges, syncs or counts in reports." },
     { path: "/admin/events/*", target: '[data-tour="project-reply-owed"], [data-tour="project-header"]', title: "Who owes the next reply", body: "Reply owed means the client wrote last and is waiting on you; it clears when you answer.", waitHint: "Open any project." },
