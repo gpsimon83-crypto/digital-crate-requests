@@ -24,10 +24,26 @@ const OFFICE_NAME = "Digital Crate DJs";
  *  - null with a reason when neither works.
  */
 type Access = Extract<Awaited<ReturnType<typeof requireEventAccess>>, { authorized: true }>;
-async function sender(access: Access): Promise<{ as: "dj"; account: NonNullable<Awaited<ReturnType<typeof getEmailAccountWithSecretForDj>>> } | { as: "office" } | { as: null; reason: string }> {
+type Account = NonNullable<Awaited<ReturnType<typeof getEmailAccountWithSecretForDj>>>;
+type SendAs = "dj" | "office";
+
+/**
+ * Who this person can send as here. An admin who is also this project's DJ
+ * can pick either; the office is their default (admins act for the office).
+ */
+async function senderChoices(access: Access): Promise<{ account: Account | null; office: boolean; preferred: SendAs | null }> {
   const ownGig = !!access.dj && access.event.dj_id === access.dj.id;
   const account = ownGig ? await getEmailAccountWithSecretForDj(access.dj!.id) : null;
-  if (account) return { as: "dj", account };
+  const office = access.isAdmin && systemEmailReady();
+  return { account, office, preferred: office ? "office" : account ? "dj" : null };
+}
+
+async function sender(access: Access, want?: SendAs | null): Promise<{ as: "dj"; account: Account } | { as: "office" } | { as: null; reason: string }> {
+  const c = await senderChoices(access);
+  const pick = want === "dj" && c.account ? "dj" : want === "office" && c.office ? "office" : c.preferred;
+  if (pick === "dj" && c.account) return { as: "dj", account: c.account };
+  if (pick === "office") return { as: "office" };
+  const ownGig = !!access.dj && access.event.dj_id === access.dj.id;
   if (access.isAdmin) {
     return systemEmailReady() ? { as: "office" } : { as: null, reason: "The office email isn't set up yet (RESEND_API_KEY and SYSTEM_EMAIL_FROM in Vercel), so the office can't send from here." };
   }
@@ -58,7 +74,14 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const messages = await listEventMessages(id);
     const from = await sender(access);
     const db = createAdminClient();
-    const signature = from.as === "dj" ? buildEmailSignature(access.dj!) : from.as === "office" ? officeSignature(id, await officeInbox(db)) : null;
+    const inbox = await officeInbox(db);
+    const signature = from.as === "dj" ? buildEmailSignature(access.dj!) : from.as === "office" ? officeSignature(id, inbox) : null;
+    // Everything this person can send as here (an admin who is also the DJ gets both).
+    const choices = await senderChoices(access);
+    const sendOptions = [
+      ...(choices.office ? [{ as: "office" as const, label: `${OFFICE_NAME} (the office)`, signature: officeSignature(id, inbox) }] : []),
+      ...(choices.account ? [{ as: "dj" as const, label: `${access.dj!.display_name} <${choices.account.emailAddress}>`, signature: buildEmailSignature(access.dj!) }] : [])
+    ];
     // Tell the composer whether the office gets a copy (DCDJ client) or not (the DJ's own lead).
     const clientRow = Array.isArray(access.event.clients) ? access.event.clients[0] : access.event.clients;
     const officeCopy = from.as === "dj" ? !isDjOwnClient(clientRow, access.dj!.display_name) && !!(await officeCopyAddress(db)) : false;
@@ -67,6 +90,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       signature,
       officeCopy,
       sendAs: from.as,
+      sendOptions,
       sendAsLabel: from.as === "dj" ? `${access.dj!.display_name} <${from.account.emailAddress}>` : from.as === "office" ? `${OFFICE_NAME} (the office)` : null,
       cantSend: from.as === null ? from.reason : null
     });
@@ -84,14 +108,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   let body: string | undefined;
   let subjectInput: string | undefined;
   let attachmentFiles: File[] = [];
+  let sendAsInput: SendAs | null = null;
 
   if (contentType.includes("multipart/form-data")) {
     const form = await req.formData();
     body = String(form.get("body") ?? "");
     subjectInput = form.get("subject") ? String(form.get("subject")) : undefined;
+    sendAsInput = form.get("sendAs") === "dj" ? "dj" : form.get("sendAs") === "office" ? "office" : null;
     attachmentFiles = form.getAll("attachments").filter((f): f is File => f instanceof File && f.size > 0);
   } else {
-    const json = (await req.json()) as { body?: string; subject?: string };
+    const json = (await req.json()) as { body?: string; subject?: string; sendAs?: string };
+    sendAsInput = json.sendAs === "dj" ? "dj" : json.sendAs === "office" ? "office" : null;
     body = json.body;
     subjectInput = json.subject;
   }
@@ -120,7 +147,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ message, testNotSent: true });
   }
 
-  const from = await sender(access);
+  const from = await sender(access, sendAsInput);
   if (from.as === null) return NextResponse.json({ error: from.reason }, { status: 400 });
 
   const tag = `[${access.event.event_code}]`;
@@ -188,7 +215,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await fileAttachments(id, message.id, uploaded, access.user.id);
     return NextResponse.json({ message });
   } catch (err) {
-    return NextResponse.json({ error: `Failed to send — ${errorMessage(err)}` }, { status: 502 });
+    // The mailbox refused (e.g. a changed password): an admin can send it from the office instead.
+    const officeFallback = from.as === "dj" && access.isAdmin && systemEmailReady();
+    const hint = from.as === "dj" && /535|auth|login|credential/i.test(errorMessage(err)) ? " Your mailbox password may have changed: update it in My Profile." : "";
+    return NextResponse.json({ error: `Failed to send — ${errorMessage(err)}.${hint}`, officeFallback }, { status: 502 });
   }
 }
 

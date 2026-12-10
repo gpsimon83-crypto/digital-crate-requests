@@ -18,6 +18,9 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-admin-send-from-office": [
+    { path: "/admin/events/*", target: '[data-tour="email-send-as"], [data-tour="email-compose"], [data-tour="project-header"]', title: "Pick who it's from", body: "Send from the office or from your own mailbox. The preview and signature follow your pick. If your mailbox login ever fails, Preview & Send offers to send it from the office instead.", waitHint: "Open one of your own projects, then Email client." }
+  ],
   "2026-12-10-alert-card": [
     { path: "/admin/notifications", target: '[data-tour="alert-preview"], main', title: "Preview the alert card", body: "Click Preview alert to see a sample alert in the corner. It's a preview only: nothing is sent or recorded." },
     { path: "/admin/notifications", target: '[data-tour="alert-toast"]', title: "The alert card", body: "What happened, the email subject and the project, with View activity to jump to that project's Activity tab. Close it with the × or Escape.", waitHint: "Click Preview alert first." }

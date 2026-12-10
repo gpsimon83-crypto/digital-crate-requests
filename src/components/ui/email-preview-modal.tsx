@@ -22,6 +22,8 @@ interface EmailPreviewModalProps {
   onCancel: () => void;
   /** The project the email is about: previewed in that project's page colors. */
   eventId?: string | null;
+  /** A way out of a failed send (e.g. "Send from the office instead"). */
+  errorAction?: { label: string; onClick: () => void } | null;
 }
 
 /**
@@ -30,7 +32,7 @@ interface EmailPreviewModalProps {
  * screen: the email scrolls inside, Back and Send stay pinned at the bottom.
  * A full-height sheet on phones, a centered window on wider screens.
  */
-export function EmailPreviewModal({ open, to, subject, body, signature, sending, error, fromLabel, onSend, onCancel, eventId }: EmailPreviewModalProps) {
+export function EmailPreviewModal({ open, to, subject, body, signature, sending, error, fromLabel, onSend, onCancel, eventId, errorAction }: EmailPreviewModalProps) {
   const [style, setStyle] = useState<EmailStyle>(DEFAULT_EMAIL_STYLE);
 
   useEffect(() => {
@@ -100,9 +102,14 @@ export function EmailPreviewModal({ open, to, subject, body, signature, sending,
 
         <footer className="shrink-0 border-t border-border bg-card px-5 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
           {error && (
-            <p role="alert" className="mb-3 rounded-[10px] border border-status-declined/40 bg-status-declined/10 px-3 py-2 text-sm text-status-declined">
-              {error}
-            </p>
+            <div role="alert" className="mb-3 rounded-[10px] border border-status-declined/40 bg-status-declined/10 px-3 py-2 text-sm text-status-declined">
+              <p>{error}</p>
+              {errorAction && (
+                <button type="button" onClick={errorAction.onClick} disabled={sending} className="mt-2 rounded-full border border-current px-3 py-1 text-xs font-semibold hover:bg-status-declined/10 disabled:opacity-50" data-tour="email-office-fallback">
+                  {errorAction.label}
+                </button>
+              )}
+            </div>
           )}
           <div className="flex items-center justify-end gap-2">
             <Button variant="secondary" onClick={onCancel} className="min-h-11 flex-1 sm:flex-none">

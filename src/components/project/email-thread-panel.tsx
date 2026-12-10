@@ -57,6 +57,10 @@ export function EmailThreadPanel({
   const [officeCopy, setOfficeCopy] = useState(false);
   const [sendAsLabel, setSendAsLabel] = useState<string | null>(null);
   const [cantSend, setCantSend] = useState<string | null>(null);
+  /** Who this person can send as here; an admin who is also the DJ picks the office or their mailbox. */
+  const [sendOptions, setSendOptions] = useState<{ as: "dj" | "office"; label: string; signature: string }[]>([]);
+  const [sendAs, setSendAs] = useState<"dj" | "office" | null>(null);
+  const [officeFallback, setOfficeFallback] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checkNote, setCheckNote] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
@@ -71,6 +75,10 @@ export function EmailThreadPanel({
       if (res.ok) setOfficeCopy(!!data.officeCopy);
       if (res.ok) setSendAsLabel(data.sendAsLabel ?? null);
       if (res.ok) setCantSend(data.cantSend ?? null);
+      if (res.ok) {
+        setSendOptions(data.sendOptions ?? []);
+        setSendAs((cur) => cur ?? data.sendAs ?? null);
+      }
       if (!res.ok) setMessageError(data.error || "Couldn't load the emails.");
     } catch {
       setMessages([]);
@@ -149,27 +157,36 @@ export function EmailThreadPanel({
     setComposeText(fillMergeFields(template.body ?? "", mergeContext));
   }
 
-  async function handleSendMessage() {
+  const chosen = sendOptions.find((o) => o.as === sendAs) ?? null;
+  const fromLabel = chosen?.label ?? sendAsLabel;
+  const fromSignature = chosen?.signature ?? signature;
+
+  async function handleSendMessage(as: "dj" | "office" | null = sendAs) {
     if (!composeText.trim()) return;
     setSendingMessage(true);
     setMessageError(null);
+    setOfficeFallback(false);
     try {
       let res: Response;
       if (attachments.length > 0) {
         const form = new FormData();
         form.set("body", composeText.trim());
         if (composeSubject.trim()) form.set("subject", composeSubject.trim());
+        if (as) form.set("sendAs", as);
         attachments.forEach((f) => form.append("attachments", f));
         res = await fetch(`/api/events/${eventId}/messages`, { method: "POST", body: form });
       } else {
         res = await fetch(`/api/events/${eventId}/messages`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ body: composeText.trim(), subject: composeSubject.trim() || undefined })
+          body: JSON.stringify({ body: composeText.trim(), subject: composeSubject.trim() || undefined, sendAs: as ?? undefined })
         });
       }
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to send");
+      if (!res.ok) {
+        setOfficeFallback(!!data.officeFallback && sendOptions.some((o) => o.as === "office"));
+        throw new Error(data.error || "Failed to send");
+      }
       setComposeSubject("");
       setComposeText("");
       setSelectedTemplateId("");
@@ -321,7 +338,26 @@ export function EmailThreadPanel({
         {cantSend ? (
           <p className="mt-1 text-xs text-status-declined" role="status">{cantSend}</p>
         ) : (
-          sendAsLabel && <p className="mt-1 text-[11px] text-muted" data-tour="email-send-as">Sends as {sendAsLabel}.</p>
+          sendOptions.length > 1 ? (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted" role="radiogroup" aria-label="Send from" data-tour="email-send-as">
+              <span>Send from</span>
+              {sendOptions.map((o) => (
+                <button
+                  key={o.as}
+                  type="button"
+                  role="radio"
+                  aria-checked={sendAs === o.as}
+                  onClick={() => setSendAs(o.as)}
+                  className={`rounded-full border px-2.5 py-1 ${sendAs === o.as ? "border-gold bg-gold/10 font-semibold text-foreground" : "border-black/10 hover:border-gold"}`}
+                >
+                  {o.as === "office" ? "The office" : "My mailbox"}
+                </button>
+              ))}
+              <span className="basis-full sm:basis-auto">Sends as {fromLabel}.</span>
+            </div>
+          ) : (
+            fromLabel && <p className="mt-1 text-[11px] text-muted" data-tour="email-send-as">Sends as {fromLabel}.</p>
+          )
         )}
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted" data-tour="email-check">
           <button type="button" onClick={() => void checkReplies(true)} disabled={checking} className="underline-offset-2 hover:text-gold hover:underline disabled:opacity-50">
@@ -329,7 +365,7 @@ export function EmailThreadPanel({
           </button>
           {checkNote && <span role="status">{checkNote}</span>}
         </div>
-        {officeCopy && (
+        {officeCopy && sendAs !== "office" && (
           <p className="mt-2 text-[11px] text-muted" data-tour="office-copy-note">
             This is a Digital Crate DJs client, so a hidden copy of your email goes to the office.
           </p>
@@ -342,11 +378,12 @@ export function EmailThreadPanel({
         to={clientEmail}
         subject={composeSubject.trim()}
         body={composeText.trim()}
-        signature={signature}
+        signature={fromSignature}
         sending={sendingMessage}
         error={messageError}
-        fromLabel={sendAsLabel}
-        onSend={handleSendMessage}
+        fromLabel={fromLabel}
+        errorAction={officeFallback ? { label: "Send from the office instead", onClick: () => { setSendAs("office"); void handleSendMessage("office"); } } : null}
+        onSend={() => void handleSendMessage()}
         onCancel={() => setShowPreview(false)}
       />
     </section>

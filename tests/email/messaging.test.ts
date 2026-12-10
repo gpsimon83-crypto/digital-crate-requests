@@ -10,6 +10,7 @@ const notes: Record<string, unknown>[] = [];
 const staffNotes: Record<string, unknown>[] = [];
 const failures: Record<string, unknown>[] = [];
 let systemReady = true;
+let smtpFail = false;
 const accounts: Record<string, { emailAddress: string; djId: string; password: string; imapHost: string; imapPort: number; smtpHost: string; smtpPort: number; lastCheckedAt: string | null }> = {};
 const DJS = [
   { id: "dj-penny", display_name: "DJ Penny", auth_user_id: "u-penny", signature_phone: null, signature_email: null },
@@ -17,6 +18,7 @@ const DJS = [
 ];
 const EVENTS: Record<string, Record<string, unknown>> = {
   "ev-penny": { id: "ev-penny", dj_id: "dj-penny", client_id: "c1", title: "Lee Wedding", event_code: "LEE-0704", clients: { email: "lee@example.com", first_name: "Ann", last_name: "Lee", referral_source: "website" } },
+  "ev-peace": { id: "ev-peace", dj_id: "dj-peace", client_id: "c1", title: "Nosd Prom", event_code: "NOS-0501", clients: { email: "advisor@example.edu", first_name: "K", last_name: "J", referral_source: "website" } },
   "ev-nodj": { id: "ev-nodj", dj_id: null, client_id: "c1", title: "Lee Party", event_code: "LEE-0801", clients: { email: "lee@example.com", first_name: "Ann", last_name: "Lee", referral_source: "website" } }
 };
 
@@ -49,7 +51,12 @@ vi.mock("@/lib/data/email-accounts", () => ({
   markAccountChecked: async () => undefined,
   listAllEmailAccountsWithSecret: async () => Object.values(accounts)
 }));
-vi.mock("@/lib/send-email", () => ({ sendEmailFromAccount: async (_a: unknown, m: Record<string, unknown>) => (sentSmtp.push(m), "<smtp-1@x>") }));
+vi.mock("@/lib/send-email", () => ({
+  sendEmailFromAccount: async (_a: unknown, m: Record<string, unknown>) => {
+    if (smtpFail) throw new Error("Invalid login: 535 5.7.8 Authentication failed");
+    return sentSmtp.push(m), "<smtp-1@x>";
+  }
+}));
 vi.mock("@/lib/send-system-email", () => ({
   sendSystemEmail: async (m: Record<string, unknown>) => (systemReady ? (sentSystem.push(m), "re_123") : null),
   systemEmailReady: () => systemReady,
@@ -159,6 +166,39 @@ describe("project email panel", async () => {
     expect((await send("ev-penny")).status).toBe(200);
     expect(sentSmtp[0]).toMatchObject({ to: "lee@example.com", bcc: "office@digitalcratedjs.com" });
     expect(sentSystem).toHaveLength(0);
+  });
+  it("an admin who is also the project's DJ can pick the office or their mailbox (office first)", async () => {
+    accounts["dj-peace"] = { ...PENNY_BOX, djId: "dj-peace", emailAddress: "peace@digitalcratedjs.com" };
+    as("u-admin", "admin");
+    const j = await (await GET(new NextRequest("https://cratesdjs.com/x"), P("ev-peace"))).json();
+    expect(j.sendAs).toBe("office");
+    expect(j.sendOptions.map((o: { as: string }) => o.as)).toEqual(["office", "dj"]);
+    const sendAs = (as: string) => POST(new NextRequest("https://cratesdjs.com/api/events/ev-peace/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Hi", sendAs: as }) }), P("ev-peace"));
+    expect((await sendAs("office")).status).toBe(200);
+    expect(sentSystem).toHaveLength(1);
+    expect((await sendAs("dj")).status).toBe(200);
+    expect(sentSmtp[0]).toMatchObject({ to: "advisor@example.edu" });
+  });
+  it("when the mailbox login fails, an admin is offered the office instead", async () => {
+    accounts["dj-peace"] = { ...PENNY_BOX, djId: "dj-peace", emailAddress: "peace@digitalcratedjs.com" };
+    as("u-admin", "admin");
+    smtpFail = true;
+    const r = await POST(new NextRequest("https://cratesdjs.com/api/events/ev-peace/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Hi", sendAs: "dj" }) }), P("ev-peace"));
+    smtpFail = false;
+    expect(r.status).toBe(502);
+    const j = await r.json();
+    expect(j.officeFallback).toBe(true);
+    expect(j.error).toMatch(/My Profile/);
+    expect(recorded).toHaveLength(0);
+  });
+  it("a DJ who isn't an admin only ever sends from their mailbox", async () => {
+    accounts["dj-penny"] = PENNY_BOX;
+    as("u-penny", "dj");
+    const j = await (await GET(new NextRequest("https://cratesdjs.com/x"), P("ev-penny"))).json();
+    expect(j.sendOptions.map((o: { as: string }) => o.as)).toEqual(["dj"]);
+    await POST(new NextRequest("https://cratesdjs.com/api/events/ev-penny/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "Hi", sendAs: "office" }) }), P("ev-penny"));
+    expect(sentSystem).toHaveLength(0);
+    expect(sentSmtp).toHaveLength(1);
   });
   it("says why it can't send instead of failing at the last step", async () => {
     as("u-penny", "dj");

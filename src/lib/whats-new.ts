@@ -19,6 +19,19 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-admin-send-from-office",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "Admins can email clients from the office, even on their own DJ projects",
+    summary: "If you're an admin and also the project's DJ, the email panel now lets you pick: send from the office (Digital Crate DJs) or from your own mailbox. The office is picked by default.",
+    bullets: [
+      "On a project → Email: \"Send from\" with The office or My mailbox; the preview and signature follow your pick",
+      "If your mailbox login fails (for example, its password changed), Preview & Send offers \"Send from the office instead\" so the email still goes out",
+      "Sending from the office: replies go to the office inbox and the client can also reply in their portal",
+      "DJs who aren't admins still send from their own mailbox only"
+    ]
+  },
+  {
     id: "2026-12-10-alert-card",
     date: "2026-12-10",
     area: "CRM",
