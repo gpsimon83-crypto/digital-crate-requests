@@ -25,7 +25,9 @@ export async function POST(req: NextRequest) {
   const denied = await requireWork();
   if (denied) return denied;
 
-  const { name, location } = await req.json();
+  const body = await req.json();
+  const name = typeof body.name === "string" ? body.name.trim().slice(0, 160) : "";
+  const location = typeof body.location === "string" ? body.location.trim().slice(0, 240) : "";
   if (!name) {
     return NextResponse.json({ error: "name is required" }, { status: 400 });
   }

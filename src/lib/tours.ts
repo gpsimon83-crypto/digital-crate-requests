@@ -18,6 +18,21 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-09-add-venue": [
+    {
+      path: "/admin/events",
+      target: '[data-tour="new-project-venue"], main',
+      title: "New Project",
+      body: "When creating a project, the Venue list starts with + Add a new venue…: type the name and, if you have it, the address."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-venue-select"], [data-tour="client-received"]',
+      title: "On an existing project",
+      body: "On the Details tab press Edit, open the Venue list and choose + Add a new venue…. It's added to your venue list when you press Save. If the client typed a venue, Edit offers to add it for you.",
+      waitHint: "Open any project, then its Details tab."
+    }
+  ],
   "2026-12-07-photos-on-faces": [
     {
       path: "/admin/djs",

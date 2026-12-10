@@ -121,6 +121,8 @@ function AdminEventsPageContent() {
   const [title, setTitle] = useState("");
   const [djId, setDjId] = useState("");
   const [venueId, setVenueId] = useState("");
+  const [newVenueName, setNewVenueName] = useState("");
+  const [newVenueLocation, setNewVenueLocation] = useState("");
   const [clientId, setClientId] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [eventType, setEventType] = useState("");
@@ -179,13 +181,28 @@ function AdminEventsPageContent() {
     setSubmitting(true);
     setError(null);
     try {
+      // A new venue typed here: reuse one with the same name, or add it to the list.
+      let venue = venueId;
+      if (venue === "__new") {
+        const name = newVenueName.trim();
+        if (!name) throw new Error("Type the new venue's name, or pick one from the list.");
+        const same = venues.find((v) => v.label.trim().toLowerCase() === name.toLowerCase());
+        if (same) venue = same.id;
+        else {
+          const vr = await fetch("/api/admin/venues", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, location: newVenueLocation.trim() || null }) });
+          const vj = await vr.json();
+          if (!vr.ok) throw new Error(vj.error || "Couldn't add the venue");
+          venue = vj.venue.id;
+          setVenues((o) => [...o, { id: vj.venue.id, label: vj.venue.name }].sort((a, b) => a.label.localeCompare(b.label)));
+        }
+      }
       const res = await fetch("/api/admin/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
           djId: djId || undefined,
-          venueId: venueId || undefined,
+          venueId: venue || undefined,
           clientId,
           startsAt: new Date(startsAt).toISOString(),
           eventType: eventType || undefined,
@@ -199,6 +216,8 @@ function AdminEventsPageContent() {
       setTitle("");
       setDjId("");
       setVenueId("");
+      setNewVenueName("");
+      setNewVenueLocation("");
       setClientId("");
       setStartsAt("");
       setEventType("");
@@ -382,7 +401,14 @@ function AdminEventsPageContent() {
               <Field label="Event Title" value={title} onChange={setTitle} placeholder="Anderson Wedding" />
               <Field label="Date & Time" value={startsAt} onChange={setStartsAt} type="datetime-local" />
               <SelectField label="Assign DJ" value={djId} onChange={setDjId} options={djs} placeholder="Unassigned" />
-              <SelectField label="Venue" value={venueId} onChange={setVenueId} options={venues} placeholder="No venue" />
+              <SelectField label="Venue" value={venueId} onChange={setVenueId} options={[{ id: "__new", label: "+ Add a new venue…" }, ...venues]} placeholder="No venue" />
+              {venueId === "__new" && (
+                <div className="flex flex-col gap-2 rounded-[10px] border border-gold/40 p-3" data-tour="new-project-venue">
+                  <input value={newVenueName} onChange={(e) => setNewVenueName(e.target.value)} placeholder="New venue name" aria-label="New venue name" maxLength={160} autoFocus className="w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none" />
+                  <input value={newVenueLocation} onChange={(e) => setNewVenueLocation(e.target.value)} placeholder="Address or city (optional)" aria-label="New venue address or city" maxLength={240} className="w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none" />
+                  <p className="text-xs text-muted">Added to your venue list when you create the project.</p>
+                </div>
+              )}
               <div>
                 <SelectField label="Client *" value={clientId} onChange={setClientId} options={clients} placeholder="Select a client" />
                 <button

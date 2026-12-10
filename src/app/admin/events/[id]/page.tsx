@@ -271,7 +271,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
   const [djOptions, setDjOptions] = useState<ClientOption[]>([]);
   const [changeOrders, setChangeOrders] = useState<ChangeOrderData[]>([]);
   const [editingDetails, setEditingDetails] = useState(false);
-  const [detailsDraft, setDetailsDraft] = useState<{ title?: string; eventType?: string; expectedGuests?: string; startsAt: string; endsAt: string; venueId: string; finalAmount: string; djId: string }>({
+  const [detailsDraft, setDetailsDraft] = useState<{ title?: string; eventType?: string; expectedGuests?: string; startsAt: string; endsAt: string; venueId: string; newVenueName?: string; newVenueLocation?: string; finalAmount: string; djId: string }>({
     startsAt: "",
     endsAt: "",
     venueId: "",
@@ -1119,7 +1119,10 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                               // The inputs show local time: convert from the stored UTC instant (slicing it would shift the time on save).
                               startsAt: event.starts_at ? toLocalInput(event.starts_at) : "",
                               endsAt: event.ends_at ? toLocalInput(event.ends_at) : "",
-                              venueId: event.venues ? (venueOptions.find((v) => v.label === event.venues?.name)?.id ?? "") : "",
+                              venueId: event.venue_id ?? (event.venues ? (venueOptions.find((v) => v.label === event.venues?.name)?.id ?? "") : ""),
+                              // A venue the client typed that isn't in the list yet is ready to add.
+                              newVenueName: !event.venue_id && event.venue_name ? event.venue_name : "",
+                              newVenueLocation: "",
                               finalAmount: event.final_amount != null ? String(event.final_amount) : "",
                               djId: event.dj_id ?? ""
                             });
@@ -1213,8 +1216,10 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                               value={detailsDraft.venueId}
                               onChange={(e) => setDetailsDraft((d) => ({ ...d, venueId: e.target.value }))}
                               className="w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none"
+                              data-tour="project-venue-select"
                             >
                               <option value="">No venue</option>
+                              <option value="__new">+ Add a new venue…</option>
                               {venueOptions.map((v) => (
                                 <option key={v.id} value={v.id}>
                                   {v.label}
@@ -1222,6 +1227,37 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                               ))}
                             </select>
                           </label>
+                          {detailsDraft.venueId === "__new" && (
+                            <div className="flex flex-col gap-2 rounded-[10px] border border-gold/40 p-3 sm:col-span-2" data-tour="project-new-venue">
+                              <label className="block">
+                                <span className="mb-1.5 block text-xs uppercase tracking-wide text-muted">New venue name</span>
+                                <input
+                                  autoFocus
+                                  value={detailsDraft.newVenueName ?? ""}
+                                  onChange={(e) => setDetailsDraft((d) => ({ ...d, newVenueName: e.target.value }))}
+                                  placeholder="e.g. Ozaukee High School"
+                                  maxLength={160}
+                                  className="w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none"
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="mb-1.5 block text-xs uppercase tracking-wide text-muted">Address or city (optional)</span>
+                                <input
+                                  value={detailsDraft.newVenueLocation ?? ""}
+                                  onChange={(e) => setDetailsDraft((d) => ({ ...d, newVenueLocation: e.target.value }))}
+                                  placeholder="e.g. 401 Highland Dr, Fredonia, WI"
+                                  maxLength={240}
+                                  className="w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none"
+                                />
+                              </label>
+                              <p className="text-xs text-muted">It&apos;s added to your venue list when you press Save, so you can pick it for other projects too.</p>
+                            </div>
+                          )}
+                          {detailsDraft.venueId === "" && detailsDraft.newVenueName && (
+                            <button type="button" className="text-left text-xs text-gold hover:underline sm:col-span-2" onClick={() => setDetailsDraft((d) => ({ ...d, venueId: "__new" }))}>
+                              The client wrote &ldquo;{detailsDraft.newVenueName}&rdquo;. Add it as a venue?
+                            </button>
+                          )}
                           {!noMoney && (
                             <label className="block">
                               <span className="mb-1.5 block text-xs uppercase tracking-wide text-muted">Final amount ($)</span>
@@ -1242,6 +1278,21 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                             onClick={async () => {
                               setSavingDetails(true);
                               try {
+                                // A new venue typed here: reuse one with the same name, or add it to the list.
+                                let venueId = detailsDraft.venueId;
+                                if (venueId === "__new") {
+                                  const name = (detailsDraft.newVenueName ?? "").trim();
+                                  if (!name) throw new Error("Type the new venue's name, or pick one from the list.");
+                                  const same = venueOptions.find((v) => v.label.trim().toLowerCase() === name.toLowerCase());
+                                  if (same) venueId = same.id;
+                                  else {
+                                    const vr = await fetch("/api/admin/venues", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, location: (detailsDraft.newVenueLocation ?? "").trim() || null }) });
+                                    const vj = await vr.json();
+                                    if (!vr.ok) throw new Error(vj.error || "Couldn't add the venue");
+                                    venueId = vj.venue.id;
+                                    setVenueOptions((o) => [...o, { id: vj.venue.id, label: vj.venue.name }].sort((a, b) => a.label.localeCompare(b.label)));
+                                  }
+                                }
                                 const res = await fetch(`/api/admin/events/${id}`, {
                                   method: "PATCH",
                                   headers: { "Content-Type": "application/json" },
@@ -1251,7 +1302,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                                     ...(detailsDraft.expectedGuests !== undefined && (detailsDraft.expectedGuests === "" ? null : Number(detailsDraft.expectedGuests)) !== (event.expected_guests ?? null) ? { expectedGuests: detailsDraft.expectedGuests === "" ? null : Number(detailsDraft.expectedGuests) } : {}),
                                     startsAt: detailsDraft.startsAt ? new Date(detailsDraft.startsAt).toISOString() : null,
                                     endsAt: detailsDraft.endsAt ? new Date(detailsDraft.endsAt).toISOString() : null,
-                                    venueId: detailsDraft.venueId || null,
+                                    venueId: venueId || null,
                                     ...(noMoney ? {} : { finalAmount: detailsDraft.finalAmount ? Number(detailsDraft.finalAmount) : null }),
                                     djId: detailsDraft.djId || null
                                   })

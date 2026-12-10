@@ -19,6 +19,20 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-09-add-venue",
+    date: "2026-12-09",
+    area: "CRM",
+    title: "Add a new venue while picking one",
+    summary: "The Venue list on a project now has \"+ Add a new venue…\": type the name (and the address if you have it) and it's added to your venues and linked to the project.",
+    bullets: [
+      "On a project: Details → Edit → Venue → + Add a new venue…, then Save",
+      "On New Project: Venue → + Add a new venue…",
+      "If a venue with that name is already on your list, that one is used, so there are no duplicates",
+      "When the client typed a venue that isn't on your list yet, Edit offers to add it in one tap"
+    ],
+    link: { href: "/admin/events", label: "Open All Projects" }
+  },
+  {
     id: "2026-12-07-photos-on-faces",
     date: "2026-12-07",
     area: "CRM",
