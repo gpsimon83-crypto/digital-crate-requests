@@ -19,6 +19,20 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-named-email-links",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "Links in emails show as names, not web addresses",
+    summary: "Every email the CRM sends (project emails, automations, system emails and Communications) now shows links as names that say where they go, like \"Open your portal\" or \"See your package options\", instead of the full address.",
+    bullets: [
+      "Write [Your portal]({{portal_link}}) to choose the name, or Open your portal: {{portal_link}} (the words before the address become the link)",
+      "An address on its own gets a name from where it goes: Your event portal, Your contract & payments, Your music plan, Create your portal account, Request a song, Open the project, Leave a review…",
+      "Vague words like \"click here\" are replaced with the link's own name",
+      "The two ready-made portal emails use named links",
+      "Email apps that only show plain text still get the address, since that's the only way to follow it there"
+    ]
+  },
+  {
     id: "2026-12-10-dj-email-templates",
     date: "2026-12-10",
     area: "CRM",

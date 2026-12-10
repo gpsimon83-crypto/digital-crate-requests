@@ -18,6 +18,15 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-named-email-links": [
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="email-compose"], [data-tour="project-header"]',
+      title: "Named links",
+      body: "When you email a client, links show as names in the email. Write [Your portal](link), or Open your portal: link. An address on its own gets a name like Your event portal.",
+      waitHint: "Open any project, then Email client."
+    }
+  ],
   "2026-12-10-dj-email-templates": [
     {
       path: "/admin/communications?tab=templates",

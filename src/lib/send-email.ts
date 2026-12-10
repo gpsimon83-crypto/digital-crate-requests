@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import type { EmailAccountInternal } from "@/lib/data/email-accounts";
+import { emailHtmlFromText, emailTextFromText } from "@/lib/email-links";
 
 export async function sendEmailFromAccount(
   account: EmailAccountInternal,
@@ -25,7 +26,9 @@ export async function sendEmailFromAccount(
     to: message.to,
     ...(message.bcc ? { bcc: message.bcc } : {}),
     subject: message.subject,
-    text: message.text,
+    // Links show as names ("Your portal"), not addresses; the text part keeps them usable.
+    text: emailTextFromText(message.text),
+    html: emailHtmlFromText(message.text),
     attachments: message.attachments
   });
 

@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { emailHtmlFromText, emailTextFromText } from "@/lib/email-links";
 
 /**
  * System-level transactional email — not tied to a specific DJ's
@@ -37,7 +38,9 @@ export async function sendSystemEmail(message: {
     ...(message.attachments?.length ? { attachments: message.attachments.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })) } : {}),
     to: message.to,
     subject: message.subject,
-    text: message.text,
+    // Links show as names ("Your portal"), not addresses; the text part keeps them usable.
+    text: emailTextFromText(message.text),
+    html: emailHtmlFromText(message.text),
     replyTo: message.replyTo
   });
 

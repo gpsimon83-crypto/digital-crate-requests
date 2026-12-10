@@ -250,6 +250,11 @@ function AdminLibraryPageInner() {
                     }
                     className="min-h-[140px] w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none"
                   />
+                  {addCategory === "email_template" && (
+                    <span className="mt-1 block text-[11px] text-muted">
+                      Links show as a name in the email: write <code>[Your portal]({"{{portal_link}}"})</code> or <code>Open your portal: {"{{portal_link}}"}</code>.
+                    </span>
+                  )}
                 </label>
               </div>
             ) : (

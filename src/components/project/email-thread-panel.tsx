@@ -270,7 +270,11 @@ export function EmailThreadPanel({
           placeholder={hasClient ? `Message ${clientDisplayName ?? "your client"}...` : "This project has no client linked yet."}
           disabled={!hasClient}
           className="min-h-[90px] w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none disabled:opacity-50"
+          aria-describedby="compose-links-hint"
         />
+        <p id="compose-links-hint" className="text-[11px] text-muted">
+          Links show as a name, not the address. Write <code>[Your portal](link)</code> or <code>Open your portal: link</code>; an address on its own gets a name like &ldquo;Your event portal&rdquo;.
+        </p>
         {attachments.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {attachments.map((f, i) => (

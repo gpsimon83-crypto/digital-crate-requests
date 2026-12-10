@@ -5,6 +5,7 @@
 // is exactly what goes out.
 
 import type { EmailBlock, EmailDesign, MergeValues } from "./blocks";
+import { linkName } from "@/lib/email-links";
 
 interface Palette {
   page: string;
@@ -65,16 +66,26 @@ export function fillTokens(s: string, values: MergeValues): string {
 function formatRich(text: string, p: Palette): string {
   const paragraphs = escapeHtml(text.trim()).split(/\n{2,}/);
   return paragraphs
-    .map((para) =>
-      para
+    .map((para) => {
+      // [Name](address) links first, held aside so a bare address inside one isn't linked twice.
+      const held: string[] = [];
+      const hold = (html: string) => `\u0000${held.push(html) - 1}\u0000`;
+      const link = (url: string, label: string) => `<a href="${escapeHtml(url)}" style="color:${p.accent};text-decoration:underline;">${label}</a>`;
+      return para
         .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label: string, url: string) => {
           const href = safeUrl(url.replace(/&amp;/g, "&"));
-          return href ? `<a href="${escapeHtml(href)}" style="color:${p.accent};text-decoration:underline;">${label}</a>` : label;
+          return href ? hold(link(href, label)) : label;
         })
+        // A bare address shows as a name that says where it goes ("Your portal"), not the address.
+        .replace(/https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?]/g, (raw) => {
+          const href = safeUrl(raw.replace(/&amp;/g, "&"));
+          return href ? hold(link(href, escapeHtml(linkName(href)))) : raw;
+        })
+        .replace(/\u0000(\d+)\u0000/g, (_m, i: string) => held[Number(i)])
         .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
         .replace(/(^|\n)- /g, "$1• ")
-        .replace(/\n/g, "<br>")
-    )
+        .replace(/\n/g, "<br>");
+    })
     .map((h) => `<p style="margin:0 0 14px;">${h}</p>`)
     .join("");
 }

@@ -18,13 +18,11 @@ export const BUILTIN_EMAIL_TEMPLATES: BuiltinEmailTemplate[] = [
     subject: "Your Digital Crate DJs client portal",
     body: `Hi {{client_first_name}},
 
-Your client portal for {{event_type}} on {{event_date}} is ready. It's where everything for your event lives in one place:
+Your client portal for {{event_type}} on {{event_date}} is ready. It's where everything for your event lives in one place.
 
-{{portal_link}}
+[Open your portal]({{portal_link}})
 
-First time signing in? Create your account with this email address (the one we have on file):
-{{portal_signup_link}}
-Already have an account? Just sign in with the link above.
+First time signing in? [Create your portal account]({{portal_signup_link}}) using this email address (the one we have on file). Already have an account? Just sign in.
 
 In your portal you can:
 - Follow your booking step by step and see what locks in your date
@@ -46,16 +44,13 @@ Questions? Just reply to this email.
 
 Thank you for reaching out about {{event_type}} on {{event_date}}! We've set up your own client portal, where everything for your event lives in one place.
 
-See your package options:
-{{package_link}}
+[See your package options]({{package_link}})
 Pick the one that fits and request it. We'll confirm availability for your date and send your quote.
 
-Your portal:
-{{portal_link}}
+[Open your portal]({{portal_link}})
 Follow your booking step by step, sign your contract, pay securely, plan your music and timeline, and message us, all in one place.
 
-First time signing in? Create your account with this email address:
-{{portal_signup_link}}
+First time signing in? [Create your portal account]({{portal_signup_link}}) using this email address.
 
 Your date is locked in once your contract is signed and your deposit is paid. Popular dates book up early, so we recommend not waiting too long.
 
