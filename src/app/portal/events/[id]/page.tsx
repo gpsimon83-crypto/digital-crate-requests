@@ -8,8 +8,12 @@ import { Button } from "@/components/ui/button";
 import { TagPicker } from "@/components/dashboard/tag-picker";
 import { SongSlotField } from "@/components/portal/song-slot-field";
 import { PortalFilesList } from "@/components/portal/portal-files-list";
-import { PortalEventHeader } from "@/components/portal/portal-event-header";
-import { PortalPhotoTabs } from "@/components/portal/portal-photo-tabs";
+import { ClientEventHeader, ClientJourneyPanel } from "@/components/portal/client-event-layout";
+import { Tabs } from "@/components/ui/tabs";
+import { ProjectDayCards } from "@/components/project/project-day-cards";
+import { clientJourney, portalTab } from "@/lib/portal-journey";
+import { eventTypePhoto } from "@/lib/project-photos";
+import { EVENT_CATEGORY_LABELS } from "@/lib/event-category";
 import { PORTAL_THEMES, backdropSettings, resolvePortalTheme } from "@/lib/portal-themes";
 import type { PortalHeroExtras } from "@/components/project/portal-hero-panel"; // type-only — erased at build, no runtime import of the admin panel
 import { PortalTopHeader } from "@/components/portal/portal-top-header";
@@ -20,8 +24,8 @@ import { PlanningChecklistCard } from "@/components/portal/planning-checklist-ca
 import { UpcomingMeetingCard, type PortalMeeting } from "@/components/portal/upcoming-meeting-card";
 import { ChangeOrdersPanel, type ChangeOrderData } from "@/components/project/change-orders-panel";
 import { SchoolPackagePicker, type SchoolInfo } from "@/components/portal/school/school-booking";
-import { SchoolMusicTab, SchoolOverviewCard, SchoolPlannerTab } from "@/components/portal/school/school-sections";
-import { ArrowLeft, X, FileText, FileSignature, DollarSign, Music2, ChevronRight, MessageCircle, Ban, NotebookPen, Contact, Truck, CalendarClock, Disc3, Users, MapPin, CircleCheck, type LucideIcon } from "lucide-react";
+import { SchoolMusicTab, SchoolPlannerTab } from "@/components/portal/school/school-sections";
+import { ArrowLeft, X, FileText, Music2, ChevronRight, MessageCircle, Ban, NotebookPen, Contact, Truck, CalendarClock, Disc3, Users, MapPin, CircleCheck } from "lucide-react";
 import { Breadcrumbs, Col, FieldGroup, Grid, INPUT, MetricRow, MetricTile, SectionCard } from "@/components/layout/grid";
 import type { HeroSettings } from "@/lib/hero-settings";
 import type { EventCategory } from "@/lib/event-category";
@@ -62,6 +66,10 @@ interface EventDetail {
   event_code: string;
   title: string;
   starts_at: string | null;
+  ends_at?: string | null;
+  hero_image_url?: string | null;
+  venue_id?: string | null;
+  package_snapshot?: unknown;
   status: string;
   event_type: string | null;
   event_category: EventCategory | null;
@@ -134,23 +142,22 @@ interface ContractInfo {
   esign_document_id: string | null;
 }
 
+/** Every event's tabs, in the order a client works through them. Old tab names (?tab=contracts…) still land on the right one. */
 const TABS = [
   { key: "overview", label: "Overview" },
-  { key: "conversations", label: "Conversations" },
-  { key: "contracts", label: "Contracts" },
+  { key: "music", label: "Music & Planning" },
+  { key: "billing", label: "Contract & Payments" },
   { key: "forms", label: "Forms" },
-  { key: "documents", label: "Documents" },
-  { key: "music", label: "Music" },
-  { key: "payments", label: "Payments" }
+  { key: "files", label: "Messages & Files" }
 ] as const;
 
-/** A school dance's event page: the same parts, in the order school staff work through them. */
+/** A school dance: the same parts, named for school staff. */
 const SCHOOL_TABS = [
   { key: "overview", label: "Overview" },
   { key: "planner", label: "Event Planner" },
-  { key: "songs", label: "Music & Requests" },
+  { key: "music", label: "Music & Requests" },
   { key: "billing", label: "Booking & Billing" },
-  { key: "files", label: "Files & Messages" }
+  { key: "files", label: "Messages & Files" }
 ] as const;
 
 
@@ -166,7 +173,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   const { id } = usePromise(params);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const activeTab: string = searchParams.get("tab") ?? "overview";
+  const rawTab = searchParams.get("tab");
 
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [balance, setBalance] = useState<Balance | null>(null);
@@ -198,6 +205,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   const [checklistCount, setChecklistCount] = useState<number | null>(null);
 
   const [school, setSchool] = useState<SchoolInfo | null>(null);
+  const [venueMedia, setVenueMedia] = useState<{ coverUrl: string | null; isSchool: boolean } | null>(null);
   const [contract, setContract] = useState<ContractInfo | null>(null);
   const [changeOrders, setChangeOrders] = useState<ChangeOrderData[]>([]);
   const [meetings, setMeetings] = useState<PortalMeeting[]>([]);
@@ -218,6 +226,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         setFirstName(data.event.clients?.first_name ?? null);
       }
       setSchool(data.school ?? null);
+      setVenueMedia(data.venueMedia ?? null);
       setContract(data.contract ?? null);
       setChangeOrders(data.changeOrders ?? []);
       setMeetings(data.meetings ?? []);
@@ -376,8 +385,12 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const isWedding = event.event_category === "wedding";
-  // The project's own photo, else the office's default project photo, else the portal banner.
-  const heroImage = event.portal_hero_image_url ?? branding?.projectCover ?? branding?.imageUrl ?? null;
+  const isSchool = !!school || event.event_category === "school_dance" || !!venueMedia?.isSchool;
+  const activeTab = portalTab(rawTab, !!school);
+  // Same banner as Project Detail: the portal's own photo (Customize Portal), else the project's
+  // banner, else a photo for the event type.
+  const uploadedBanner = event.portal_hero_image_url ?? event.hero_image_url ?? null;
+  const heroImage = uploadedBanner ?? eventTypePhoto(event.event_category, "banner", { school: isSchool });
   const heroSettings = event.portal_hero_image_url ? event.portal_hero_settings : null;
   const headline = event.portal_hero_headline_override ?? branding?.heading ?? null;
   const displayName = event.couple_display_name ?? event.title;
@@ -387,6 +400,23 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   const musicPlanOpen = !!event.wedding_music_plan_sent_at;
   const balanceDue = !!balance && balance.balanceCents > 0;
   const tabHref = (tab: string) => `/portal/events/${id}?tab=${tab}`;
+  const journey = clientJourney({
+    status: event.status,
+    school: !!school,
+    packageChosen: !!event.package_id || !!event.package_snapshot,
+    quoted: event.quoted_amount != null || event.final_amount != null,
+    contractStatus: contract?.status ?? event.contract_status,
+    totalDueCents: balance?.totalDueCents ?? 0,
+    paidCents: balance?.paidCents ?? 0,
+    balanceCents: balance?.balanceCents ?? 0,
+    cannotSignPay: !!school && !school.canSignPay,
+    startsAt: event.starts_at
+  });
+  const headerStats = [
+    { label: "Event type", value: (event.event_category && EVENT_CATEGORY_LABELS[event.event_category]) || event.event_type || "—" },
+    { label: "Guests", value: event.expected_guests != null ? String(event.expected_guests) : "—" },
+    { label: "Your DJ", value: event.djs?.display_name ?? "To be assigned" }
+  ];
 
   return (
     <div data-portal-theme={theme} data-portal-theme-dark={themeDark ? "" : undefined} className="relative isolate min-h-dvh">
@@ -413,48 +443,46 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
           {firstName && <p className="hidden text-sm text-muted sm:block">Welcome back, {firstName}.</p>}
         </div>
 
-        <PortalEventHeader
-          imageUrl={heroImage}
+        <ClientEventHeader
+          photo={heroImage}
+          uploaded={!!event.portal_hero_image_url}
           heroSettings={heroSettings}
-          fallbackImage={isWedding ? "/portal/tabs/overview.webp" : null}
-          eyebrow={headline ?? (isWedding ? "Your wedding" : "Your event")}
+          eyebrow={headline ?? (isWedding ? "Your wedding" : isSchool ? "Your dance" : "Your event")}
           title={displayName}
           startsAt={event.starts_at}
+          endsAt={event.ends_at ?? null}
           timezone={event.timezone}
           venueName={event.venues?.name ?? null}
-          packageHref={`/portal/events/${id}/package`}
+          stats={headerStats}
+          messageHref={tabHref("files")}
         />
 
-        <div className="mt-8">
-          <PortalPhotoTabs items={school ? SCHOOL_TABS : TABS} active={activeTab} hrefFor={tabHref} overviewPhoto={heroImage ?? (school ? "/brand/school-cards/upcoming-dances.webp" : null)} />
+        <div className="mt-6">
+          <ClientJourneyPanel journey={journey} actionHref={(a) => (a.path === "package" ? `/portal/events/${id}/package` : tabHref(a.tab ?? "overview"))} />
+        </div>
+
+        <div className="mt-6" data-tour="portal-tabs">
+          <Tabs items={school ? SCHOOL_TABS : TABS} active={activeTab} hrefFor={tabHref} emphasis />
         </div>
 
         {activeTab === "overview" && (
-          <div className="mt-8 flex flex-col gap-6">
-            {school ? (
-              <SchoolOverviewCard
-                info={school}
-                event={{ status: event.status, package_id: event.package_id, contract_status: event.contract_status, starts_at: event.starts_at }}
-                balanceCents={balance?.balanceCents ?? 0}
-                tabHref={tabHref}
-              />
-            ) : (
-            <div className="grid gap-4 sm:grid-cols-3">
-              <SummaryCard
-                icon={FileSignature}
-                label="Contract"
-                value={event.contract_status === "signed" ? "Signed" : event.contract_status === "sent" ? "Awaiting signature" : "Not sent yet"}
-                href={tabHref("contracts")}
-              />
-              <SummaryCard icon={DollarSign} label="Balance due" value={balance ? `$${(balance.balanceCents / 100).toFixed(2)}` : "—"} href={tabHref("payments")} />
-              <SummaryCard
-                icon={Music2}
-                label="Music plan"
-                value={event.wedding_music_plan_sent_at ? (weddingPlan.first_dance_song ? "In progress" : "Not started") : "Not sent yet"}
-                href={tabHref("music")}
-              />
-            </div>
-            )}
+          <div className="mt-6 flex flex-col gap-6">
+            <ProjectDayCards
+              eventId={id}
+              isWedding={false}
+              venueName={event.venues?.name ?? null}
+              venueId={event.venue_id ?? null}
+              venuePhotoUrl={venueMedia?.coverUrl ?? null}
+              isSchool={isSchool}
+              category={event.event_category}
+              startsAt={event.starts_at}
+              endsAt={event.ends_at ?? null}
+              timezone={event.timezone}
+              serviceType={event.service_type}
+              guests={event.expected_guests}
+              venueHref={tabHref(school ? "planner" : "music") + (school ? "" : "#music-logistics")}
+              eventHref={tabHref(school ? "planner" : "music")}
+            />
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
               <div className="flex min-w-0 flex-col gap-6">
@@ -486,8 +514,8 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                   contractAwaitingSignature={contract?.status === "sent"}
                   balanceDue={balanceDue}
                   onOpenMusic={() => goTo("music")}
-                  onOpenContracts={() => goTo("contracts")}
-                  onOpenPayments={() => goTo("payments")}
+                  onOpenContracts={() => goTo("billing")}
+                  onOpenPayments={() => goTo("billing")}
                 />
                 )}
 
@@ -495,13 +523,13 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
 
                 <GlassCard className="flex flex-col gap-1">
                   <div className="mb-1 flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-[2.5px] text-muted">Recent conversations</p>
-                    <Link href={tabHref(school ? "files" : "conversations")} className="rounded-[6px] text-xs font-medium text-gold-dim hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                    <p className="text-xs font-semibold uppercase tracking-[2.5px] text-muted">Recent messages</p>
+                    <Link href={tabHref("files")} className="rounded-[6px] text-xs font-medium text-gold-dim hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                       View all
                     </Link>
                   </div>
                   {lastMessage ? (
-                    <Link href={tabHref(school ? "files" : "conversations")} className="flex items-center gap-3 rounded-[10px] px-1 py-2 text-left hover:bg-panel/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                    <Link href={tabHref("files")} className="flex items-center gap-3 rounded-[10px] px-1 py-2 text-left hover:bg-panel/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-panel text-xs font-semibold text-muted">
                         {(lastMessage.direction === "inbound" ? "You" : (lastMessage.from_name ?? "DJ")).slice(0, 2).toUpperCase()}
                       </span>
@@ -513,7 +541,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                     </Link>
                   ) : (
                     <p className="flex items-center gap-2 px-1 py-2 text-xs text-muted">
-                      <MessageCircle size={14} /> No messages yet. Say hello from the Conversations tab.
+                      <MessageCircle size={14} /> No messages yet. Say hello from Messages &amp; Files.
                     </p>
                   )}
                 </GlassCard>
@@ -525,7 +553,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                 heroSettings={event.djs?.hero_settings ?? null}
                 bio={event.djs?.bio ?? null}
                 status={event.status}
-                onStartConversation={() => goTo(school ? "files" : "conversations")}
+                onStartConversation={() => goTo("files")}
               />
             </div>
           </div>
@@ -535,7 +563,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         <SchoolPlannerTab eventId={id} initialTimeline={event.day_timeline ?? []} initialLoadIn={event.venue_load_in_notes ?? ""} initialContacts={event.vendor_contacts ?? []} />
       )}
 
-      {school && activeTab === "songs" && (
+      {school && activeTab === "music" && (
         <SchoolMusicTab eventId={id} info={school} initialMust={event.must_play ?? []} initialSkip={event.do_not_play ?? []} eventCode={event.event_code} title={displayName} />
       )}
 
@@ -550,15 +578,22 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )}
 
-      {(activeTab === "conversations" || (school && activeTab === "files")) && (
-        <div className="mt-6">
-          {school && <h2 className="mb-3 font-display text-[28px] font-light leading-tight">Messages</h2>}
-          <ConversationPanel eventId={id} />
+      {activeTab === "files" && (
+        <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]" data-tour="portal-files">
+          <section aria-labelledby="messages-h" className="min-w-0">
+            <h2 id="messages-h" className="mb-3 font-display text-[26px] leading-tight">Messages</h2>
+            <ConversationPanel eventId={id} />
+          </section>
+          <section aria-labelledby="files-h" className="min-w-0">
+            <h2 id="files-h" className="mb-3 font-display text-[26px] leading-tight">Files</h2>
+            <PortalFilesList eventId={id} />
+          </section>
         </div>
       )}
 
-      {(activeTab === "contracts" || (school && activeTab === "billing")) && (
+      {activeTab === "billing" && (
         <div className="mt-6">
+          <h2 className="mb-3 font-display text-[26px] leading-tight">Contract</h2>
           {contract ? (
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <GlassCard neon className="flex min-w-0 flex-col gap-3">
@@ -636,13 +671,8 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )}
 
-      {(activeTab === "documents" || (school && activeTab === "files")) && (
-        <div className="mt-6">
-          <PortalFilesList eventId={id} />
-        </div>
-      )}
 
-      {activeTab === "music" && (
+      {!school && activeTab === "music" && (
         <div className="mt-6 flex flex-col gap-5" data-tour="portal-music-grid">
           {/* Header: where you are, what this is, and the one save for this page. */}
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
@@ -1048,8 +1078,9 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )}
 
-      {(activeTab === "payments" || (school && activeTab === "billing")) && (
-        <div className="mt-6 max-w-2xl">
+      {activeTab === "billing" && (
+        <div className="mt-8 max-w-2xl">
+          <h2 className="mb-3 font-display text-[26px] leading-tight">Payments</h2>
           {balance && balance.totalDueCents > 0 ? (
             <GlassCard neon className="flex flex-col gap-3">
               <p className="text-sm font-semibold">Payment</p>
@@ -1087,22 +1118,6 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-function SummaryCard({ icon: Icon, label, value, href }: { icon: LucideIcon; label: string; value: string; href: string }) {
-  return (
-    <Link href={href} className="rounded-[var(--radius-card)] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]">
-      <GlassCard className="flex items-center gap-3 py-5 transition-colors hover:border-gold/40">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold-dim">
-          <Icon size={17} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</span>
-          <span className="block truncate text-sm font-semibold">{value}</span>
-        </span>
-        <ChevronRight size={15} className="shrink-0 text-muted" />
-      </GlassCard>
-    </Link>
-  );
-}
 
 function Row({ label, value, bold = false }: { label: string; value: string; bold?: boolean }) {
   return (

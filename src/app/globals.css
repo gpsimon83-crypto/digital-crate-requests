@@ -449,6 +449,11 @@ body {
 [data-portal-theme] .text-\[\#1a140b\] {
   color: var(--on-gold);
 }
+/* Gold CTA buttons (Button variant="cta") follow the theme's text-on-accent color too. */
+[data-project-theme] .btn-glow.text-black,
+[data-portal-theme] .btn-glow.text-black {
+  color: var(--on-gold);
+}
 [data-project-theme-dark],
 [data-portal-theme-dark] {
   color-scheme: dark;

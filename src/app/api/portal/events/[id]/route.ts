@@ -9,6 +9,7 @@ import { listContractsForEvent } from "@/lib/data/contracts";
 import { listChangeOrdersForEvent } from "@/lib/data/contract-change-orders";
 import { listUpcomingMeetingsForClient } from "@/lib/data/event-meetings";
 import { schoolBlock } from "@/lib/school/server";
+import { venueKinds } from "@/lib/venue/school-server";
 import { normalizeSchoolMusic, normalizeSongList } from "@/lib/school/events";
 import { isSchoolEvent } from "@/lib/venue/school-server";
 
@@ -54,7 +55,20 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     // School events (High School Events Portal): packages, progress, music, live requests.
     const school = await schoolBlock(createAdminClient(), event, { canSignPay: access.canSignPay, viaSchool: access.viaSchool, staffPreview: access.isStaffPreview }).catch(() => null);
 
-    return NextResponse.json({ event, payments, balance, contract, changeOrders, meetings, staffPreview: access.isStaffPreview, portalThemeByCategory, school });
+    // The linked venue's photo for the Venue card (schools fall back to a school entrance on the page).
+    let venueMedia: { coverUrl: string | null; isSchool: boolean } | null = null;
+    const venueId = (event as { venue_id?: string | null }).venue_id;
+    if (venueId) {
+      try {
+        const db = createAdminClient();
+        const { data: v } = await db.from("venues").select("cover_url").eq("id", venueId).maybeSingle();
+        const kind = (await venueKinds(db, [venueId])).kinds.get(venueId);
+        venueMedia = { coverUrl: (v?.cover_url as string | null) ?? null, isSchool: kind?.venue_type === "school" };
+      } catch {
+        venueMedia = null;
+      }
+    }
+    return NextResponse.json({ event, payments, balance, contract, changeOrders, meetings, staffPreview: access.isStaffPreview, portalThemeByCategory, school, venueMedia });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }

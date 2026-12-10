@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-09-client-portal-layout",
+    date: "2026-12-09",
+    area: "CRM",
+    title: "Client portal event page, laid out like Project Detail",
+    summary: "The client's event page now matches the admin Project Detail layout, with the information the client needs: one clear next step, fewer tabs and the same photos.",
+    bullets: [
+      "Header: the same banner as Project Detail (the portal photo, else the project banner, else the event-type photo), with date, time, venue, event type, guests, their DJ and the countdown",
+      "Your booking: Package → Contract → Payment → Planning → Event day, worked out from the project, with the one next step and a button straight to it",
+      "Five plain tabs instead of seven photo tabs: Overview, Music & Planning, Contract & Payments, Forms, Messages & Files (school dances: Overview, Event Planner, Music & Requests, Booking & Billing, Messages & Files). Old links to a tab still open the right one",
+      "Overview: the Venue and Event cards, next steps, recent messages and their DJ",
+      "Gold buttons now use readable text colors in every portal and project theme"
+    ],
+    link: { href: "/admin/events", label: "Open All Projects" }
+  },
+  {
     id: "2026-12-09-project-photos",
     date: "2026-12-09",
     area: "CRM",

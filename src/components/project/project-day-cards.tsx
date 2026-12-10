@@ -31,6 +31,8 @@ export function ProjectDayCards({
   category,
   roomName = null,
   roomPhotoUrl = null,
+  venueHref,
+  eventHref,
   startsAt,
   endsAt,
   timezone,
@@ -48,6 +50,9 @@ export function ProjectDayCards({
   /** The room or event space chosen for this event, when one is on record. */
   roomName?: string | null;
   roomPhotoUrl?: string | null;
+  /** Where the cards open (the client portal sends them to its own tabs). */
+  venueHref?: string;
+  eventHref?: string;
   startsAt: string | null;
   endsAt: string | null;
   timezone: string | null;
@@ -82,7 +87,7 @@ export function ProjectDayCards({
       bits: [day?.setting, day?.setupAccess],
       // The venue record's photo; schools without one get the generic school entrance.
       photo: venuePhoto(venuePhotoUrl, isSchool),
-      href: venueId ? `/admin/venues/${venueId}` : `${base}?tab=Details`
+      href: venueHref ?? (venueId ? `/admin/venues/${venueId}` : `${base}?tab=Details`)
     }
   ];
   if (isWedding) {
@@ -115,7 +120,7 @@ export function ProjectDayCards({
       title: roomName || serviceType || (category ? EVENT_CATEGORY_LABELS[category] : null) || "The event",
       bits: [venue, range, guests != null ? `${guests} guests` : null],
       photo: roomPhotoUrl ?? eventTypePhoto(category, "event", { school: isSchool }),
-      href: `${base}?tab=Details`
+      href: eventHref ?? `${base}?tab=Details`
     });
   }
 

@@ -18,6 +18,27 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-09-client-portal-layout": [
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-header"]',
+      title: "Same layout for the client",
+      body: "The client's event page now mirrors this header: banner, date, time, venue, event type, guests and their DJ.",
+      waitHint: "Open any project from All Projects."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="project-timeline"], [data-tour="project-header"]',
+      title: "Their next step",
+      body: "Where you see Booking, the client sees Your booking: Package, Contract, Payment, Planning, Event day, worked out from this project, with one button for their next step."
+    },
+    {
+      path: "/admin/events/*",
+      target: '[data-tour="event-client-portal"], [data-tour="project-header"]',
+      title: "See the client's page",
+      body: "View client portal opens their page: five tabs (Overview, Music & Planning, Contract & Payments, Forms, Messages & Files; school dances get school names), with the Venue and Event cards on the Overview."
+    }
+  ],
   "2026-12-09-project-photos": [
     {
       path: "/admin/events/*",

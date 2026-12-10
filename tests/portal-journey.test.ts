@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { clientJourney, portalTab } from "@/lib/portal-journey";
+
+const base = { status: "inquiry", school: false, packageChosen: false, quoted: false, contractStatus: "none", totalDueCents: 0, paidCents: 0, balanceCents: 0, startsAt: "2027-02-07T00:00:00Z", now: new Date("2026-12-09T00:00:00Z") };
+const states = (j: ReturnType<typeof clientJourney>) => j.steps.map((s) => s.state).join(",");
+
+describe("client journey", () => {
+  it("starts at the package, with Build your package (or the school picker)", () => {
+    const j = clientJourney(base);
+    expect(j.current).toBe("package");
+    expect(j.action).toEqual({ label: "Build your package", path: "package" });
+    expect(clientJourney({ ...base, school: true }).action).toEqual({ label: "Choose a package", tab: "billing" });
+  });
+  it("waits on the quote, then asks for a signature", () => {
+    expect(clientJourney({ ...base, packageChosen: true }).title).toMatch(/quote is on the way/);
+    const sign = clientJourney({ ...base, packageChosen: true, contractStatus: "sent" });
+    expect(sign.action).toEqual({ label: "Review & sign", tab: "billing" });
+    expect(clientJourney({ ...base, school: true, packageChosen: true, contractStatus: "sent", cannotSignPay: true }).action).toBeNull();
+  });
+  it("deposit paid moves on to planning, with the balance noted", () => {
+    const j = clientJourney({ ...base, status: "confirmed", packageChosen: true, contractStatus: "signed", totalDueCents: 105000, paidCents: 30000, balanceCents: 75000 });
+    expect(j.current).toBe("planning");
+    expect(states(j)).toBe("done,done,done,current,todo");
+    expect(j.steps[2].label).toBe("Deposit paid");
+    expect(j.next).toMatch(/\$750/);
+  });
+  it("nothing paid yet asks for the deposit", () => {
+    const j = clientJourney({ ...base, status: "confirmed", packageChosen: true, contractStatus: "signed", totalDueCents: 105000, balanceCents: 105000 });
+    expect(j.current).toBe("payment");
+    expect(j.action?.label).toBe("Pay deposit");
+  });
+  it("after the event, everything is done", () => {
+    const j = clientJourney({ ...base, status: "ended", packageChosen: true, contractStatus: "signed", totalDueCents: 1000, paidCents: 1000 });
+    expect(states(j)).toBe("done,done,done,done,done");
+  });
+});
+
+describe("portal tabs", () => {
+  it("old tab names still land on the right tab", () => {
+    expect(portalTab("contracts", false)).toBe("billing");
+    expect(portalTab("payments", false)).toBe("billing");
+    expect(portalTab("conversations", false)).toBe("files");
+    expect(portalTab("documents", true)).toBe("files");
+    expect(portalTab("songs", true)).toBe("music");
+    expect(portalTab("planner", false)).toBe("music");
+    expect(portalTab("forms", true)).toBe("files");
+    expect(portalTab(null, false)).toBe("overview");
+  });
+});
