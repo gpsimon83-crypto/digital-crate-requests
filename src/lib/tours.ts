@@ -18,6 +18,10 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-email-theme": [
+    { path: "/admin/communications?tab=settings", target: '[data-tour="comm-email-theme"], [data-tour="comm-email-look"], main', title: "Emails in each project's colors", body: "With this on, an email about a project uses the colors of that client's page. Tap a theme under \"Preview as\" to see the sample email in it. The colors below are for emails not tied to a project." },
+    { path: "/admin/events/*", target: '[data-tour="email-compose"], [data-tour="project-header"]', title: "Check it on a real project", body: "Email client → Preview & Send shows the email in this project's page colors before it goes out.", waitHint: "Open any project, then Email client." }
+  ],
   "2026-12-10-email-look": [
     { path: "/admin/communications?tab=settings", target: '[data-tour="comm-email-look"], main', title: "Your email look", body: "Pick a logo or upload one, set the colors, and choose whether links show as buttons. The preview on the right is what clients receive. Save when it looks right." },
     { path: "/admin/events/*", target: '[data-tour="email-compose"], [data-tour="project-header"]', title: "Preview before sending", body: "Email client → Preview & Send shows the email exactly as it arrives, in your email look, with Send always at the bottom.", waitHint: "Open any project, then Email client." }

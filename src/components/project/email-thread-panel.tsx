@@ -337,6 +337,7 @@ export function EmailThreadPanel({
       </div>
 
       <EmailPreviewModal
+        eventId={eventId}
         open={showPreview}
         to={clientEmail}
         subject={composeSubject.trim()}

@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-email-theme",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "Emails now match each project's page colors",
+    summary: "An email about a project goes out in the same colors as that client's page: a school dance in indigo, a holiday party in pine and copper, a private party in plum. Emails not tied to a project keep your office email look.",
+    bullets: [
+      "Communications → Settings → Email look: \"Match each project's page colors\" is on by default; turn it off to send every email in the office look",
+      "\"Preview as\" shows the sample email in each page theme",
+      "Preview & Send on a project shows that project's colors",
+      "Your logo, footer and button setting carry over; an uploaded logo is kept on every theme"
+    ],
+    link: { href: "/admin/communications?tab=settings", label: "Open Email look" },
+    action: "Saving the email look needs migration 0079 (supabase/migrations/0079_email_style.sql) run in Supabase. Until then emails use the default look with each project's colors."
+  },
+  {
     id: "2026-12-10-email-look",
     date: "2026-12-10",
     area: "CRM",

@@ -134,6 +134,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const inbox = await officeInbox(createAdminClient());
       const fullBody = `${body}\n\n${officeSignature(id, inbox)}`;
       const sentId = await sendSystemEmail({
+        eventId: id,
         to: clientEmail,
         subject,
         text: fullBody,
@@ -163,6 +164,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     // DCDJ clients: the office gets a hidden copy. A DJ's own leads: no copy.
     const bcc = await officeCopyFor(createAdminClient(), clientRow, access.dj!.display_name);
     const messageId = await sendEmailFromAccount(account, {
+      eventId: id,
       to: clientEmail,
       bcc,
       subject,

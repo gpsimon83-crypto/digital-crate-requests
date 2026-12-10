@@ -172,14 +172,14 @@ async function runAction(action: AutomationAction, event: EventContext, origin: 
         const account = event.dj_id ? await getEmailAccountWithSecretForDj(event.dj_id) : null;
         if (account) {
           const bcc = await officeCopyFor(createAdminClient(), event.clients, event.djs?.display_name); // DCDJ clients copy the office
-          const messageId = await sendEmailFromAccount(account, { to: clientEmail, subject, text: body, fromName: event.djs?.display_name, bcc });
+          const messageId = await sendEmailFromAccount(account, { eventId: event.id, to: clientEmail, subject, text: body, fromName: event.djs?.display_name, bcc });
           await recordOutboundMessage({ eventId: event.id, clientId: event.client_id, fromEmail: account.emailAddress, fromName: event.djs?.display_name, toEmail: clientEmail, subject, body, resendMessageId: messageId, sentByUserId: null });
           return `Sent "${template.title}" to ${clientEmail} from ${event.djs?.display_name ?? "the DJ"}`;
         }
         if (!systemEmailReady()) throw new Error("no DJ mailbox to send from, and the office email isn't set up");
         const inbox = await officeInbox(createAdminClient());
         const fullBody = `${body}\n\n${OFFICE_NAME}\n${inbox}\n\nYou can also reply in your client portal: ${origin}/portal/events/${event.id}`;
-        const sentId = await sendSystemEmail({ to: clientEmail, subject, text: fullBody, fromName: OFFICE_NAME, replyTo: inbox });
+        const sentId = await sendSystemEmail({ eventId: event.id, to: clientEmail, subject, text: fullBody, fromName: OFFICE_NAME, replyTo: inbox });
         if (!sentId) throw new Error("the office email isn't set up");
         await recordOutboundMessage({ eventId: event.id, clientId: event.client_id, fromEmail: systemEmailAddress() ?? inbox, fromName: OFFICE_NAME, toEmail: clientEmail, subject, body: fullBody, resendMessageId: sentId, sentByUserId: null });
         return `Sent "${template.title}" to ${clientEmail} from the office`;

@@ -59,7 +59,8 @@ export async function sendTrackedEmail(input: {
   const recipients = Array.isArray(input.to) ? input.to.join(", ") : input.to;
   try {
     const replyTo = input.repliesToStaff ? opsEmailList() : [];
-    const id = await sendSystemEmail({ to: input.to, subject: input.subject, text: input.text, replyTo: replyTo.length > 0 ? replyTo : undefined });
+    // Client emails go out in their project's page colors; office alerts in the office look.
+    const id = await sendSystemEmail({ to: input.to, subject: input.subject, text: input.text, replyTo: replyTo.length > 0 ? replyTo : undefined, eventId: input.repliesToStaff ? input.eventId : null });
     if (!id) throw new Error("the email service isn't configured on the live site");
     return true;
   } catch (err) {

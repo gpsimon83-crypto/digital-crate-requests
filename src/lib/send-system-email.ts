@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { emailHtmlFromText, emailTextFromText } from "@/lib/email-links";
-import { getEmailStyle } from "@/lib/email-style-server";
+import { getEmailStyleFor } from "@/lib/email-style-server";
 
 /**
  * System-level transactional email — not tied to a specific DJ's
@@ -23,6 +23,8 @@ export async function sendSystemEmail(message: {
   /** Shown as the sender's name; the address stays SYSTEM_EMAIL_FROM's. */
   fromName?: string;
   attachments?: { filename: string; content: Buffer; contentType?: string }[];
+  /** The project this email is about: it's sent in that project's page colors. */
+  eventId?: string | null;
 }) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.SYSTEM_EMAIL_FROM;
@@ -41,7 +43,7 @@ export async function sendSystemEmail(message: {
     subject: message.subject,
     // Links show as names ("Your portal"), not addresses; the text part keeps them usable.
     text: emailTextFromText(message.text),
-    html: emailHtmlFromText(message.text, await getEmailStyle(), process.env.NEXT_PUBLIC_APP_URL || "https://www.cratesdjs.com"),
+    html: emailHtmlFromText(message.text, await getEmailStyleFor(message.eventId), process.env.NEXT_PUBLIC_APP_URL || "https://www.cratesdjs.com"),
     replyTo: message.replyTo
   });
 

@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { normalizeEmailStyle, type EmailStyle } from "@/lib/email-style";
+import { normalizeEmailStyle, styleForTheme, type EmailStyle } from "@/lib/email-style";
+import { resolvePortalTheme } from "@/lib/portal-themes";
 
 let cache: { at: number; style: EmailStyle } | null = null;
 
@@ -19,4 +20,24 @@ export async function getEmailStyle(): Promise<EmailStyle> {
 
 export function clearEmailStyleCache() {
   cache = null;
+}
+
+/** The project's portal theme id (its own pick, else its category's), or null. */
+export async function projectThemeId(eventId: string): Promise<string | null> {
+  try {
+    const db = createAdminClient();
+    const { data: ev } = await db.from("events").select("event_category, portal_hero_settings").eq("id", eventId).maybeSingle();
+    if (!ev) return null;
+    const { data: ps } = await db.from("platform_settings").select("portal_theme_by_category").eq("id", true).maybeSingle();
+    return resolvePortalTheme(ev.event_category, (ev.portal_hero_settings as { portalTheme?: unknown } | null)?.portalTheme, (ps as { portal_theme_by_category?: Record<string, unknown> } | null)?.portal_theme_by_category ?? null);
+  } catch {
+    return null;
+  }
+}
+
+/** The look for an email about this project: the office look in the project's page colors. */
+export async function getEmailStyleFor(eventId?: string | null): Promise<EmailStyle> {
+  const base = await getEmailStyle();
+  if (!eventId) return base;
+  return styleForTheme(base, await projectThemeId(eventId));
 }

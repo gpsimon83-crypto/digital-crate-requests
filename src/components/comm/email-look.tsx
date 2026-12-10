@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { emailHtmlFromText } from "@/lib/email-links";
-import { DEFAULT_EMAIL_STYLE, normalizeEmailStyle, type EmailStyle } from "@/lib/email-style";
+import { DEFAULT_EMAIL_STYLE, normalizeEmailStyle, styleForTheme, type EmailStyle } from "@/lib/email-style";
+import { PORTAL_THEMES } from "@/lib/portal-themes";
 import { cn } from "@/lib/utils";
 
 const LOGOS = [
@@ -40,6 +41,8 @@ export function EmailLookPanel() {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  /** Which project page theme the preview shows ("" = an email not tied to a project). */
+  const [previewTheme, setPreviewTheme] = useState("");
 
   useEffect(() => {
     fetch("/api/email-style")
@@ -51,7 +54,8 @@ export function EmailLookPanel() {
       .catch(() => setState("idle"));
   }, []);
 
-  const html = useMemo(() => emailHtmlFromText(SAMPLE, style, typeof window !== "undefined" ? window.location.origin : undefined), [style]);
+  const shown = useMemo(() => (style.matchProjectTheme && previewTheme ? styleForTheme(style, previewTheme) : style), [style, previewTheme]);
+  const html = useMemo(() => emailHtmlFromText(SAMPLE, shown, typeof window !== "undefined" ? window.location.origin : undefined), [shown]);
   const set = (p: Partial<EmailStyle>) => {
     setStyle((s) => normalizeEmailStyle({ ...s, ...p }));
     setState("idle");
@@ -144,6 +148,33 @@ export function EmailLookPanel() {
                     <img src={style.logoUrl} alt="Your logo" className="max-h-full max-w-full object-contain" />
                   </span>
                 )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2 rounded-[10px] border border-border bg-panel/60 p-3" data-tour="comm-email-theme">
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={style.matchProjectTheme} onChange={(e) => set({ matchProjectTheme: e.target.checked })} className="mt-0.5 accent-[var(--gold)]" />
+              <span>
+                Match each project&apos;s page colors
+                <span className="block text-xs text-muted">Emails about a project use the colors of its client page (a school dance in indigo, a wedding in ink and brass). The colors below cover everything else.</span>
+              </span>
+            </label>
+            {style.matchProjectTheme && (
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Preview as">
+                <span className="mr-1 self-center text-xs text-muted">Preview as</span>
+                {[{ id: "", name: "No project", swatch: [style.headerColor, style.accentColor] }, ...PORTAL_THEMES].map((t) => (
+                  <button
+                    key={t.id || "none"}
+                    type="button"
+                    aria-pressed={previewTheme === t.id}
+                    onClick={() => setPreviewTheme(t.id)}
+                    className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs", previewTheme === t.id ? "border-gold ring-1 ring-gold" : "border-border")}
+                  >
+                    <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: t.swatch[0] }} aria-hidden />
+                    {t.name}
+                  </button>
+                ))}
               </div>
             )}
           </div>

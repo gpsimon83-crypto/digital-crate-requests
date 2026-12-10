@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import type { EmailAccountInternal } from "@/lib/data/email-accounts";
 import { emailHtmlFromText, emailTextFromText } from "@/lib/email-links";
-import { getEmailStyle } from "@/lib/email-style-server";
+import { getEmailStyleFor } from "@/lib/email-style-server";
 
 export async function sendEmailFromAccount(
   account: EmailAccountInternal,
@@ -13,6 +13,8 @@ export async function sendEmailFromAccount(
     attachments?: { filename: string; content: Buffer; contentType?: string }[];
     /** Hidden copy (the office copy for DCDJ clients). */
     bcc?: string | null;
+    /** The project this email is about: it's sent in that project's page colors. */
+    eventId?: string | null;
   }
 ) {
   const transporter = nodemailer.createTransport({
@@ -29,7 +31,7 @@ export async function sendEmailFromAccount(
     subject: message.subject,
     // Links show as names ("Your portal"), not addresses; the text part keeps them usable.
     text: emailTextFromText(message.text),
-    html: emailHtmlFromText(message.text, await getEmailStyle(), process.env.NEXT_PUBLIC_APP_URL || "https://www.cratesdjs.com"),
+    html: emailHtmlFromText(message.text, await getEmailStyleFor(message.eventId), process.env.NEXT_PUBLIC_APP_URL || "https://www.cratesdjs.com"),
     attachments: message.attachments
   });
 

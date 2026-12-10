@@ -135,7 +135,7 @@ export function joinLabelledLinks(text: string): string {
 /** The HTML part of an email written as text, in the office's email look. */
 export function emailHtmlFromText(text: string, style: EmailStyle = DEFAULT_EMAIL_STYLE, origin = "https://www.cratesdjs.com"): string {
   const st = style;
-  const link = (href: string, label: string) => `<a href="${esc(href)}" style="color:${st.accentColor};font-weight:600;text-decoration:underline;">${esc(label)}</a>`;
+  const link = (href: string, label: string) => `<a href="${esc(href)}" style="color:${st.linkColor ?? st.accentColor};font-weight:600;text-decoration:underline;">${esc(label)}</a>`;
   const button = (href: string, label: string) =>
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px;"><tr><td style="border-radius:999px;background:${st.accentColor};"><a href="${esc(href)}" style="display:inline-block;padding:11px 22px;font-weight:700;font-size:15px;color:${st.buttonTextColor};text-decoration:none;border-radius:999px;">${esc(label)}</a></td></tr></table>`;
   const paragraphs = joinLabelledLinks(stripEmptyLinks(text)).replace(/\r\n/g, "\n").trim().split(/\n{2,}/);

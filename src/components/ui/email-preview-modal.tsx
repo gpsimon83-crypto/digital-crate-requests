@@ -20,6 +20,8 @@ interface EmailPreviewModalProps {
   fromLabel?: string | null;
   onSend: () => void;
   onCancel: () => void;
+  /** The project the email is about: previewed in that project's page colors. */
+  eventId?: string | null;
 }
 
 /**
@@ -28,13 +30,13 @@ interface EmailPreviewModalProps {
  * screen: the email scrolls inside, Back and Send stay pinned at the bottom.
  * A full-height sheet on phones, a centered window on wider screens.
  */
-export function EmailPreviewModal({ open, to, subject, body, signature, sending, error, fromLabel, onSend, onCancel }: EmailPreviewModalProps) {
+export function EmailPreviewModal({ open, to, subject, body, signature, sending, error, fromLabel, onSend, onCancel, eventId }: EmailPreviewModalProps) {
   const [style, setStyle] = useState<EmailStyle>(DEFAULT_EMAIL_STYLE);
 
   useEffect(() => {
     if (!open) return;
     let live = true;
-    fetch("/api/email-style")
+    fetch(`/api/email-style${eventId ? `?eventId=${encodeURIComponent(eventId)}` : ""}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => live && j?.style && setStyle(normalizeEmailStyle(j.style)))
       .catch(() => {});
@@ -47,7 +49,7 @@ export function EmailPreviewModal({ open, to, subject, body, signature, sending,
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onCancel]);
+  }, [open, onCancel, eventId]);
 
   const html = useMemo(() => {
     const full = signature ? `${body}\n\n${signature}` : body;
