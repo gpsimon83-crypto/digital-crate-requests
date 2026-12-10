@@ -5,7 +5,8 @@ import Link from "next/link";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { GlassCard } from "@/components/ui/glass-card";
 import { cn } from "@/lib/utils";
-import { Bell, CheckCheck, Megaphone } from "lucide-react";
+import { Bell, CheckCheck, Eye, Megaphone } from "lucide-react";
+import { AlertToast } from "@/components/ui/alert-toast";
 import { InboxTabs } from "@/components/admin/inbox-tabs";
 import { Col, Grid, PageShell, SectionCard } from "@/components/layout/grid";
 import { UPDATES } from "@/lib/whats-new";
@@ -24,6 +25,22 @@ interface NotificationRow {
 
 export default function AdminNotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationRow[] | null>(null);
+  /** The simulated alert ("Preview alert"): nothing is sent or recorded. */
+  const [preview, setPreview] = useState<{ href: string } | null>(null);
+
+  async function showPreview() {
+    // "View activity" opens the sample project's Activity tab when the test school project exists.
+    let href = "/admin/events";
+    try {
+      const r = await fetch("/api/admin/events?scope=work");
+      const j = (await r.json()) as { events?: { id: string; title: string | null }[] };
+      const sample = (j.events ?? []).find((e) => (e.title ?? "").toLowerCase().includes("sample high school winter ball"));
+      if (sample) href = `/admin/events/${sample.id}?tab=Activity`;
+    } catch {
+      // keep the projects list
+    }
+    setPreview({ href });
+  }
 
   function load() {
     fetch("/api/notifications")
@@ -53,14 +70,23 @@ export default function AdminNotificationsPage() {
         title="Notifications"
         subtitle="Things that need your attention, in one place."
         action={
-          unreadCount > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => void showPreview()}
+              data-tour="alert-preview"
+              className="flex items-center gap-1.5 rounded-[10px] border border-black/12 px-3.5 py-2 text-xs font-medium text-muted transition-colors hover:border-gold/40 hover:text-gold"
+            >
+              <Eye size={14} /> Preview alert
+            </button>
+          {unreadCount > 0 ? (
             <button
               onClick={markAllRead}
               className="flex items-center gap-1.5 rounded-[10px] border border-black/12 px-3.5 py-2 text-xs font-medium text-muted transition-colors hover:border-gold/40 hover:text-gold"
             >
               <CheckCheck size={14} /> Mark all read
             </button>
-          ) : undefined
+          ) : null}
+          </div>
         }
         tabs={<InboxTabs active="notifications" />}
       />
@@ -121,6 +147,17 @@ export default function AdminNotificationsPage() {
       </Col>
       </Grid>
       </PageShell>
+      {preview && (
+        <AlertToast
+          preview
+          title="Email open recorded"
+          subject="School Plus quote"
+          project="Sample High School Winter Ball"
+          timestamp="Just now"
+          action={{ label: "View activity", href: preview.href }}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </>
   );
 }

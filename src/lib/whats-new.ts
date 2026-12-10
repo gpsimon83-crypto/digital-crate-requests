@@ -19,6 +19,19 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-alert-card",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "New alert card, with a preview",
+    summary: "A compact alert card for things that happen on a project (like a client opening an email), in the top-right corner on desktop and across the top on phones. This is the look only for now: it isn't hooked up to live alerts yet.",
+    bullets: [
+      "Admin → Notifications → Preview alert shows a sample: \"Email open recorded\" for the School Plus quote on Sample High School Winter Ball",
+      "View activity opens that project's Activity tab (the test school project, if it exists)",
+      "Close with the × or Escape; the preview sends and records nothing"
+    ],
+    link: { href: "/admin/notifications", label: "Open Notifications" }
+  },
+  {
     id: "2026-12-10-email-theme",
     date: "2026-12-10",
     area: "CRM",

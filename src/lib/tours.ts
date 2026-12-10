@@ -18,6 +18,10 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-alert-card": [
+    { path: "/admin/notifications", target: '[data-tour="alert-preview"], main', title: "Preview the alert card", body: "Click Preview alert to see a sample alert in the corner. It's a preview only: nothing is sent or recorded." },
+    { path: "/admin/notifications", target: '[data-tour="alert-toast"]', title: "The alert card", body: "What happened, the email subject and the project, with View activity to jump to that project's Activity tab. Close it with the × or Escape.", waitHint: "Click Preview alert first." }
+  ],
   "2026-12-10-email-theme": [
     { path: "/admin/communications?tab=settings", target: '[data-tour="comm-email-theme"], [data-tour="comm-email-look"], main', title: "Emails in each project's colors", body: "With this on, an email about a project uses the colors of that client's page. Tap a theme under \"Preview as\" to see the sample email in it. The colors below are for emails not tied to a project." },
     { path: "/admin/events/*", target: '[data-tour="email-compose"], [data-tour="project-header"]', title: "Check it on a real project", body: "Email client → Preview & Send shows the email in this project's page colors before it goes out.", waitHint: "Open any project, then Email client." }
