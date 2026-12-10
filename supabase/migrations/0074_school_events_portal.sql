@@ -11,9 +11,9 @@
 --  4. The school package catalog, School Essentials / Plus / Signature, in the
 --     existing Services catalog (School Events category). Existing school
 --     packages are matched and updated in place, never duplicated. A matching
---     package keeps the price and hours already configured; the differences
---     from the proposed values are printed below (NOTICE) and kept in
---     catalog_revisions.notes. Quotes and bookings already issued keep their
+--     package is set to the office's prices ($850 / $1,050 / $1,300, up to 3
+--     hours); the old values are printed below (NOTICE) and kept in
+--     catalog_revisions.notes. 0075 sets the final contents. Quotes and bookings already issued keep their
 --     own frozen terms (events.package_snapshot).
 -- Only adds things and runs the catalog step once; safe to run again.
 
@@ -73,11 +73,11 @@ begin
     else
       select name, price, hours into cur from packages where id = pid;
       -- Keep a price and hours someone already set; use the proposed ones only where none is set.
-      hrs := coalesce(nullif(cur.hours, 0), (spec->>'hours')::numeric);
+      hrs := (spec->>'hours')::numeric;
       update packages set
           name = spec->>'name',
           description = spec->>'description',
-          price = case when coalesce(cur.price, 0) > 0 then cur.price else (spec->>'price')::numeric end,
+          price = (spec->>'price')::numeric,
           hours = hrs,
           features = jsonb_build_array(format('Up to %s hours of live DJ mixing', trim(to_char(hrs, 'FM999.9'), '.'))) || (spec->'features'),
           pricing_type = 'starting_at',
@@ -86,14 +86,7 @@ begin
           entitlements = jsonb_build_object('live_requests', (spec->>'live')::boolean),
           updated_at = now()
         where id = pid;
-      report := report || format('%s (was "%s"): kept $%s and %s hours', spec->>'name', cur.name, coalesce(nullif(cur.price, 0), (spec->>'price')::numeric), hrs);
-      if coalesce(cur.price, 0) > 0 and cur.price <> (spec->>'price')::numeric then
-        report := report || format(' (proposed $%s)', spec->>'price');
-      end if;
-      if coalesce(cur.hours, 0) > 0 and cur.hours <> (spec->>'hours')::numeric then
-        report := report || format(' (proposed %s hours)', spec->>'hours');
-      end if;
-      report := report || '. ';
+      report := report || format('%s (was "%s", $%s, %s hours): now $%s, %s hours. ', spec->>'name', cur.name, cur.price, cur.hours, spec->>'price', hrs);
     end if;
 
     insert into package_category_links (package_id, category_id, position) values (pid, cid, pos)

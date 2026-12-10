@@ -39,7 +39,7 @@ export const UPDATES: UpdateEntry[] = [
     title: "School dances: event pages, packages, music planning and live requests",
     summary: "Each school dance now has its own event page for the school's staff, with Overview, Event Planner, Music & Requests, Booking & Billing, and Files & Messages. Schools pick a package, plan the night, and get a QR code for live requests when their package includes it.",
     bullets: [
-      "School packages: School Essentials, School Plus and School Signature, edited at Admin → Services → School Events. Prices and hours you'd already set were kept (see the migration report)",
+      "School packages, each up to 3 hours: School Essentials from $850 (live DJ mixing, music coordination, sound, dance-floor lighting), School Plus from $1,050 (+ live QR song requests), School Signature from $1,300 (+ uplighting tailored to the venue). Edit them at Admin → Services → School Events",
       "Booking & Billing: the school picks one package and taps Request this package; you get an alert and the request is saved on the project (Details → Asked about). Progress shows Choose package → Review quote → Confirm booking",
       "Music & Requests: must-play, do-not-play, clean edits and announcements/cues; Event Planner: timeline, load-in and day-of contacts. The DJ's day-before brief shows all of it",
       "Live QR requests come with confirmed School Plus and Signature. Turn them on or off for any dance on the project (Details → School dance). Requests the DJ has paused are now refused by the server too",
@@ -49,7 +49,7 @@ export const UPDATES: UpdateEntry[] = [
       "The school dashboard shows the next dance and its next step"
     ],
     link: { href: "/admin/venues", label: "Open Venues" },
-    action: "Run migration 0074 in Supabase (SQL editor). Then mark which school staff can sign & pay."
+    action: "Run migrations 0074 and 0075 in Supabase (SQL editor). Then mark which school staff can sign & pay."
   },
   {
     id: "2026-12-09-school-portal",
