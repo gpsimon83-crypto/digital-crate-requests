@@ -17,7 +17,9 @@ export function VenueBanner({
   coverUrl,
   focus,
   force,
-  className
+  className,
+  label = "Venue Partner",
+  labelColor
 }: {
   name: string;
   subtitle?: string | null;
@@ -26,6 +28,9 @@ export function VenueBanner({
   focus: CoverFocus;
   force?: "desktop" | "mobile";
   className?: string;
+  /** The small line above the name ("School Partner" for schools). */
+  label?: string;
+  labelColor?: string;
 }) {
   const d = `${focus.desktop.x}% ${focus.desktop.y}%`;
   const m = `${focus.mobile.x}% ${focus.mobile.y}%`;
@@ -55,7 +60,7 @@ export function VenueBanner({
           />
         )}
         <div className="min-w-0">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-[#e5b647]">Venue Partner</p>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-[#e5b647]" style={labelColor ? { color: labelColor } : undefined}>{label}</p>
           <h1
             className={cn(
               "truncate font-display font-light leading-tight text-[#f6efe2]",

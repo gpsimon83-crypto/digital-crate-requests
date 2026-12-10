@@ -27,7 +27,8 @@ export const UPDATES: UpdateEntry[] = [
     bullets: [
       "Venues: each venue has a type, shown in the list with a filter; existing venues were sorted by a best guess, so check yours",
       "On a school's venue page: its colors, its music rules, and its staff logins (the same Venue managers list)",
-      "School staff sign in at cratesdjs.com/venue and see their dances, with the DJ, contract and balance; Contract & pay opens the dance's contract, payments, forms and messages",
+      "School staff sign in at cratesdjs.com/venue: the same layout as the bar portal, with school options: Upcoming dances (DJ, contract, balance), Your DJs, Contracts & payments, Music rules, Dance season and Request a date",
+      "Contract & pay opens a dance's contract, payments, forms and messages",
       "Student requests: a link and QR code per dance; the school's rules (clean versions only, artists and songs not allowed) are applied to every request, and the DJ sees them in the request queue",
       "Request a date: the school asks for its next dance (Homecoming, Prom…) and it arrives as a lead in All Projects",
       "Bar venues keep the bar portal as before"

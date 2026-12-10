@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
 
     const { data: rows, error } = await db
       .from("events")
-      .select("id, title, event_code, event_type, starts_at, ends_at, status, contract_status, quoted_amount, final_amount, expected_guests, guest_request_settings, djs(display_name, photo_url, hero_settings)")
+      .select("id, title, event_code, event_type, starts_at, ends_at, status, contract_status, quoted_amount, final_amount, expected_guests, guest_request_settings, djs(display_name, photo_url, bio, hero_settings)")
       .eq("venue_id", venue.id)
       .neq("status", "declined")
       .order("starts_at", { ascending: true });
@@ -49,19 +49,22 @@ export async function GET(req: NextRequest) {
         totalCents: bal.totalDueCents,
         paidCents: bal.paidCents,
         balanceCents: bal.balanceCents,
-        dj: dj ? { name: dj.display_name, photoUrl: dj.photo_url } : null,
+        dj: dj ? { name: dj.display_name, photoUrl: dj.photo_url, bio: dj.bio ?? null } : null,
         upcoming: !r.starts_at || new Date(r.ends_at ?? r.starts_at).getTime() >= now - 6 * 3600_000
       };
     });
 
     return NextResponse.json({
       school: true,
+      today: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date()),
       preview,
       venues,
       venue: {
         id: venue.id,
         name: venue.name,
         logoUrl: venue.logo_url,
+        coverUrl: venue.cover_url,
+        coverFocus: venue.cover_focus,
         city: [venue.city, venue.state].filter(Boolean).join(", ") || venue.location,
         contact: { name: venue.dcdjs_contact_name, email: venue.dcdjs_contact_email, phone: venue.dcdjs_contact_phone },
         colors: kind.brand_colors,

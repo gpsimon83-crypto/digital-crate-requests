@@ -133,15 +133,15 @@ interface Dashboard {
 
 /** Venue nights are booked and shown in the venue's local time (all partner venues are in Wisconsin/Illinois). */
 const TZ = "America/Chicago";
-const C = {
+export const C = {
   card: "rounded-[14px] border border-[#c99428]/20 bg-[#141414]/90 shadow-[0_6px_24px_rgba(0,0,0,0.35)] backdrop-blur-sm",
   eyebrow: "text-[10px] font-semibold uppercase tracking-[0.22em] text-[#e5b647]",
   muted: "text-[#b3aa9a]",
   link: "inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-2 text-xs font-medium text-[#e5b647] hover:text-[#f3cf73] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5b647]"
 };
-const PRESS =
+export const PRESS =
   "transition-[transform,box-shadow,border-color,background-color] duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100";
-const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5b647] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0b]";
+export const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5b647] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b0b]";
 
 const NAV = [
   { id: "overview", label: "Dashboard", icon: LayoutDashboard },
@@ -200,7 +200,7 @@ function initialsOf(name: string) {
 }
 
 /** Circular DJ portrait: the real uploaded photo cropped around the face, or an initials badge. */
-function Portrait({ name, url, focus, size, ring = true }: { name: string; url: string | null; focus?: Focus; size: number; ring?: boolean }) {
+export function Portrait({ name, url, focus, size, ring = true }: { name: string; url: string | null; focus?: Focus; size: number; ring?: boolean }) {
   const [broken, setBroken] = useState(false);
   const pos = focus ? `${focus.x}% ${focus.y}%` : "50% 22%";
   const border = ring ? "border-2 border-[#c99428]/55 shadow-[0_8px_22px_rgba(0,0,0,0.45)]" : "border border-[#c99428]/40";
@@ -225,7 +225,7 @@ function Portrait({ name, url, focus, size, ring = true }: { name: string; url: 
   );
 }
 
-function Empty({ icon: Icon, title, body, action }: { icon: typeof Bell; title: string; body: string; action?: React.ReactNode }) {
+export function Empty({ icon: Icon, title, body, action }: { icon: typeof Bell; title: string; body: string; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
       <Icon size={22} className="text-[#c99428]/80" />
@@ -236,7 +236,7 @@ function Empty({ icon: Icon, title, body, action }: { icon: typeof Bell; title: 
   );
 }
 
-function Section({ id, title, action, children, className }: { id?: string; title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+export function Section({ id, title, action, children, className }: { id?: string; title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section id={id} aria-labelledby={id ? `${id}-h` : undefined} className={cn(C.card, "min-w-0 scroll-mt-20 p-4 sm:p-5", className)}>
       <div className="mb-3 flex min-h-11 items-center justify-between gap-2">
@@ -783,7 +783,7 @@ export function VenueDashboard() {
 }
 
 /** A metric card: the photo sits on the right, the left stays dark for the live count and its action. */
-function MetricCard({ image, icon: Icon, value, title, action, onClick }: { image: string; icon: typeof Bell; value: number; title: string; action: string; onClick: () => void }) {
+export function MetricCard({ image, icon: Icon, value, title, action, onClick }: { image: string; icon: typeof Bell; value: number | string; title: string; action: string; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -815,7 +815,7 @@ function MetricCard({ image, icon: Icon, value, title, action, onClick }: { imag
   );
 }
 
-function DateTile({ iso }: { iso: string }) {
+export function DateTile({ iso }: { iso: string }) {
   return (
     <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-[12px] border border-[#c99428]/30 bg-black/30 py-2">
       <span className="text-[10px] font-semibold uppercase tracking-wide text-[#c99428]">{fmtDay(iso, { weekday: "short" })}</span>
@@ -1268,7 +1268,7 @@ function useEscape(onClose: () => void) {
   }, [onClose]);
 }
 
-function Dialog({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+export function Dialog({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   useEscape(onClose);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

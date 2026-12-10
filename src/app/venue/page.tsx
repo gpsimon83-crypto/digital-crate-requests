@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Partner Portal · Digital Crate DJs"
 
 export default function VenuePage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#f6f5f2]" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-[#0b0b0b]" />}>
       <VenueEntry />
     </Suspense>
   );

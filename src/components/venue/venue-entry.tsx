@@ -32,7 +32,7 @@ export function VenueEntry() {
     void load();
   }, [load]);
 
-  if (state.kind === "loading") return <div className="min-h-dvh bg-[#f6f5f2]" aria-busy="true" />;
+  if (state.kind === "loading") return <div className="min-h-dvh bg-[#0b0b0b]" aria-busy="true" />;
   if (state.kind === "school") return <SchoolPortal data={state.data} onReload={() => void load()} />;
   return <VenueDashboard />;
 }
