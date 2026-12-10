@@ -1,0 +1,76 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { errorMessage } from "@/lib/error-message";
+import { requireVenueAccess } from "@/lib/venue/server";
+import { venueKinds } from "@/lib/venue/school-server";
+import { computeBalance, type PaymentRow } from "@/lib/data/payments";
+
+/**
+ * The School portal (a venue whose type is School): the school's dances
+ * with their DJ, contract and balance, the student request link for each,
+ * the school's music rules and colors, and the dates it has asked for.
+ * Anything else about a venue (kind: "bar" etc.) answers { school: false },
+ * and the bar portal is shown instead.
+ */
+export async function GET(req: NextRequest) {
+  const access = await requireVenueAccess(req.nextUrl.searchParams.get("venue"));
+  if (access instanceof NextResponse) return access;
+  const { venue, venues, preview } = access;
+  try {
+    const db = createAdminClient();
+    const { ready, kinds } = await venueKinds(db, [venue.id]);
+    const kind = kinds.get(venue.id);
+    if (!ready || kind?.venue_type !== "school") return NextResponse.json({ school: false });
+
+    const { data: rows, error } = await db
+      .from("events")
+      .select("id, title, event_code, event_type, starts_at, ends_at, status, contract_status, quoted_amount, final_amount, expected_guests, guest_request_settings, djs(display_name, photo_url, hero_settings)")
+      .eq("venue_id", venue.id)
+      .neq("status", "declined")
+      .order("starts_at", { ascending: true });
+    if (error) throw error;
+    const ids = (rows ?? []).map((r) => r.id as string);
+    const { data: pays } = ids.length ? await db.from("payments").select("event_id, amount_cents, status").in("event_id", ids).eq("status", "succeeded") : { data: [] };
+    const now = Date.now();
+    const dances = (rows ?? []).map((r) => {
+      const mine = ((pays ?? []) as (PaymentRow & { event_id: string })[]).filter((p) => p.event_id === r.id);
+      const bal = computeBalance(r as { quoted_amount: number | null; final_amount: number | null }, mine);
+      const dj = Array.isArray(r.djs) ? r.djs[0] : r.djs;
+      return {
+        id: r.id,
+        title: r.title,
+        eventCode: r.event_code,
+        eventType: r.event_type,
+        startsAt: r.starts_at,
+        endsAt: r.ends_at,
+        status: r.status,
+        contractStatus: r.contract_status ?? "none",
+        guests: r.expected_guests,
+        totalCents: bal.totalDueCents,
+        paidCents: bal.paidCents,
+        balanceCents: bal.balanceCents,
+        dj: dj ? { name: dj.display_name, photoUrl: dj.photo_url } : null,
+        upcoming: !r.starts_at || new Date(r.ends_at ?? r.starts_at).getTime() >= now - 6 * 3600_000
+      };
+    });
+
+    return NextResponse.json({
+      school: true,
+      preview,
+      venues,
+      venue: {
+        id: venue.id,
+        name: venue.name,
+        logoUrl: venue.logo_url,
+        city: [venue.city, venue.state].filter(Boolean).join(", ") || venue.location,
+        contact: { name: venue.dcdjs_contact_name, email: venue.dcdjs_contact_email, phone: venue.dcdjs_contact_phone },
+        colors: kind.brand_colors,
+        musicRules: kind.music_rules
+      },
+      upcoming: dances.filter((d) => d.upcoming),
+      past: dances.filter((d) => !d.upcoming).reverse()
+    });
+  } catch (err) {
+    return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
+  }
+}

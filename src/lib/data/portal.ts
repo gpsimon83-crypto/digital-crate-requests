@@ -45,6 +45,24 @@ export async function getClientForAuthUser(userId: string) {
   return data;
 }
 
+/**
+ * The client this login acts as for one event: the client's own login, or
+ * a staff member of the school the event is at (lib/venue/school-server).
+ */
+export async function getPortalClient(userId: string, eventId: string) {
+  const own = await getClientForAuthUser(userId);
+  if (own) {
+    const mine = await getClientEvent(own.id, eventId);
+    if (mine) return own;
+  }
+  const { schoolEventForManager } = await import("@/lib/venue/school-server");
+  const ev = await schoolEventForManager(userId, eventId);
+  if (!ev?.client_id) return own;
+  const db = createAdminClient();
+  const { data } = await db.from("clients").select("*").eq("id", ev.client_id).maybeSingle();
+  return data ?? own;
+}
+
 export async function listClientEvents(clientId: string) {
   const db = createAdminClient();
   const { data, error } = await db

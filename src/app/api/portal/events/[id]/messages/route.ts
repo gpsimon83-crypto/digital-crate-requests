@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getClientForAuthUser, getClientEvent } from "@/lib/data/portal";
+import { getPortalClient, getClientEvent } from "@/lib/data/portal";
 import { requirePortalReadAccess } from "@/lib/require-portal-access";
 import { listEventMessages, recordInboundMessage } from "@/lib/data/email";
 import { getEmailAccountWithSecretForDj } from "@/lib/data/email-accounts";
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!text) return NextResponse.json({ error: "Message can't be empty." }, { status: 400 });
 
   try {
-    const client = await getClientForAuthUser(user.id);
+    const client = await getPortalClient(user.id, id);
     if (!client) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
     const event = await getClientEvent(client.id, id);
     if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });

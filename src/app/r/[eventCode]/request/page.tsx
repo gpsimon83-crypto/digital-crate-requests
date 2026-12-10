@@ -25,6 +25,15 @@ export default function RequestSongPage({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // A school dance shows its music rules before anyone picks a song.
+  const [schoolRules, setSchoolRules] = useState<{ cleanOnly: boolean; note: string; hasBlocked: boolean } | null>(null);
+  useEffect(() => {
+    fetch(`/api/events/code/${eventCode}`)
+      .then((r) => r.json())
+      .then((d) => setSchoolRules(d.event?.schoolRules ?? null))
+      .catch(() => {});
+  }, [eventCode]);
+
   useEffect(() => {
     fetch("/api/pricing")
       .then((r) => r.json())
@@ -42,7 +51,7 @@ export default function RequestSongPage({
     }
     if (amountCents > 0) {
       router.push(
-        `/r/${eventCode}/review?type=request&songTitle=${encodeURIComponent(songTitle)}&artist=${encodeURIComponent(artist)}&amount=${amountCents}`
+        `/r/${eventCode}/review?type=request&songTitle=${encodeURIComponent(songTitle)}&artist=${encodeURIComponent(artist)}&amount=${amountCents}${track?.explicit ? "&explicit=1" : ""}`
       );
       return;
     }
@@ -58,9 +67,9 @@ export default function RequestSongPage({
       const res = await fetch("/api/requests/create-intent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventId: event.id, songTitle, artist, amountCents: 0, customerId }),
+        body: JSON.stringify({ eventId: event.id, songTitle, artist, amountCents: 0, customerId, explicit: !!track?.explicit }),
       });
-      if (!res.ok) throw new Error("Failed to submit request.");
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Failed to submit request.");
 
       router.push(`/r/${eventCode}/confirmation`);
     } catch (err) {
@@ -77,6 +86,14 @@ export default function RequestSongPage({
         <p className="mt-1 text-sm text-muted">Search or type a song and artist below.</p>
       </header>
 
+      {schoolRules && (schoolRules.cleanOnly || schoolRules.note || schoolRules.hasBlocked) && (
+        <div className="rounded-[10px] border border-gold/40 bg-gold/5 p-3 text-sm" role="note">
+          <p className="font-semibold">School dance music rules</p>
+          {schoolRules.cleanOnly && <p className="mt-1">Clean versions only: songs marked E (explicit) can&apos;t be requested. Most songs have a clean version in the search.</p>}
+          {schoolRules.hasBlocked && <p className="mt-1">Some songs and artists aren&apos;t allowed by the school.</p>}
+          {schoolRules.note && <p className="mt-1 whitespace-pre-wrap">{schoolRules.note}</p>}
+        </div>
+      )}
       <GlassCard className="flex flex-col gap-4">
         <SongSearch onSelect={setTrack} />
 

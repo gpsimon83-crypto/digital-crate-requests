@@ -1,5 +1,7 @@
 "use client";
 
+import { VenueTypeCard, SchoolSettingsCard, type VenueKindDraft } from "@/components/venue/school-settings";
+import { DEFAULT_MUSIC_RULES, DEFAULT_SCHOOL_COLORS, venueTypeLabel } from "@/lib/venue/kinds";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Copy, ExternalLink, ImagePlus, Plus, Trash2, UserPlus, X } from "lucide-react";
@@ -68,6 +70,8 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [locations, setLocations] = useState<VenueLocation[]>([]);
   const [locationsReady, setLocationsReady] = useState(true);
+  const [kind, setKind] = useState<VenueKindDraft>({ venue_type: "event_venue", brand_colors: DEFAULT_SCHOOL_COLORS, music_rules: DEFAULT_MUSIC_RULES });
+  const [kindReady, setKindReady] = useState(true);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/admin/venues/${venueId}/portal`);
@@ -79,6 +83,8 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
     setVenue(data.venue);
     setLocations(data.locations ?? []);
     setLocationsReady(data.locationsReady !== false);
+    setKindReady(data.kindReady !== false);
+    if (data.kind) setKind(data.kind);
     setManagers(data.managers);
     setLog(data.log);
     setDirty(false);
@@ -131,7 +137,8 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
         recurring_nights: venue.recurring_nights,
         scheduling_prefs: venue.scheduling_prefs,
         calendar_names: venue.calendar_names,
-        ...(locationsReady ? { locations } : {})
+        ...(locationsReady ? { locations } : {}),
+        ...(kindReady ? { venue_type: kind.venue_type, brand_colors: kind.brand_colors, music_rules: kind.music_rules } : {})
       });
       setVenue(v);
       setDirty(false);
@@ -180,7 +187,7 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
 
   return (
     <>
-      <PageHeader title={venue.name} subtitle="Venue Partner Portal settings" />
+      <PageHeader title={venue.name} subtitle={kind.venue_type === "school" ? "School portal settings" : kind.venue_type === "bar" ? "Venue Partner Portal settings" : venueTypeLabel(kind.venue_type)} />
       <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 pb-28 sm:p-6 sm:pb-28">
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/admin/venues" className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground">
@@ -219,6 +226,27 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
             </div>
           </div>
         </Card>
+
+        <VenueTypeCard
+          ready={kindReady}
+          value={kind.venue_type}
+          onChange={(t) => {
+            setKind((k) => ({ ...k, venue_type: t }));
+            setDirty(true);
+          }}
+        />
+
+        {kindReady && kind.venue_type === "school" && (
+          <SchoolSettingsCard
+            draft={kind}
+            logoUrl={venue.logo_url}
+            venueName={venue.name}
+            onChange={(d) => {
+              setKind(d);
+              setDirty(true);
+            }}
+          />
+        )}
 
         <BrandingCard venue={venue} venueId={venueId} onChange={edit} onUploaded={(patchV) => { setVenue((v) => (v ? { ...v, ...patchV } : v)); void refreshLog(); }} onError={setError} />
 
@@ -268,6 +296,7 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
           </Card>
         </div>
 
+        {(kind.venue_type === "bar" || !kindReady) && (
         <div className="grid gap-5 lg:grid-cols-2">
           <NightsCard nights={venue.recurring_nights} onChange={(n) => edit({ recurring_nights: n })} />
           <Card title="Scheduling preferences">
@@ -304,7 +333,9 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
           </Card>
         </div>
 
-        <CalendarNamesCard venueId={venue.id} venueName={venue.name} names={venue.calendar_names} onChange={(n) => edit({ calendar_names: n })} />
+        )}
+
+        {(kind.venue_type === "bar" || !kindReady) && <CalendarNamesCard venueId={venue.id} venueName={venue.name} names={venue.calendar_names} onChange={(n) => edit({ calendar_names: n })} />}
 
         <LocationsCard
           ready={locationsReady}
@@ -316,7 +347,7 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
           }}
         />
 
-        <NightPlansCard venueId={venueId} />
+        {(kind.venue_type === "bar" || !kindReady) && <NightPlansCard venueId={venueId} />}
 
         <ManagersCard venueId={venueId} managers={managers} onChanged={refreshLog} onError={setError} />
 

@@ -18,6 +18,51 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-09-school-portal": [
+    {
+      path: "/admin/venues",
+      target: '[data-tour="venues-type-filter"], [data-tour="venues-table"]',
+      title: "Venue types",
+      body: "Every venue is now a Bar, School, Wedding & event venue, or Corporate / Church / Other. Filter by type here; check that your venues were sorted right."
+    },
+    {
+      path: "/admin/venues",
+      target: '[data-tour="venues-type"], [data-tour="venues-add"]',
+      title: "Adding a venue",
+      body: "Choose its type when you add it. Schools get the School portal; bars get the bar portal."
+    },
+    {
+      path: "/admin/venues/*",
+      target: '[data-tour="venue-type"]',
+      title: "Set the type",
+      body: "On a venue's page, choose its type. Pick School to set up a School portal.",
+      waitHint: "Open a school from the venue list."
+    },
+    {
+      path: "/admin/venues/*",
+      target: '[data-tour="venue-school"], [data-tour="venue-type"]',
+      title: "School colors and music rules",
+      body: "The School portal uses these colors and the logo from Branding. Music rules (clean versions only, artists and songs not allowed) apply to every student request and show to the DJ. Press Save at the bottom."
+    },
+    {
+      path: "/admin/venues/*",
+      target: '[data-tour="venue-access"]',
+      title: "Turn it on",
+      body: "Switch Portal on, then add the school's staff under Venue managers (activities director, principal, business office). Each gets their own login."
+    },
+    {
+      path: "/admin/venues/*",
+      target: '[data-tour="venue-managers"], [data-tour="venue-access"]',
+      title: "School staff logins",
+      body: "Invite each staff member here. They sign in at cratesdjs.com/venue."
+    },
+    {
+      path: "/admin/venues/*",
+      target: '[data-tour="venue-preview"], [data-tour="venue-access"]',
+      title: "See what the school sees",
+      body: "Preview as venue opens the School portal: their dances with contract and balance, Contract & pay, the student request link and QR code, music rules, and Request a date."
+    }
+  ],
   "2026-12-09-add-venue": [
     {
       path: "/admin/events",

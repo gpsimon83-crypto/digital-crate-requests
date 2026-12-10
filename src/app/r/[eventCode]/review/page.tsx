@@ -20,10 +20,10 @@ export default function ReviewPayPage({
   searchParams,
 }: {
   params: Promise<{ eventCode: string }>;
-  searchParams: Promise<{ type?: string; songTitle?: string; artist?: string; amount?: string; message?: string }>;
+  searchParams: Promise<{ type?: string; songTitle?: string; artist?: string; amount?: string; message?: string; explicit?: string }>;
 }) {
   const { eventCode } = use(params);
-  const { type, songTitle, artist, amount, message } = use(searchParams);
+  const { type, songTitle, artist, amount, message, explicit } = use(searchParams);
   const router = useRouter();
   const isTip = type === "tip";
   const amountCents = Number(amount) || 0;
@@ -60,7 +60,7 @@ export default function ReviewPayPage({
         const endpoint = isTip ? "/api/tips/create-intent" : "/api/requests/create-intent";
         const body = isTip
           ? { eventId: event.id, djId: event.djs?.id, customerId, amountCents, message: message ?? "" }
-          : { eventId: event.id, songTitle, artist, amountCents, customerId };
+          : { eventId: event.id, songTitle, artist, amountCents, customerId, explicit: explicit === "1" };
 
         const res = await fetch(endpoint, {
           method: "POST",

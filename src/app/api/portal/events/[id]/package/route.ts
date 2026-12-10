@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getClientForAuthUser, getClientEvent } from "@/lib/data/portal";
+import { getPortalClient, getClientEvent } from "@/lib/data/portal";
 import { getCurrentSelection, getTemplateDetail } from "@/lib/data/package-builder";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { errorMessage } from "@/lib/error-message";
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const { id } = await params;
   try {
-    const client = await getClientForAuthUser(user.id);
+    const client = await getPortalClient(user.id, id);
     if (!client) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
 
     const event = await getClientEvent(client.id, id);

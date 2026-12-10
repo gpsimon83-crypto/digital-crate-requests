@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { VenueDashboard } from "@/components/venue/venue-dashboard";
+import { VenueEntry } from "@/components/venue/venue-entry";
 
-export const metadata: Metadata = { title: "Venue Partner Portal · Digital Crate DJs" };
+export const metadata: Metadata = { title: "Partner Portal · Digital Crate DJs" };
 
 export default function VenuePage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#0b0b0b]" />}>
-      <VenueDashboard />
+    <Suspense fallback={<div className="min-h-dvh bg-[#f6f5f2]" />}>
+      <VenueEntry />
     </Suspense>
   );
 }

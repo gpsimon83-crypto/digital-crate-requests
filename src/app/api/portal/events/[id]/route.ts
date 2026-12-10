@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorMessage } from "@/lib/error-message";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getClientForAuthUser, updateClientEventNight } from "@/lib/data/portal";
+import { getPortalClient, updateClientEventNight } from "@/lib/data/portal";
 import { requirePortalReadAccess } from "@/lib/require-portal-access";
 import { listEventPayments, computeBalance } from "@/lib/data/payments";
 import { listContractsForEvent } from "@/lib/data/contracts";
@@ -66,7 +66,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { mustPlay, doNotPlay, specialRequests, weddingMusicPlan, vendorContacts, dayTimeline, weatherBackupPlan, vendorMealCount, venueLoadInNotes } = body;
 
   try {
-    const client = await getClientForAuthUser(user.id);
+    const client = await getPortalClient(user.id, id);
     if (!client) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
 
     const event = await updateClientEventNight(client.id, id, {

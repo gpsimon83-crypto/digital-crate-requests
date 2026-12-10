@@ -4,6 +4,8 @@ import { errorMessage } from "@/lib/error-message";
 import { audit, cleanText, requireVenueAdmin, slugify, toVenue, VENUE_COLUMNS } from "@/lib/venue/server";
 import { normalizeFocus, normalizeNights } from "@/lib/venue/types";
 import { loadLocations, normalizeLocations } from "@/lib/venue/locations";
+import { venueKinds } from "@/lib/venue/school-server";
+import { normalizeColors, normalizeMusicRules, venueTypeOf } from "@/lib/venue/kinds";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -21,7 +23,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
       db.from("venue_audit_log").select("id, actor_label, action, detail, created_at").eq("venue_id", id).order("created_at", { ascending: false }).limit(30)
     ]);
     const locs = await loadLocations(db, id);
-    return NextResponse.json({ venue: toVenue(row), locations: locs.locations, locationsReady: locs.ready, managers: managers ?? [], log: log ?? [] });
+    const kinds = await venueKinds(db, [id]);
+    return NextResponse.json({ venue: toVenue(row), locations: locs.locations, locationsReady: locs.ready, kind: kinds.kinds.get(id) ?? null, kindReady: kinds.ready, managers: managers ?? [], log: log ?? [] });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
@@ -84,9 +87,21 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       if (locErr) return NextResponse.json({ error: "Locations need a one-time database update (migration 0049). Everything else was saved.", venue: toVenue(data) }, { status: 503 });
       update.locations = locations;
     }
+    // Type, school colors and music rules (migration 0073), also saved separately.
+    const kindUpdate: Record<string, unknown> = {};
+    if ("venue_type" in b) kindUpdate.venue_type = venueTypeOf(b.venue_type);
+    if ("brand_colors" in b) kindUpdate.brand_colors = normalizeColors(b.brand_colors);
+    if ("music_rules" in b) kindUpdate.music_rules = normalizeMusicRules(b.music_rules);
+    let kind;
+    if (Object.keys(kindUpdate).length) {
+      const { error: kindErr } = await db.from("venues").update(kindUpdate).eq("id", id);
+      if (kindErr) return NextResponse.json({ error: "Venue types need a one-time database update (migration 0073). Everything else was saved.", venue: toVenue(data) }, { status: 503 });
+      Object.assign(update, kindUpdate);
+      kind = (await venueKinds(db, [id])).kinds.get(id);
+    }
     const changed = Object.keys(update).filter((k) => k !== "updated_at");
     await audit(id, admin, "venue.updated", { fields: changed });
-    return NextResponse.json({ venue: toVenue(data), ...(locations ? { locations } : {}) });
+    return NextResponse.json({ venue: toVenue(data), ...(locations ? { locations } : {}), ...(kind ? { kind } : {}) });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }

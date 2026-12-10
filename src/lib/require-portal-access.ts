@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { staffSessionMeetsMfa } from "@/lib/security/mfa";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getClientForAuthUser, getClientEvent } from "@/lib/data/portal";
+import { getPortalClient, getClientEvent } from "@/lib/data/portal";
 import { isStaffRole, accountRole } from "@/lib/roles";
 
 /**
@@ -32,7 +32,7 @@ export async function requirePortalReadAccess(eventId: string) {
     return { authorized: true as const, event, isStaffPreview: true };
   }
 
-  const client = await getClientForAuthUser(user.id);
+  const client = await getPortalClient(user.id, eventId);
   if (!client) return { authorized: false as const, status: 403, error: "No client record linked to this account" };
 
   const event = await getClientEvent(client.id, eventId);

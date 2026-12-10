@@ -1,5 +1,6 @@
 "use client";
 
+import type { MusicRules } from "@/lib/venue/kinds";
 import { use, useEffect, useState } from "react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -31,6 +32,7 @@ export default function LiveQueuePage({ params }: { params: Promise<{ eventId: s
   const [dj, setDj] = useState<EventDj | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
+  const [rules, setRules] = useState<MusicRules | null>(null);
 
   async function load() {
     try {
@@ -38,6 +40,7 @@ export default function LiveQueuePage({ params }: { params: Promise<{ eventId: s
       const eventData = await eventRes.json();
       if (!eventRes.ok) throw new Error(eventData.error || "Failed to load event");
       setDj(eventData.event.djs ?? null);
+      setRules(eventData.event.schoolRules ?? null);
 
       const reqRes = await fetch(`/api/events/${eventData.event.id}/requests`);
       const reqData = await reqRes.json();
@@ -73,6 +76,15 @@ export default function LiveQueuePage({ params }: { params: Promise<{ eventId: s
       />
       <div className="flex flex-col gap-3 p-6">
         {error && <p className="text-sm text-status-declined">{error}</p>}
+        {rules && (
+          <GlassCard className="flex flex-col gap-1 text-sm" data-tour="queue-school-rules">
+            <p className="font-semibold">School music rules</p>
+            {rules.cleanOnly && <p>Clean edits only. Explicit requests are already turned away.</p>}
+            {rules.blockedArtists.length > 0 && <p className="text-muted">Artists not allowed: {rules.blockedArtists.join(", ")}</p>}
+            {rules.blockedSongs.length > 0 && <p className="text-muted">Songs not allowed: {rules.blockedSongs.join("; ")}</p>}
+            {rules.note && <p className="whitespace-pre-wrap">{rules.note}</p>}
+          </GlassCard>
+        )}
         {!error && visible.length === 0 && <p className="text-sm text-muted">No requests yet.</p>}
         {visible.map((r) => (
           <GlassCard key={r.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

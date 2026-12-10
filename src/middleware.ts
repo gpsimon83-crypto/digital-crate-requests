@@ -113,7 +113,10 @@ export async function middleware(request: NextRequest) {
 
   // Venue partner logins (role set server-side in app_metadata) only get
   // the venue portal; every other area sends them back to it.
-  if (user.app_metadata?.role === "venue" && !needsVenueAuth) {
+  // School staff (also venue logins) open their school's dances in the client
+  // portal; the portal's API checks they belong to that school on every call.
+  const schoolDancePage = /^\/portal\/events\/[0-9a-f-]{36}(\/(pay|package))?\/?$/i.test(pathname);
+  if (user.app_metadata?.role === "venue" && !needsVenueAuth && !schoolDancePage) {
     return NextResponse.redirect(new URL(VENUE_PREFIX, request.url));
   }
 

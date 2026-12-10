@@ -123,7 +123,14 @@ export function SongSearch({
                 </span>
               )}
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{track.title}</p>
+                <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
+                  {track.explicit && (
+                    <span className="shrink-0 rounded-[3px] bg-black/70 px-1 text-[10px] font-bold leading-4 text-white" title="Explicit" aria-label="Explicit">
+                      E
+                    </span>
+                  )}
+                  <span className="truncate">{track.title}</span>
+                </p>
                 <p className="truncate text-xs text-muted">{track.artist}</p>
               </div>
             </button>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorMessage } from "@/lib/error-message";
 import { createClient } from "@/lib/supabase/server";
-import { getClientForAuthUser } from "@/lib/data/portal";
+import { getPortalClient } from "@/lib/data/portal";
 import { acknowledgeChangeOrderAsClient } from "@/lib/data/contract-change-orders";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string; changeOrderId: string }> }) {
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!fullName?.trim()) return NextResponse.json({ error: "Your name is required to acknowledge this change" }, { status: 400 });
 
   try {
-    const client = await getClientForAuthUser(user.id);
+    const client = await getPortalClient(user.id, id);
     if (!client) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
 
     const changeOrder = await acknowledgeChangeOrderAsClient(changeOrderId, id, client.id, fullName.trim());
