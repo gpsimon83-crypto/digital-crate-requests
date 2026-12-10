@@ -1,5 +1,7 @@
 "use client";
 
+import { BUILTIN_EMAIL_TEMPLATES, type BuiltinEmailTemplate } from "@/lib/builtin-email-templates";
+
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -277,6 +279,27 @@ function AdminLibraryPageInner() {
 
         {error && !showAdd && <p className="text-sm text-status-declined">{error}</p>}
 
+        {(activeCategory === "all" || activeCategory === "email_template") && items !== null && (
+          <BuiltinTemplates
+            library={items}
+            onCustomize={async (t) => {
+              setError(null);
+              const res = await fetch("/api/admin/library", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ category: "email_template", title: t.title, description: "Your copy of the built-in template", subject: t.subject, body: t.body })
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                setError(data.error || "Couldn't make a copy.");
+                return;
+              }
+              await load();
+              if (data.item?.id) startEdit(data.item);
+            }}
+          />
+        )}
+
         {items === null && <p className="text-sm text-muted">Loading…</p>}
 
         {items !== null && visibleItems.length === 0 && (
@@ -359,5 +382,54 @@ export default function AdminLibraryPage() {
     <Suspense fallback={<div className="p-8 text-sm text-muted">Loading...</div>}>
       <AdminLibraryPageInner />
     </Suspense>
+  );
+}
+
+/** The app's own email templates. "Customize" saves a Library copy with the same title, which then replaces it everywhere. */
+function BuiltinTemplates({ library, onCustomize }: { library: LibraryItem[]; onCustomize: (t: BuiltinEmailTemplate) => Promise<void> }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const taken = new Set(library.filter((i) => i.category === "email_template").map((i) => i.title.trim().toLowerCase()));
+  const list = BUILTIN_EMAIL_TEMPLATES.filter((t) => !taken.has(t.title.toLowerCase()));
+  if (!list.length) return null;
+  return (
+    <section className="rounded-[14px] border border-border bg-panel/60 p-4" data-tour="library-builtin-templates">
+      <p className="text-xs font-semibold uppercase tracking-[2px] text-muted">Ready-made email templates</p>
+      <p className="mt-1 text-sm text-muted">Always available under Use a template… on every project. Customize makes your own copy to edit.</p>
+      <div className="mt-3 flex flex-col divide-y divide-border">
+        {list.map((t) => (
+          <div key={t.id} className="py-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <Mail size={16} className="mt-0.5 shrink-0 text-gold" aria-hidden />
+                <div>
+                  <p className="font-medium">
+                    {t.title} <StatusChip tone="muted" variant="dot">Built in</StatusChip>
+                  </p>
+                  <p className="mt-1 text-xs text-muted">Subject: {t.subject}</p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <button onClick={() => setOpen(open === t.id ? null : t.id)} className="text-xs text-gold hover:underline" aria-expanded={open === t.id}>
+                  {open === t.id ? "Hide" : "Preview"}
+                </button>
+                <button
+                  onClick={async () => {
+                    setBusy(t.id);
+                    await onCustomize(t);
+                    setBusy(null);
+                  }}
+                  disabled={busy === t.id}
+                  className="flex items-center gap-1 text-xs text-gold hover:underline disabled:opacity-50"
+                >
+                  <Pencil size={12} aria-hidden /> {busy === t.id ? "Copying…" : "Customize"}
+                </button>
+              </div>
+            </div>
+            {open === t.id && <pre className="mt-3 whitespace-pre-wrap rounded-[10px] border border-border bg-panel p-3 font-sans text-sm">{t.body}</pre>}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -23,7 +23,7 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events/*",
       target: '[data-tour="project-email-client"], [data-tour="project-header"]',
       title: "Invite the client to their portal",
-      body: "Email client opens the compose box. Pick Use a template… → Portal Invite: Your Package Options; the package, portal and sign-up links fill in for this project. Read it over, then Send.",
+      body: "Email client opens the compose box. Tap Portal access or Portal invite + packages (Quick, above the subject); the portal, package and sign-up links fill in for this project. Read it over, then Send.",
       waitHint: "Open an inquiry from All Projects."
     },
     {

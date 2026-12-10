@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmailPreviewModal } from "@/components/ui/email-preview-modal";
 import { cn } from "@/lib/utils";
+import { BUILTIN_EMAIL_TEMPLATES, withBuiltinTemplates } from "@/lib/builtin-email-templates";
 import { fillMergeFields, type MergeContext } from "@/lib/merge-fields";
 import { Paperclip, X } from "lucide-react";
 
@@ -44,7 +45,8 @@ export function EmailThreadPanel({
   const [composeText, setComposeText] = useState("");
   const [sendingMessage, setSendingMessage] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
-  const [emailTemplates, setEmailTemplates] = useState<EmailTemplateOption[]>([]);
+  // The app's own templates (portal access/invite) are always there, even before the Library has any.
+  const [emailTemplates, setEmailTemplates] = useState<EmailTemplateOption[]>(() => withBuiltinTemplates<EmailTemplateOption>([]));
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [attachments, setAttachments] = useState<File[]>([]);
   const [signature, setSignature] = useState<string | null>(null);
@@ -106,7 +108,7 @@ export function EmailThreadPanel({
     try {
       const res = await fetch("/api/admin/library?category=email_template");
       const data = await res.json();
-      if (res.ok) setEmailTemplates(data.items);
+      if (res.ok) setEmailTemplates(withBuiltinTemplates<EmailTemplateOption>(data.items ?? []));
     } catch {
       // template picker just won't have options — compose box still works freeform
     }
@@ -212,6 +214,22 @@ export function EmailThreadPanel({
       {messageError && <p className="text-xs text-status-declined">{messageError}</p>}
 
       <div id="compose" className="flex scroll-mt-24 flex-col gap-2" data-tour="email-compose">
+        {hasClient && (
+          <div className="flex flex-wrap items-center gap-2" data-tour="email-portal-templates">
+            <span className="text-xs text-muted">Quick:</span>
+            {[
+              { id: "builtin:portal-access", label: "Portal access" },
+              { id: "builtin:portal-invite", label: "Portal invite + packages" }
+            ].map((q) => {
+              const t = emailTemplates.find((x) => x.id === q.id) ?? emailTemplates.find((x) => x.title === BUILTIN_EMAIL_TEMPLATES.find((b) => b.id === q.id)?.title);
+              return t ? (
+                <button key={q.id} type="button" onClick={() => applyTemplate(t.id)} className="rounded-full border border-gold/60 px-3 py-1 text-xs font-medium text-gold hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                  {q.label}
+                </button>
+              ) : null;
+            })}
+          </div>
+        )}
         {emailTemplates.length > 0 && (
           <select
             value={selectedTemplateId}
