@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/require-admin";
-import { requireAuth } from "@/lib/require-auth";
+import { requireStaffOrDj } from "@/lib/require-staff-or-dj";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { listLibraryItems, createTextTemplate, createFileItem, type LibraryCategory } from "@/lib/data/library";
 import { errorMessage } from "@/lib/error-message";
@@ -10,10 +10,11 @@ const CATEGORIES = ["email_template", "contract", "brochure", "contract_template
 const FILE_CATEGORIES = ["contract", "brochure"] as const;
 const TEXT_CATEGORIES = ["email_template", "contract_template"] as const;
 
-// Any signed-in DJ or admin can read the Library (they need email templates
-// to compose from) — only admin/staff can create, edit, or delete entries.
+// Staff and DJs can read the Library (they need email templates to compose
+// from); clients and school/venue logins can't. Only admin/staff can create,
+// edit, or delete entries.
 export async function GET(req: NextRequest) {
-  const denied = await requireAuth();
+  const denied = await requireStaffOrDj();
   if (denied) return denied;
 
   const category = req.nextUrl.searchParams.get("category") as LibraryCategory | null;
