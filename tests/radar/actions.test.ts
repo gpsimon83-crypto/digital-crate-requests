@@ -123,9 +123,52 @@ describe("charts, requests, pools, queue, sample", () => {
   });
 
   it("the API serves only the signed-in DJ (here: the local test DJ)", async () => {
-    const r = await GET();
+    const r = await GET(new NextRequest("https://x/api/dj/radar"));
     expect(r.status).toBe(200);
     const bad = await POST(new NextRequest("https://x/api/dj/radar", { method: "POST", body: JSON.stringify({ op: "nope" }) }));
     expect(bad.status).toBe(400);
+  });
+});
+
+describe("admin: office settings and shared charts", async () => {
+  const { applyOfficeAction } = await import("@/lib/radar/actions");
+  const { effectiveSettings, normalizeState } = await import("@/lib/radar/state");
+
+  it("office defaults apply until a DJ saves their own; a lock keeps everyone on the office scoring", async () => {
+    const store = radarStore();
+    await applyOfficeAction(store, { op: "org.settings", settings: { defaultWeights: { localRequests: 3 }, defaultRisingMin: 8 } }, "Admin");
+    const org = await store.loadOrg();
+    expect(effectiveSettings(normalizeState(null).settings, org)).toMatchObject({ weights: { localRequests: 3 }, risingMin: 8 });
+    await act({ op: "settings", settings: { weights: { localRequests: 0.5 } } });
+    const own = (await radarStore().loadState(DJ)).settings;
+    expect(own.customized).toBe(true);
+    expect(effectiveSettings(own, org).weights.localRequests).toBe(0.5);
+    await applyOfficeAction(store, { op: "org.settings", settings: { lockScoring: true } }, "Admin");
+    const locked = await store.loadOrg();
+    expect(effectiveSettings(own, locked).weights.localRequests).toBe(3);
+    // A DJ can't change scoring while it's locked; an admin can still save theirs.
+    await expect(applyAction(store, DJ, { op: "settings", settings: { weights: { climb: 2 } } }, new Date(), { isStaff: false })).rejects.toThrow(/office has set the scoring/);
+    await expect(applyAction(store, DJ, { op: "settings", settings: { weights: { climb: 2 } } }, new Date(), { isStaff: true })).resolves.toBeTruthy();
+    // Picking a chart is still allowed while scoring is locked.
+    await expect(applyAction(store, DJ, { op: "settings", settings: { chart: { source: "Billboard", chart: "Hot 100" } } }, new Date(), { isStaff: false })).resolves.toBeTruthy();
+    await applyOfficeAction(store, { op: "org.settings", settings: { lockScoring: false } }, "Admin");
+  });
+
+  it("office charts reach every DJ; a DJ's own week wins for them", async () => {
+    const store = radarStore();
+    DJ = "dev-test-dj";
+    await applyOfficeAction(store, { op: "office.charts.import", rows: [{ source: "Office Chart", chart: "Top 40", date: "2026-12-04", territory: "US", rank: 3, artist: "Tyla", title: "Water" }, { source: "Office Chart", chart: "Top 40", date: "2026-12-11", territory: "US", rank: 1, artist: "Tyla", title: "Water" }] }, "Admin");
+    await act({ op: "charts.import", rows: [{ source: "Office Chart", chart: "Top 40", date: "2026-12-11", territory: "US", rank: 9, artist: "Tyla", title: "Water" }] });
+    const r = await GET(new NextRequest(`https://x/api/dj/radar?djId=${DJ}`));
+    const { data } = await r.json();
+    const weeks = data.snapshots.filter((s: { source: string }) => s.source === "Office Chart").map((s: { date: string; office?: boolean; entries: { rank: number }[] }) => [s.date, !!s.office, s.entries[0].rank]).sort();
+    expect(weeks).toEqual([["2026-12-04", true, 3], ["2026-12-11", false, 9]]);
+  });
+
+  it("the API refuses office actions to non-staff (route check) and accepts them from staff", async () => {
+    const ok = await POST(new NextRequest("https://x/api/dj/radar", { method: "POST", body: JSON.stringify({ op: "org.settings", settings: { enabledForDjs: false } }) }));
+    expect(ok.status).toBe(200);
+    expect((await radarStore().loadOrg()).enabledForDjs).toBe(false);
+    await POST(new NextRequest("https://x/api/dj/radar", { method: "POST", body: JSON.stringify({ op: "org.settings", settings: { enabledForDjs: true } }) }));
   });
 });

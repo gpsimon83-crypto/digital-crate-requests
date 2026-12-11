@@ -335,7 +335,10 @@ export function ChartsIntake({ data, result, act }: { data: RadarData; result: R
               <span>
                 <b>{c.label}</b> · {c.snapshots} {c.snapshots === 1 ? "snapshot (not enough history for movement yet)" : "snapshots"} · latest {c.latest}
               </span>
-              <SourceBadge kind={c.origin === "fixture" ? "fixture" : c.origin === "live" ? "live" : "manual"} />
+              <span className="flex items-center gap-1.5">
+                {c.office && <span className="rounded-full border border-gold/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-gold">Office</span>}
+                <SourceBadge kind={c.origin === "fixture" ? "fixture" : c.origin === "live" ? "live" : "manual"} />
+              </span>
             </li>
           ))}
           {!result.charts.length && <li className="py-2 text-muted">No chart data yet.</li>}
@@ -347,11 +350,13 @@ export function ChartsIntake({ data, result, act }: { data: RadarData; result: R
               {[...data.snapshots].sort((a, b) => b.date.localeCompare(a.date)).map((s) => (
                 <li key={s.id} className="flex items-center justify-between gap-2">
                   <span>
-                    {s.source} {s.chart} · {s.territory} · {s.date} · {s.entries.length} songs · imported {fmt(s.importedAt)}
+                    {s.source} {s.chart} · {s.territory} · {s.date} · {s.entries.length} songs · imported {fmt(s.importedAt)} {s.office && <span className="rounded-full border border-gold/40 px-1.5 text-[10px] font-semibold text-gold">Office</span>}
                   </span>
-                  <Button size="sm" variant="icon" aria-label={`Delete ${s.source} ${s.date}`} onClick={() => void act({ op: "charts.delete", id: s.id })}>
-                    <Trash2 size={14} aria-hidden />
-                  </Button>
+                  {!s.office && (
+                    <Button size="sm" variant="icon" aria-label={`Delete ${s.source} ${s.date}`} onClick={() => void act({ op: "charts.delete", id: s.id })}>
+                      <Trash2 size={14} aria-hidden />
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -406,12 +411,22 @@ export function ChartsIntake({ data, result, act }: { data: RadarData; result: R
   );
 }
 
-export function ScoringPanel({ data, act }: { data: RadarData; act: Act }) {
+export function ScoringPanel({ data, act, isStaff = false }: { data: RadarData; act: Act; isStaff?: boolean }) {
   const [w, setW] = useState<Weights>(data.state.settings.weights);
   const [rising, setRising] = useState(data.state.settings.risingMin);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const locked = !!data.org?.lockScoring && !isStaff;
   return (
     <SectionCard title="Scoring" description="How This Week's Downloads is ranked. Each signal's points are multiplied by its weight (0 turns it off). Every row shows the points behind its score." data-tour="radar-scoring">
+      <p className="rounded-[10px] border border-black/10 px-3 py-2 text-sm" role="status">
+        {data.org?.lockScoring
+          ? isStaff
+            ? "The office has locked scoring for DJs (App settings). As an admin you can still save a DJ's own weights, but they'll use the office scoring while it's locked."
+            : "The office sets the scoring for everyone. Ask an admin to change it."
+          : data.state.settings.customized
+            ? "Using this DJ's own scoring."
+            : "Using the office default scoring. Save to use your own."}
+      </p>
       <ul className="flex flex-col gap-4">
         {(Object.keys(WEIGHT_INFO) as (keyof Weights)[]).map((k) => (
           <li key={k} className="grid gap-1 sm:grid-cols-[200px_minmax(0,1fr)_56px] sm:items-center sm:gap-4">
@@ -419,7 +434,7 @@ export function ScoringPanel({ data, act }: { data: RadarData; act: Act }) {
               {WEIGHT_INFO[k].label}
             </label>
             <div>
-              <input id={`w-${k}`} type="range" min={0} max={5} step={0.5} value={w[k]} onChange={(e) => setW({ ...w, [k]: Number(e.target.value) })} className="w-full accent-[var(--gold)]" />
+              <input id={`w-${k}`} type="range" min={0} max={5} step={0.5} disabled={locked} value={w[k]} onChange={(e) => setW({ ...w, [k]: Number(e.target.value) })} className="w-full accent-[var(--gold)]" />
               <p className="text-xs text-muted">{WEIGHT_INFO[k].explain}</p>
             </div>
             <span className="text-sm tabular-nums">×{w[k]}</span>
@@ -430,25 +445,32 @@ export function ScoringPanel({ data, act }: { data: RadarData; act: Act }) {
             Counts as rising
           </label>
           <div>
-            <input id="rising" type="range" min={1} max={30} value={rising} onChange={(e) => setRising(Number(e.target.value))} className="w-full accent-[var(--gold)]" />
+            <input id="rising" type="range" min={1} max={30} disabled={locked} value={rising} onChange={(e) => setRising(Number(e.target.value))} className="w-full accent-[var(--gold)]" />
             <p className="text-xs text-muted">Spots gained in about a week for &ldquo;Rising tracks&rdquo; and Gaining Motion (also: up 2+ weeks in a row, on 2+ charts, or growing requests).</p>
           </div>
           <span className="text-sm tabular-nums">{rising}+</span>
         </li>
       </ul>
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={() => void act({ op: "settings", settings: { weights: w, risingMin: rising } }).then(() => setSaved(true))}>
+        <Button variant="primary" disabled={locked} onClick={() => void act({ op: "settings", settings: { weights: w, risingMin: rising } }).then(() => setSaved("Saved.")).catch((e) => setSaved(e instanceof Error ? e.message : String(e)))}>
           Save scoring
         </Button>
-        <Button variant="secondary" onClick={() => {
-          setW(DEFAULT_WEIGHTS);
-          setRising(5);
-        }}>
-          Reset to defaults
+        <Button
+          variant="secondary"
+          disabled={locked}
+          onClick={() =>
+            void act({ op: "settings.reset" }).then(() => {
+              setW(data.org?.defaultWeights ?? DEFAULT_WEIGHTS);
+              setRising(data.org?.defaultRisingMin ?? 5);
+              setSaved("Back to the office defaults.");
+            })
+          }
+        >
+          Use office defaults
         </Button>
         {saved && (
           <span className="self-center text-xs text-muted" role="status">
-            Saved.
+            {saved}
           </span>
         )}
       </div>

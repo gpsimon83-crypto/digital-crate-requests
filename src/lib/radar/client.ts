@@ -4,24 +4,33 @@ import { useCallback, useEffect, useState } from "react";
 import type { LibraryRow } from "./csv";
 import type { RadarData } from "./state";
 
-export function useRadar() {
+export interface RadarWho {
+  name: string | null;
+  isStaff: boolean;
+  djId: string | null;
+  djs: { id: string; name: string }[] | null;
+  ownDjId: string | null;
+}
+
+/** Load and change Drive Radar. Staff pass the DJ whose Radar is open. */
+export function useRadar(djId: string | null = null) {
   const [data, setData] = useState<RadarData | null>(null);
-  const [dj, setDj] = useState<string | null>(null);
+  const [dj, setDj] = useState<RadarWho | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(async () => {
     try {
-      const r = await fetch("/api/dj/radar", { cache: "no-store" });
+      const r = await fetch(`/api/dj/radar${djId ? `?djId=${encodeURIComponent(djId)}` : ""}`, { cache: "no-store" });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "Couldn't load Drive Radar");
       setData(j.data as RadarData);
-      setDj(j.dj?.name ?? null);
+      setDj((j.dj as RadarWho) ?? null);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, []);
+  }, [djId]);
 
   useEffect(() => {
     const t = setTimeout(reload, 0);
@@ -33,7 +42,7 @@ export function useRadar() {
     async <T = Record<string, unknown>>(body: Record<string, unknown>, opts: { reload?: boolean } = {}): Promise<T> => {
       setBusy(true);
       try {
-        const r = await fetch("/api/dj/radar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const r = await fetch("/api/dj/radar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(djId ? { ...body, djId } : body) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || "That didn't save");
         if (opts.reload !== false) await reload();
@@ -42,7 +51,7 @@ export function useRadar() {
         setBusy(false);
       }
     },
-    [reload]
+    [reload, djId]
   );
 
   return { data, dj, error, busy, reload, act };

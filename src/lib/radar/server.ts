@@ -3,21 +3,55 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { djRowForUser } from "@/lib/view-as";
+import { accountRole, isStaffRole } from "@/lib/roles";
+import { staffSessionMeetsMfa } from "@/lib/security/mfa";
 import { songKey } from "./match";
 import { memoryMode } from "./store";
 import type { RequestRecord } from "./state";
 
-/** The DJ this login acts as (their own profile, or the DJ staff are viewing as). Local memory runs use a test DJ. */
-export async function radarDj(): Promise<{ id: string; name: string } | { error: string; status: number }> {
-  if (memoryMode()) return { id: "dev-test-dj", name: "Test DJ (local run)" };
+export interface RadarActor {
+  /** The DJ whose Radar is open (null: staff with no DJ picked yet). */
+  djId: string | null;
+  name: string | null;
+  /** Owner/admin/manager: may open any DJ's Radar and change the office settings. */
+  isStaff: boolean;
+  /** Staff only: every DJ, for the picker. */
+  djs?: { id: string; name: string }[];
+  /** Staff's own linked DJ profile, if any. */
+  ownDjId?: string | null;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Who's using Drive Radar. A DJ always gets their own. Staff get the DJ they
+ * picked (any DJ), else their own linked DJ profile; they can also change the
+ * office settings. Local memory runs: staff with a test DJ.
+ */
+export async function radarActor(requestedDjId?: string | null): Promise<RadarActor | { error: string; status: number }> {
+  if (memoryMode()) {
+    const djs = [{ id: "dev-test-dj", name: "Test DJ (local run)" }, { id: "dev-test-dj-2", name: "Second test DJ" }];
+    const pick = djs.find((d) => d.id === requestedDjId) ?? djs[0];
+    return { djId: pick.id, name: pick.name, isStaff: true, djs, ownDjId: djs[0].id };
+  }
   const supabase = await createClient();
   const {
     data: { user }
   } = await supabase.auth.getUser();
   if (!user) return { error: "Not signed in", status: 401 };
-  const dj = await djRowForUser<{ id: string; display_name: string }>(createAdminClient(), user.id, "id, display_name");
+  const db = createAdminClient();
+  if (isStaffRole(accountRole(user))) {
+    if (!(await staffSessionMeetsMfa(supabase))) return { error: "Two-factor verification required", status: 403 };
+    const { data: all } = await db.from("djs").select("id, display_name").order("display_name").limit(500);
+    const djs = ((all ?? []) as { id: string; display_name: string | null }[]).map((d) => ({ id: d.id, name: d.display_name ?? "DJ" }));
+    const { data: own } = await db.from("djs").select("id").eq("auth_user_id", user.id).maybeSingle();
+    const ownDjId = (own as { id: string } | null)?.id ?? null;
+    const wanted = requestedDjId && UUID.test(requestedDjId) && djs.some((d) => d.id === requestedDjId) ? requestedDjId : ownDjId;
+    return { djId: wanted, name: djs.find((d) => d.id === wanted)?.name ?? null, isStaff: true, djs, ownDjId };
+  }
+  const dj = await djRowForUser<{ id: string; display_name: string }>(db, user.id, "id, display_name");
   if (!dj) return { error: "Your login isn't linked to a DJ profile yet. Ask the office to link it.", status: 403 };
-  return { id: dj.id, name: dj.display_name };
+  return { djId: dj.id, name: dj.display_name, isStaff: false };
 }
 
 /**

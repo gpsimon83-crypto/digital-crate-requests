@@ -83,6 +83,8 @@ export interface ChartEntry {
 
 export interface ChartSnapshot {
   id: string;
+  /** Imported by the office for every DJ (migration 0082). */
+  office?: boolean;
   source: string;
   chart: string;
   territory: string;
@@ -138,6 +140,8 @@ export const WEIGHT_INFO: Record<keyof Weights, { label: string; explain: string
 };
 
 export interface Settings {
+  /** The DJ saved their own scoring (otherwise the office defaults apply). */
+  customized?: boolean;
   weights: Weights;
   /** The chart for "Top 40 I'm Missing" (source + chart name). */
   chart: { source: string; chart: string } | null;
@@ -180,11 +184,52 @@ export function normalizeState(raw: Partial<RadarState> | null | undefined): Rad
     queue: Array.isArray(s.queue) ? s.queue : [],
     watchlist: Array.isArray(s.watchlist) ? s.watchlist : [],
     poolChecks: Array.isArray(s.poolChecks) ? s.poolChecks : [],
-    settings: { ...DEFAULT_SETTINGS, ...(s.settings ?? {}), weights: { ...DEFAULT_WEIGHTS, ...(s.settings?.weights ?? {}) } },
+    settings: { ...DEFAULT_SETTINGS, ...(s.settings ?? {}), customized: !!s.settings?.customized, weights: { ...DEFAULT_WEIGHTS, ...(s.settings?.weights ?? {}) } },
     imports: Array.isArray(s.imports) ? s.imports : [],
     current: s.current ?? {},
     requests: Array.isArray(s.requests) ? s.requests : [],
     sample: !!s.sample
+  };
+}
+
+/** Office-wide Drive Radar settings (Admin → Drive Radar → App settings). */
+export interface OrgSettings {
+  /** DJs can open Drive Radar. Admins always can. */
+  enabledForDjs: boolean;
+  defaultWeights: Weights;
+  defaultRisingMin: number;
+  /** Default chart for "Top 40 I'm Missing" when a DJ hasn't picked one. */
+  defaultChart: { source: string; chart: string } | null;
+  /** DJs use the office scoring and can't change it. */
+  lockScoring: boolean;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+}
+
+export const DEFAULT_ORG: OrgSettings = { enabledForDjs: true, defaultWeights: DEFAULT_WEIGHTS, defaultRisingMin: 5, defaultChart: null, lockScoring: false };
+
+export function normalizeOrg(raw: Partial<OrgSettings> | null | undefined): OrgSettings {
+  const o = raw ?? {};
+  const rising = Number(o.defaultRisingMin);
+  return {
+    enabledForDjs: o.enabledForDjs !== false,
+    defaultWeights: { ...DEFAULT_WEIGHTS, ...(o.defaultWeights ?? {}) },
+    defaultRisingMin: Number.isFinite(rising) ? Math.max(1, Math.min(50, Math.round(rising))) : 5,
+    defaultChart: o.defaultChart && o.defaultChart.source ? { source: String(o.defaultChart.source), chart: String(o.defaultChart.chart || "Top 40") } : null,
+    lockScoring: !!o.lockScoring,
+    updatedAt: o.updatedAt ?? null,
+    updatedBy: o.updatedBy ?? null
+  };
+}
+
+/** The scoring and chart a DJ actually gets: theirs, the office defaults, or the office's locked scoring. */
+export function effectiveSettings(own: Settings, org: OrgSettings): Settings {
+  const useOffice = org.lockScoring || !own.customized;
+  return {
+    customized: own.customized,
+    weights: useOffice ? org.defaultWeights : own.weights,
+    risingMin: useOffice ? org.defaultRisingMin : own.risingMin,
+    chart: own.chart ?? org.defaultChart
   };
 }
 
@@ -198,4 +243,5 @@ export interface RadarData {
   ready: boolean;
   /** Why the data couldn't load (e.g. migration 0081 not run). */
   notice?: string | null;
+  org?: OrgSettings;
 }

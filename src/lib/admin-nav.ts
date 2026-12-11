@@ -1,5 +1,6 @@
 import {
   Home,
+  Radar,
   Bell,
   Briefcase,
   CalendarDays,
@@ -102,6 +103,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "Resources",
     items: [
       { href: "/admin/crate-requests", label: "Music & Crates", icon: Music2 },
+      { href: "/admin/drive-radar", label: "Drive Radar", icon: Radar },
       { href: "/admin/crate-templates", label: "Crate Templates", icon: LayoutTemplate },
       { href: "/admin/flyers", label: "Flyer Creator", icon: Image },
       { href: "/admin/files", label: "Documents & Library", icon: FolderOpen },

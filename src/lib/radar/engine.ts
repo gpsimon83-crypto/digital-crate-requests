@@ -100,7 +100,7 @@ export interface RadarResult {
   index: LibraryIndex;
   duplicates: ReturnType<typeof findDuplicates>;
   review: { songKey: string; artist: string; title: string; trackId: string; fingerprint: string; label: string; note: string }[];
-  charts: { id: string; label: string; latest: string; snapshots: number; origin: string }[];
+  charts: { id: string; label: string; latest: string; snapshots: number; origin: string; office: boolean }[];
   selectedChart: string | null;
   queue: QueueView[];
 }
@@ -131,7 +131,7 @@ export function buildRadar(data: RadarData, view: ViewId, now: string): RadarRes
   const w = state.settings.weights;
   const index = buildIndex(data.tracks, state.corrections);
   const byChart = chartsById(data.snapshots);
-  const charts = [...byChart.entries()].map(([id, list]) => ({ id, label: chartLabel(list[0]), latest: list[list.length - 1].date, snapshots: list.length, origin: list[list.length - 1].origin }));
+  const charts = [...byChart.entries()].map(([id, list]) => ({ id, label: chartLabel(list[0]), latest: list[list.length - 1].date, snapshots: list.length, origin: list[list.length - 1].origin, office: !!list[list.length - 1].office }));
   const usCharts = charts.filter((c) => c.id.endsWith("::US"));
   const wanted = state.settings.chart ? `${state.settings.chart.source}::${state.settings.chart.chart}::US` : null;
   const selectedChart = (wanted && byChart.has(wanted) ? wanted : null) ?? usCharts[0]?.id ?? charts[0]?.id ?? null;

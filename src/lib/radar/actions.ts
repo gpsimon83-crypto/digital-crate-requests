@@ -4,7 +4,7 @@ import type { ChartRow, LibraryRow, RequestRow } from "./csv";
 import { songKey, type Correction } from "./match";
 import { importDiff, rowsToRequests, rowsToSnapshots, rowsToTracks } from "./ops";
 import { SAMPLE_LIBRARY, sampleCharts, samplePoolChecks, sampleRequests } from "./sample";
-import { DEFAULT_WEIGHTS, isPoolUrl, POOL_IDS, type ImportMeta, type Origin, type PoolId, type QueueState, type RadarState, type Settings } from "./state";
+import { DEFAULT_WEIGHTS, isPoolUrl, normalizeOrg, POOL_IDS, type ImportMeta, type Origin, type OrgSettings, type PoolId, type QueueState, type RadarState, type Settings } from "./state";
 import type { RadarStore } from "./store";
 import { VIEWS, WANTED_LABEL, type ViewId, type WantedVersion } from "./versions";
 
@@ -28,7 +28,61 @@ function cleanLibraryRows(rows: unknown): LibraryRow[] {
     .filter((r) => r.title && r.artist);
 }
 
-export async function applyAction(store: RadarStore, djId: string, body: Record<string, unknown>, now = new Date()): Promise<Record<string, unknown>> {
+function cleanWeights(raw: unknown, base: typeof DEFAULT_WEIGHTS) {
+  const out = { ...base };
+  const w = (raw ?? {}) as Record<string, unknown>;
+  for (const k of Object.keys(DEFAULT_WEIGHTS) as (keyof typeof DEFAULT_WEIGHTS)[]) {
+    const v = Number(w[k]);
+    if (w[k] !== undefined && Number.isFinite(v)) out[k] = Math.max(0, Math.min(5, Math.round(v * 10) / 10));
+  }
+  return out;
+}
+
+function cleanChartRows(raw: unknown): ChartRow[] {
+  if (!Array.isArray(raw) || raw.length > 20000) throw new RadarError("Send 1 to 20,000 chart rows");
+  const rows = (raw as Record<string, unknown>[])
+    .map((r): ChartRow => ({ source: str(r.source, 80), chart: str(r.chart, 80) || "Top 40", date: str(r.date, 10), territory: (str(r.territory, 8) || "US").toUpperCase(), rank: Number(r.rank), artist: str(r.artist), title: str(r.title) }))
+    .filter((r) => r.source && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number.isInteger(r.rank) && r.rank >= 1 && r.rank <= 500 && r.artist && r.title);
+  if (!rows.length) throw new RadarError("No usable chart rows");
+  return rows;
+}
+
+/** Office-wide changes. Only staff reach this (checked in the route). */
+export async function applyOfficeAction(store: RadarStore, body: Record<string, unknown>, by: string, now = new Date()): Promise<Record<string, unknown>> {
+  const at = now.toISOString();
+  switch (str(body.op, 40)) {
+    case "org.settings": {
+      const cur = await store.loadOrg();
+      const s = (body.settings ?? {}) as Partial<OrgSettings>;
+      const next = normalizeOrg({
+        enabledForDjs: s.enabledForDjs === undefined ? cur.enabledForDjs : !!s.enabledForDjs,
+        lockScoring: s.lockScoring === undefined ? cur.lockScoring : !!s.lockScoring,
+        defaultWeights: cleanWeights(s.defaultWeights, cur.defaultWeights),
+        defaultRisingMin: s.defaultRisingMin === undefined ? cur.defaultRisingMin : Number(s.defaultRisingMin),
+        defaultChart: s.defaultChart === null ? null : s.defaultChart && str(s.defaultChart.source, 80) ? { source: str(s.defaultChart.source, 80), chart: str(s.defaultChart.chart, 80) || "Top 40" } : cur.defaultChart,
+        updatedAt: at,
+        updatedBy: by
+      });
+      await store.saveOrg(next);
+      return { org: next };
+    }
+    case "office.charts.import": {
+      const snaps = rowsToSnapshots(cleanChartRows(body.rows), "manual", at, () => uid());
+      await store.upsertOfficeSnapshots(snaps);
+      return { snapshots: snaps.map((s) => ({ source: s.source, chart: s.chart, territory: s.territory, date: s.date, entries: s.entries.length })) };
+    }
+    case "office.charts.delete": {
+      const id = str(body.id, 60);
+      if (!id) throw new RadarError("Which snapshot?");
+      await store.deleteOfficeSnapshot(id);
+      return { ok: true };
+    }
+    default:
+      throw new RadarError("Unknown office action");
+  }
+}
+
+export async function applyAction(store: RadarStore, djId: string, body: Record<string, unknown>, now = new Date(), ctx: { isStaff?: boolean } = {}): Promise<Record<string, unknown>> {
   const at = now.toISOString();
   const op = str(body.op, 40);
   const state = await store.loadState(djId);
@@ -81,11 +135,7 @@ export async function applyAction(store: RadarStore, djId: string, body: Record<
 
     /* ---------- Charts and request counts ---------- */
     case "charts.import": {
-      if (!Array.isArray(body.rows) || body.rows.length > 20000) throw new RadarError("Send 1 to 20,000 chart rows");
-      const rows = (body.rows as Record<string, unknown>[])
-        .map((r): ChartRow => ({ source: str(r.source, 80), chart: str(r.chart, 80) || "Top 40", date: str(r.date, 10), territory: (str(r.territory, 8) || "US").toUpperCase(), rank: Number(r.rank), artist: str(r.artist), title: str(r.title) }))
-        .filter((r) => r.source && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number.isInteger(r.rank) && r.rank >= 1 && r.rank <= 500 && r.artist && r.title);
-      if (!rows.length) throw new RadarError("No usable chart rows");
+      const rows = cleanChartRows(body.rows);
       const snaps = rowsToSnapshots(rows, body.origin === "fixture" ? "fixture" : "manual", at, () => uid());
       await store.upsertSnapshots(djId, snaps);
       return { snapshots: snaps.map((s) => ({ source: s.source, chart: s.chart, territory: s.territory, date: s.date, entries: s.entries.length })) };
@@ -210,17 +260,22 @@ export async function applyAction(store: RadarStore, djId: string, body: Record<
     /* ---------- Scoring and chart choice ---------- */
     case "settings": {
       const s = (body.settings ?? {}) as Partial<Settings>;
-      const weights = { ...state.settings.weights };
-      for (const k of Object.keys(DEFAULT_WEIGHTS) as (keyof typeof DEFAULT_WEIGHTS)[]) {
-        const v = Number(s.weights?.[k]);
-        if (Number.isFinite(v)) weights[k] = Math.max(0, Math.min(5, Math.round(v * 10) / 10));
-      }
+      const scoring = s.weights !== undefined || s.risingMin !== undefined;
+      if (scoring && !ctx.isStaff && (await store.loadOrg()).lockScoring) throw new RadarError("The office has set the scoring for everyone. Ask an admin to change it.", 403);
+      const weights = cleanWeights(s.weights, state.settings.weights);
       const risingMin = Number(s.risingMin);
       state.settings = {
+        customized: scoring ? true : state.settings.customized,
         weights,
         chart: s.chart === null ? null : s.chart && str(s.chart.source, 80) ? { source: str(s.chart.source, 80), chart: str(s.chart.chart, 80) || "Top 40" } : state.settings.chart,
         risingMin: Number.isFinite(risingMin) ? Math.max(1, Math.min(50, Math.round(risingMin))) : state.settings.risingMin
       };
+      await save(state);
+      return { settings: state.settings };
+    }
+    case "settings.reset": {
+      // Back to the office defaults.
+      state.settings = { ...state.settings, customized: false, weights: { ...DEFAULT_WEIGHTS }, risingMin: 5 };
       await save(state);
       return { settings: state.settings };
     }

@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-11-drive-radar-admin",
+    date: "2026-12-11",
+    area: "CRM",
+    title: "Drive Radar in the admin menu, with App settings",
+    summary: "Admins now have Drive Radar (Admin → Resources → Drive Radar): open any DJ's Radar and work in it, and change the office settings for everyone.",
+    bullets: [
+      "DJ picker at the top: your own DJ profile or any DJ's Radar, with a note when you're working in someone else's",
+      "App settings (admins only): let DJs use Drive Radar or not, the default chart, default scoring for every DJ, and a lock that keeps everyone on the office scoring",
+      "Office charts: import a chart snapshot once and it's shared with every DJ, labeled Office (a DJ's own import for the same week wins for them)",
+      "DJs see whether they're on the office scoring or their own, and can switch back with \"Use office defaults\""
+    ],
+    link: { href: "/admin/drive-radar", label: "Open Drive Radar" },
+    action: "Run migration 0082 (supabase/migrations/0082_drive_radar_office.sql) in Supabase, after 0081, to save App settings and office charts."
+  },
+  {
     id: "2026-12-11-dj-drive-radar",
     date: "2026-12-11",
     area: "CRM",

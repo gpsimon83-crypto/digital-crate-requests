@@ -18,6 +18,10 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-11-drive-radar-admin": [
+    { path: "/admin/drive-radar", target: '[data-tour="radar-dj-picker"], [data-tour="radar-tabs"]', title: "Pick a DJ", body: "Open your own Drive Radar or any DJ's. Changes save to the DJ you picked, and a note reminds you when it isn't you." },
+    { path: "/admin/drive-radar", target: '[data-tour="radar-tabs"]', title: "App settings", body: "Admins only: let DJs use Drive Radar or not, pick the default chart, set default scoring (and lock it), and import office charts that every DJ gets." }
+  ],
   "2026-12-11-dj-drive-radar": [
     { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-tabs"]', title: "DJ Drive Radar", body: "Your private download planner. Start in Library (import a CSV or scan your music folder, read-only), then Charts & requests (import a chart snapshot). Nothing on your drive is changed." },
     { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-view"], [data-tour="radar-tabs"]', title: "Pick the gig", body: "School Clean wants a Clean Intro first, then a Clean Radio Edit. Bar / Open Format wants an Intro or Extended edit, with Remixes as options." },

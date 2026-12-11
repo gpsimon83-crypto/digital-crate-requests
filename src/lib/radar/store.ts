@@ -6,7 +6,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { LibraryTrack } from "./match";
-import { normalizeState, type ChartSnapshot, type RadarState } from "./state";
+import { normalizeOrg, normalizeState, type ChartSnapshot, type OrgSettings, type RadarState } from "./state";
 
 export interface RadarStore {
   load(djId: string): Promise<{ tracks: LibraryTrack[]; snapshots: ChartSnapshot[]; state: RadarState }>;
@@ -17,9 +17,18 @@ export interface RadarStore {
   deleteImports(djId: string, importIds: string[]): Promise<void>;
   upsertSnapshots(djId: string, snaps: ChartSnapshot[]): Promise<void>;
   deleteSnapshots(djId: string, filter: { id?: string; origin?: string }): Promise<void>;
+  /** Office-wide settings and the charts the office shares with every DJ (migration 0082). */
+  loadOrg(): Promise<OrgSettings>;
+  saveOrg(org: OrgSettings): Promise<void>;
+  officeSnapshots(): Promise<ChartSnapshot[]>;
+  upsertOfficeSnapshots(snaps: ChartSnapshot[]): Promise<void>;
+  deleteOfficeSnapshot(id: string): Promise<void>;
 }
 
 export const memoryMode = () => process.env.RADAR_DEV_MEMORY === "1" && process.env.NODE_ENV !== "production";
+
+const gOrg = globalThis as unknown as { __radarOrg?: { org: OrgSettings; office: ChartSnapshot[] } };
+const memOrg = () => (gOrg.__radarOrg ??= { org: normalizeOrg(null), office: [] });
 
 type MemDj = { tracks: (LibraryTrack & { importId: string })[]; snapshots: ChartSnapshot[]; state: RadarState };
 const g = globalThis as unknown as { __radarMem?: Map<string, MemDj> };
@@ -62,6 +71,25 @@ const memoryStore: RadarStore = {
   async deleteSnapshots(djId, f) {
     const d = memDj(djId);
     d.snapshots = d.snapshots.filter((s) => !((f.id && s.id === f.id) || (f.origin && s.origin === f.origin)));
+  },
+  async loadOrg() {
+    return structuredClone(memOrg().org);
+  },
+  async saveOrg(org) {
+    memOrg().org = structuredClone(org);
+  },
+  async officeSnapshots() {
+    return structuredClone(memOrg().office);
+  },
+  async upsertOfficeSnapshots(snaps) {
+    const m = memOrg();
+    for (const s of snaps) {
+      m.office = m.office.filter((x) => !(x.source === s.source && x.chart === s.chart && x.territory === s.territory && x.date === s.date));
+      m.office.push({ ...s, office: true });
+    }
+  },
+  async deleteOfficeSnapshot(id) {
+    memOrg().office = memOrg().office.filter((s) => s.id !== id);
   }
 };
 
@@ -124,6 +152,35 @@ const supabaseStore: RadarStore = {
     if (f.id) q = q.eq("id", f.id);
     if (f.origin) q = q.eq("origin", f.origin);
     const { error } = await q;
+    if (error) throw error;
+  },
+  async loadOrg() {
+    const { data, error } = await createAdminClient().from("platform_settings").select("radar_settings").eq("id", true).maybeSingle();
+    // Before migration 0082 there's no column: office defaults apply.
+    if (error) return normalizeOrg(null);
+    return normalizeOrg((data as { radar_settings?: Partial<OrgSettings> } | null)?.radar_settings ?? null);
+  },
+  async saveOrg(org) {
+    const { error } = await createAdminClient().from("platform_settings").update({ radar_settings: org }).eq("id", true);
+    if (error) throw error;
+  },
+  async officeSnapshots() {
+    const { data, error } = await createAdminClient().from("radar_chart_snapshots").select("id, source, chart, territory, chart_date, entries, origin, imported_at").is("dj_id", null).order("chart_date", { ascending: true }).limit(2000);
+    if (error) return [];
+    return ((data ?? []) as SnapRow[]).map((s) => ({ id: s.id, office: true, source: s.source, chart: s.chart, territory: s.territory, date: String(s.chart_date).slice(0, 10), entries: s.entries ?? [], origin: s.origin, importedAt: s.imported_at }));
+  },
+  async upsertOfficeSnapshots(snaps) {
+    const db = createAdminClient();
+    for (const s of snaps) {
+      // The office's unique index is partial (dj_id is null), so replace the week by hand.
+      const del = await db.from("radar_chart_snapshots").delete().is("dj_id", null).eq("source", s.source).eq("chart", s.chart).eq("territory", s.territory).eq("chart_date", s.date);
+      if (del.error) throw del.error;
+      const ins = await db.from("radar_chart_snapshots").insert({ dj_id: null, source: s.source, chart: s.chart, territory: s.territory, chart_date: s.date, entries: s.entries, origin: s.origin, imported_at: s.importedAt });
+      if (ins.error) throw ins.error;
+    }
+  },
+  async deleteOfficeSnapshot(id) {
+    const { error } = await createAdminClient().from("radar_chart_snapshots").delete().is("dj_id", null).eq("id", id);
     if (error) throw error;
   }
 };
