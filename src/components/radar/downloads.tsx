@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/lib/radar/client";
 import { searchPhrase, type Recommendation, type PoolStatus } from "@/lib/radar/engine";
-import { AVAILABILITY_LABEL, POOLS, type PoolCheck, type PoolId } from "@/lib/radar/state";
+import { AVAILABILITY_LABEL, type PoolCheck } from "@/lib/radar/state";
 import { WANTED_LABEL, type ViewId, type WantedVersion } from "@/lib/radar/versions";
 
 type Act = <T = Record<string, unknown>>(b: Record<string, unknown>, o?: { reload?: boolean }) => Promise<T>;
@@ -20,18 +20,18 @@ const AVAIL_CLS: Record<PoolStatus["status"], string> = {
 
 export function AvailabilityChip({ a }: { a: PoolStatus }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium", AVAIL_CLS[a.status])} title={a.check ? describeCheck(a.check) : "Not checked at this pool yet"}>
-      <b className="font-semibold">{POOLS[a.pool].name}</b> · {AVAILABILITY_LABEL[a.status]}
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium", AVAIL_CLS[a.status])} title={a.check ? describeCheck(a.check, a.def.name) : "Not checked at this pool yet"}>
+      <b className="font-semibold">{a.def.name}</b> · {AVAILABILITY_LABEL[a.status]}
     </span>
   );
 }
 
-export function describeCheck(c: PoolCheck): string {
+export function describeCheck(c: PoolCheck, poolName: string): string {
   const when = new Date(c.checkedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const how = c.method === "manual" ? "confirmed by you" : c.method === "fixture" ? "Test Fixture" : "checked by integration";
-  if (c.status === "none") return `${POOLS[c.pool].name}: no ${WANTED_LABEL[c.wanted]} found (searched "${c.searched}") · ${when} · ${how}`;
-  if (c.status === "alternate") return `${POOLS[c.pool].name}: found ${c.foundVersion}, still need ${WANTED_LABEL[c.wanted]} · ${when} · ${how}`;
-  return `${POOLS[c.pool].name}: ${c.foundVersion ?? WANTED_LABEL[c.wanted]} verified · ${when} · ${how}`;
+  if (c.status === "none") return `${poolName}: no ${WANTED_LABEL[c.wanted]} found (searched "${c.searched}") · ${when} · ${how}`;
+  if (c.status === "alternate") return `${poolName}: found ${c.foundVersion}, still need ${WANTED_LABEL[c.wanted]} · ${when} · ${how}`;
+  return `${poolName}: ${c.foundVersion ?? WANTED_LABEL[c.wanted]} verified · ${when} · ${how}`;
 }
 
 const STATUS_PILL: Record<Recommendation["status"], [string, string]> = {
@@ -109,9 +109,7 @@ function Row({ r, view, act, open, toggle, queued }: { r: Recommendation; view: 
           {r.needAlso.length > 0 && <span className="block text-xs text-muted">or {r.needAlso.map((x) => WANTED_LABEL[x]).join(", ")}</span>}
         </div>
         <div className="flex min-w-0 flex-wrap gap-1">
-          {r.availability.map((a) => (
-            <AvailabilityChip key={a.pool} a={a} />
-          ))}
+          {r.availability.length ? r.availability.map((a) => <AvailabilityChip key={a.pool} a={a} />) : <span className="text-xs text-muted">Add a pool in My Connections</span>}
         </div>
         <button type="button" onClick={toggle} aria-expanded={open} aria-label={`Details for ${r.title}`} className="justify-self-start rounded-full p-2 text-muted hover:bg-black/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold lg:justify-self-end">
           <ChevronDown size={18} className={cn("transition-transform", open && "rotate-180")} aria-hidden />
@@ -131,6 +129,7 @@ function Row({ r, view, act, open, toggle, queued }: { r: Recommendation; view: 
               <Plus size={14} aria-hidden /> Also queue {WANTED_LABEL[x]}
             </Button>
           ))}
+        <PreferredPoolButton r={r} onCopied={setMsg} />
         <Button size="sm" variant="text" onClick={() => void act({ op: "watch.toggle", artist: r.artist, title: r.title })}>
           {r.flags.watch ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />} {r.flags.watch ? "Stop watching" : "Watch"}
         </Button>
@@ -150,7 +149,7 @@ function RowDetails({ r, act }: { r: Recommendation; act: Act }) {
     <div className="grid gap-4 border-t border-black/10 bg-black/[0.02] px-4 py-4 lg:grid-cols-2">
       <div className="flex flex-col gap-3">
         <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Availability</h4>
-        {r.need ? r.availability.map((a) => <PoolPanel key={a.pool} a={a} r={r} wanted={r.need!} act={act} />) : <p className="text-sm text-muted">You have the version this view needs.</p>}
+        {!r.need ? <p className="text-sm text-muted">You have the version this view needs.</p> : r.availability.length ? r.availability.map((a) => <PoolPanel key={a.pool} a={a} r={r} wanted={r.need!} act={act} />) : <p className="text-sm text-muted">No pools yet. Add Heavy Hits, ZIPDJ or another pool in My Connections.</p>}
       </div>
       <div className="flex flex-col gap-4">
         <div>
@@ -220,7 +219,7 @@ function RowDetails({ r, act }: { r: Recommendation; act: Act }) {
 
 /** One pool: open the verified page, or open the pool with the exact search ready to copy; then record what you found. */
 export function PoolPanel({ a, r, wanted, act }: { a: PoolStatus; r: { artist: string; title: string }; wanted: WantedVersion; act: Act }) {
-  const pool = POOLS[a.pool as PoolId];
+  const pool = a.def;
   const phrase = searchPhrase(r.artist, r.title, wanted);
   const [mode, setMode] = useState<"verified" | "alternate" | "none" | null>(null);
   const [url, setUrl] = useState("");
@@ -242,7 +241,7 @@ export function PoolPanel({ a, r, wanted, act }: { a: PoolStatus; r: { artist: s
     <div className="rounded-[12px] border border-black/10 p-3" data-tour="radar-pool-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AvailabilityChip a={a} />
-        <span className="text-[11px] text-muted">{a.check ? describeCheck(a.check).split(" · ").slice(1).join(" · ") : "Manual: no catalog connection"}</span>
+        <span className="text-[11px] text-muted">{a.check ? describeCheck(a.check, pool.name).split(" · ").slice(1).join(" · ") : pool.status === "connected" ? "Connected" : "Added · you sign in on the pool's site"}</span>
       </div>
       {a.check?.status === "alternate" && (
         <p className="mt-1.5 text-sm">
@@ -304,5 +303,29 @@ export function PoolPanel({ a, r, wanted, act }: { a: PoolStatus; r: { artist: s
         </p>
       )}
     </div>
+  );
+}
+
+/** The track row's main pool action: the DJ's preferred pool (first in My Connections), or a verified link. */
+export function PreferredPoolButton({ r, onCopied }: { r: Recommendation; onCopied: (m: string | null) => void }) {
+  if (!r.need || !r.availability.length) return null;
+  const verified = r.availability.find((a) => a.status === "verified" && a.check?.url) ?? null;
+  const target = verified ?? r.availability[0];
+  const url = verified?.check?.url ?? target.def.home;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer noopener"
+      data-testid={`open-pool-${r.title}`}
+      data-pool={target.pool}
+      data-tour="radar-open-pool"
+      onClick={() => {
+        if (!verified) void copyText(r.searchPhrase).then((ok) => onCopied(ok ? `Copied "${r.searchPhrase}". Paste it into ${target.def.name}'s search.` : null));
+      }}
+      className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-black/15 px-3 text-xs font-semibold hover:border-gold"
+    >
+      {verified ? <ExternalLink size={14} aria-hidden /> : <Search size={14} aria-hidden />} {verified ? `Open in ${target.def.name}` : `Search ${target.def.name}`}
+    </a>
   );
 }

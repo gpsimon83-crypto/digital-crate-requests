@@ -6,21 +6,20 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/lib/radar/client";
 import type { QueueView } from "@/lib/radar/engine";
-import { POOLS, QUEUE_STATE_LABEL, type QueueState } from "@/lib/radar/state";
+import { QUEUE_STATE_LABEL, type PoolDef, type QueueState } from "@/lib/radar/state";
 import { WANTED_LABEL } from "@/lib/radar/versions";
 import { AvailabilityChip } from "./downloads";
 
 type Act = <T = Record<string, unknown>>(b: Record<string, unknown>, o?: { reload?: boolean }) => Promise<T>;
 
-const GROUPS: { id: QueueView["pool"]; title: string; note: string }[] = [
-  { id: "heavyhits", title: POOLS.heavyhits.name, note: "Verified or alternate edits found at Heavy Hits" },
-  { id: "zipdj", title: POOLS.zipdj.name, note: "Verified or alternate edits found at ZIPDJ" },
-  { id: "unchecked", title: "Needs pool check", note: "Not checked at a pool yet: copy the search and record what you find" },
-  { id: "not_found", title: "No match found", note: "Neither pool had the edit when checked" }
-];
-
-/** Download queue grouped by pool. Downloads happen on the pools' own sites; this only tracks them. */
-export function DownloadQueue({ items, act }: { items: QueueView[]; act: Act }) {
+/** Download queue grouped by the DJ's own pools, in their order. Downloads happen on the pools' own sites; this only tracks them. */
+export function DownloadQueue({ items, act, pools }: { items: QueueView[]; act: Act; pools: PoolDef[] }) {
+  const GROUPS: { id: QueueView["pool"]; title: string; note: string }[] = [
+    ...pools.map((p, i) => ({ id: p.id, title: p.name, note: `${i === 0 ? "Your preferred pool · " : ""}Verified or alternate edits found at ${p.name}` })),
+    { id: "unchecked", title: pools[0] ? `Needs pool check · search ${pools[0].name} first` : "Needs pool check", note: "Not checked at a pool yet: copy the search and record what you find" },
+    { id: "not_found", title: "No match found", note: "None of your pools had the edit when checked" },
+    { id: "no_pools", title: "Add a pool", note: "Add Heavy Hits, ZIPDJ or another pool in My Connections to check these" }
+  ];
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);

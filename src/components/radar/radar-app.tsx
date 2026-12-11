@@ -10,17 +10,18 @@ import { useRadar } from "@/lib/radar/client";
 import { buildRadar, filterRows, FILTER_LABEL, QUEUE_LABEL, type Filter, type QueueId } from "@/lib/radar/engine";
 import { toCsv } from "@/lib/radar/csv";
 import { VIEWS, WANTED_LABEL, type ViewId } from "@/lib/radar/versions";
-import { POOLS, AVAILABILITY_LABEL } from "@/lib/radar/state";
+import { AVAILABILITY_LABEL } from "@/lib/radar/state";
 import { RecommendationList } from "@/components/radar/downloads";
 import { DownloadQueue } from "@/components/radar/queue";
-import { ChartsIntake, LibraryIntake, ScoringPanel, SourceBadge } from "@/components/radar/intake";
+import { ChartsIntake, ScoringPanel, SourceBadge } from "@/components/radar/intake";
 import { OfficeSettings } from "@/components/radar/office";
+import { MyConnections, SharedSources } from "@/components/radar/connections";
 
-type Tab = "downloads" | "queue" | "library" | "charts" | "scoring" | "office";
+type Tab = "downloads" | "queue" | "connections" | "charts" | "scoring" | "office";
 const TABS: { id: Tab; label: string }[] = [
   { id: "downloads", label: "This Week's Downloads" },
   { id: "queue", label: "Download queue" },
-  { id: "library", label: "Library" },
+  { id: "connections", label: "My Connections" },
   { id: "charts", label: "Charts & requests" },
   { id: "scoring", label: "Scoring" },
   { id: "office", label: "App settings" }
@@ -61,7 +62,7 @@ export function RadarApp({ mode = "dj" }: { mode?: "dj" | "admin" }) {
   const exportList = () => {
     if (!result) return;
     const csv = toCsv([
-      ["Artist", "Title", "Chart rank", "Movement", "Why", "You own", "You need", ...Object.values(POOLS).map((p) => p.name), "Search phrase"],
+      ["Artist", "Title", "Chart rank", "Movement", "Why", "You own", "You need", ...data!.state.pools.map((p) => p.name), "Search phrase"],
       ...rows.map((r) => [r.artist, r.title, r.chartRank, r.movement, r.reasons.join("; "), [...new Set(r.owned.map((o) => o.version))].join(", ") || "Nothing", r.need ? WANTED_LABEL[r.need] : "", ...r.availability.map((a) => AVAILABILITY_LABEL[a.status] + (a.check?.foundVersion && a.status === "alternate" ? ` (${a.check.foundVersion})` : "")), r.searchPhrase])
     ]);
     const a = document.createElement("a");
@@ -103,12 +104,13 @@ export function RadarApp({ mode = "dj" }: { mode?: "dj" | "admin" }) {
           ) : undefined
         }
         tabs={
-          <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Drive Radar sections" data-tour="radar-tabs">
+          <div className="flex gap-1 overflow-x-auto [contain:inline-size]" role="tablist" aria-label="Drive Radar sections" data-tour="radar-tabs">
             {TABS.filter((t) => t.id !== "office" || isStaff).map((t) => (
               <button
                 key={t.id}
                 role="tab"
                 aria-selected={tab === t.id}
+                data-tour={`radar-tab-${t.id}`}
                 onClick={() => setTab(t.id)}
                 className={cn("whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors", tab === t.id ? "bg-gold/15 font-semibold text-foreground" : "text-muted hover:text-foreground")}
               >
@@ -183,6 +185,7 @@ export function RadarApp({ mode = "dj" }: { mode?: "dj" | "admin" }) {
 
             {tab === "downloads" && (
               <section className="flex flex-col gap-4" aria-label="This Week's Downloads">
+                <SharedSources sources={data.shared ?? []} isStaff={isStaff} compact />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="inline-flex rounded-full border border-black/15 p-1" role="radiogroup" aria-label="View" data-tour="radar-view">
                     {(Object.keys(VIEWS) as ViewId[]).map((v) => (
@@ -217,8 +220,8 @@ export function RadarApp({ mode = "dj" }: { mode?: "dj" | "admin" }) {
                 <RecommendationList rows={rows} view={view} act={act} queued={queued} />
               </section>
             )}
-            {tab === "queue" && <DownloadQueue items={result.queue} act={act} />}
-            {tab === "library" && <LibraryIntake data={data} result={result} act={act} />}
+            {tab === "queue" && <DownloadQueue items={result.queue} act={act} pools={data.state.pools} />}
+            {tab === "connections" && <MyConnections data={data} result={result} act={act} isStaff={isStaff} />}
             {tab === "charts" && <ChartsIntake data={data} result={result} act={act} />}
             {tab === "scoring" && <ScoringPanel data={data} act={act} isStaff={isStaff} />}
             {tab === "office" && isStaff && <OfficeSettings data={data} act={act} />}

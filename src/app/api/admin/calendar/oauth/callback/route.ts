@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     data: { user }
   } = await supabase.auth.getUser();
   if (!user || !isStaffRole(accountRole(user))) {
-    return NextResponse.redirect(new URL("/admin/settings?calendar=error", req.url));
+    return NextResponse.redirect(new URL("/admin/settings/integrations?calendar=error", req.url));
   }
 
   const code = req.nextUrl.searchParams.get("code");
@@ -21,14 +21,14 @@ export async function GET(req: NextRequest) {
   const cookieState = req.cookies.get(STATE_COOKIE)?.value;
 
   if (!code || !state || !cookieState || state !== cookieState) {
-    return NextResponse.redirect(new URL("/admin/settings?calendar=error", req.url));
+    return NextResponse.redirect(new URL("/admin/settings/integrations?calendar=error", req.url));
   }
 
   try {
     const tokens = await exchangeCodeForTokens(code);
     if (!hasCalendarScope(tokens.scope)) {
       // Signed in, but the calendar permission box was left unticked: don't save a connection that can't work.
-      const res = NextResponse.redirect(new URL("/admin/settings?calendar=scope", req.url));
+      const res = NextResponse.redirect(new URL("/admin/settings/integrations?calendar=scope", req.url));
       res.cookies.delete(STATE_COOKIE);
       return res;
     }
@@ -45,10 +45,10 @@ export async function GET(req: NextRequest) {
     // Sync right away so Settings shows the result (and the calendar list) now, not in 15 minutes.
     await runCalendarSync().catch(() => {});
 
-    const res = NextResponse.redirect(new URL("/admin/settings?calendar=connected", req.url));
+    const res = NextResponse.redirect(new URL("/admin/settings/integrations?calendar=connected", req.url));
     res.cookies.delete(STATE_COOKIE);
     return res;
   } catch {
-    return NextResponse.redirect(new URL("/admin/settings?calendar=error", req.url));
+    return NextResponse.redirect(new URL("/admin/settings/integrations?calendar=error", req.url));
   }
 }

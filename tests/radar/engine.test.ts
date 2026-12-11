@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildRadar, filterRows } from "@/lib/radar/engine";
 import { rowsToTracks, rowsToSnapshots, rowsToRequests, importDiff, driveStatus } from "@/lib/radar/ops";
 import { SAMPLE_LIBRARY, sampleCharts, sampleRequests, samplePoolChecks } from "@/lib/radar/sample";
-import { normalizeState, type RadarData, type QueueItem } from "@/lib/radar/state";
+import { normalizeState, presetPool, type RadarData, type QueueItem } from "@/lib/radar/state";
 import { songKey } from "@/lib/radar/match";
 import { parseLibraryCsv, parseChartCsv, parseRequestCsv, toCsv } from "@/lib/radar/csv";
 import { chartsById, standings, movementLabel } from "@/lib/radar/charts";
@@ -16,7 +16,7 @@ function data(over: Partial<RadarData> = {}, stateOver = {}): RadarData {
     tracks: rowsToTracks(SAMPLE_LIBRARY, "csv", NOW, id).tracks,
     snapshots: rowsToSnapshots(sampleCharts(NOW), "fixture", NOW, id),
     crateRequests: [],
-    state: normalizeState({ requests: rowsToRequests(sampleRequests(NOW), "fixture"), poolChecks: samplePoolChecks(NOW).map((c) => ({ ...c, id: id() })), ...stateOver }),
+    state: normalizeState({ requests: rowsToRequests(sampleRequests(NOW), "fixture"), poolChecks: samplePoolChecks(NOW).map((c) => ({ ...c, id: id() })), pools: [presetPool("heavyhits", NOW), presetPool("zipdj", NOW)], ...stateOver }),
     ready: true,
     ...over
   };
@@ -124,6 +124,17 @@ describe("pool availability and the download queue", () => {
     const r = buildRadar(data({}, st), "school", NOW);
     expect(r.queue.map((x) => [x.title, x.pool])).toEqual([["Sports Car", "heavyhits"], ["Espresso", "zipdj"], ["Anxiety", "zipdj"], ["That's So True", "unchecked"]]);
     expect(r.queue[0].searchPhrase).toBe("Tate McRae Sports Car Clean Intro");
+  });
+
+  it("follows each DJ's own pool order: the same song lists their preferred pool first", () => {
+    const a = buildRadar(data({}, { pools: [presetPool("heavyhits", NOW), presetPool("zipdj", NOW)] }), "school", NOW);
+    const b = buildRadar(data({}, { pools: [presetPool("zipdj", NOW), presetPool("heavyhits", NOW)] }), "school", NOW);
+    expect(row(a, "That's So True").availability[0].def.name).toBe("Heavy Hits");
+    expect(row(b, "That's So True").availability[0].def.name).toBe("ZIPDJ");
+    const st = { queue: [q("That's So True", "Gracie Abrams", "clean_intro")] };
+    const c = buildRadar(data({}, { ...st, pools: [] }), "school", NOW);
+    expect(c.queue[0].pool).toBe("no_pools");
+    expect(row(c, "Sports Car").availability).toEqual([]);
   });
 
   it("a downloaded clean radio edit resolves the clean-radio request and leaves the clean-intro request open", () => {

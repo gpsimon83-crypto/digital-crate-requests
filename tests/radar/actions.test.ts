@@ -3,6 +3,9 @@ import { NextRequest } from "next/server";
 
 process.env.RADAR_DEV_MEMORY = "1";
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => { throw new Error("no db in this test"); } }));
+// Local runs pick the "signed-in" account by cookie: admin (default), dj-a or dj-b.
+let devUser = "admin";
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "radar_dev_user" ? { value: devUser } : undefined) }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }) }));
 
 const { radarStore } = await import("@/lib/radar/store");
@@ -83,6 +86,9 @@ describe("charts, requests, pools, queue, sample", () => {
   });
 
   it("manual pool checks: pool links only, alternate needs the version found, no-match records what was searched", async () => {
+    await expect(act({ op: "pool.check", pool: "zipdj", wanted: "clean_intro", status: "none", artist: "Tyla", title: "Water" })).rejects.toThrow(/My Connections/);
+    await act({ op: "pools.add", kind: "heavyhits" });
+    await act({ op: "pools.add", kind: "zipdj" });
     await expect(act({ op: "pool.check", pool: "zipdj", wanted: "clean_intro", status: "verified", artist: "Tyla", title: "Water", url: "https://evil.example.com/x" })).rejects.toBeInstanceOf(RadarError);
     await expect(act({ op: "pool.check", pool: "heavyhits", wanted: "clean_intro", status: "alternate", artist: "Tyla", title: "Water" })).rejects.toThrow(/version you found/);
     await act({ op: "pool.check", pool: "heavyhits", wanted: "clean_intro", status: "alternate", foundVersion: "Dirty Intro", artist: "Tyla", title: "Water" });
@@ -170,5 +176,100 @@ describe("admin: office settings and shared charts", async () => {
     expect(ok.status).toBe(200);
     expect((await radarStore().loadOrg()).enabledForDjs).toBe(false);
     await POST(new NextRequest("https://x/api/dj/radar", { method: "POST", body: JSON.stringify({ op: "org.settings", settings: { enabledForDjs: true } }) }));
+  });
+});
+
+describe("My Connections: each DJ's own pools", () => {
+  it("adds presets and another pool, refuses bad sites and duplicates, reorders and removes", async () => {
+    await act({ op: "pools.add", kind: "zipdj" });
+    await act({ op: "pools.add", kind: "heavyhits" });
+    await expect(act({ op: "pools.add", kind: "zipdj" })).rejects.toThrow(/already/);
+    await expect(act({ op: "pools.add", kind: "custom", name: "BPM", home: "http://bpmsupreme.com" })).rejects.toThrow(/https/);
+    await act({ op: "pools.add", kind: "custom", name: "BPM Supreme", home: "https://www.bpmsupreme.com/store" });
+    let pools = (await radarStore().loadState(DJ)).pools;
+    expect(pools.map((p) => [p.id, p.status])).toEqual([["zipdj", "added"], ["heavyhits", "added"], ["custom-bpmsupreme.com", "added"]]);
+    expect(pools[2].home).toBe("https://www.bpmsupreme.com/");
+    // A link for another pool's site is refused; one on the custom pool's site is accepted.
+    await expect(act({ op: "pool.check", pool: "custom-bpmsupreme.com", wanted: "clean_intro", status: "verified", artist: "Tyla", title: "Water", url: "https://www.zipdj.com/t/1" })).rejects.toThrow(/bpmsupreme.com/);
+    await act({ op: "pool.check", pool: "custom-bpmsupreme.com", wanted: "clean_intro", status: "verified", artist: "Tyla", title: "Water", url: "https://bpmsupreme.com/t/1" });
+    await act({ op: "pools.order", ids: ["custom-bpmsupreme.com", "heavyhits"] });
+    pools = (await radarStore().loadState(DJ)).pools;
+    expect(pools.map((p) => p.id)).toEqual(["custom-bpmsupreme.com", "heavyhits", "zipdj"]);
+    await act({ op: "pools.remove", id: "heavyhits" });
+    expect((await radarStore().loadState(DJ)).pools.map((p) => p.id)).toEqual(["custom-bpmsupreme.com", "zipdj"]);
+  });
+
+  it("two DJs keep separate pools, queues and libraries through the API", async () => {
+    const post = (body: object) => POST(new NextRequest("https://x/api/dj/radar", { method: "POST", body: JSON.stringify(body) }));
+    devUser = "dj-a";
+    expect((await post({ op: "pools.add", kind: "heavyhits" })).status).toBe(200);
+    await post({ op: "queue.add", artist: "Tyla", title: "Water", wanted: "clean_intro", view: "school" });
+    // A DJ can't open another DJ's Radar by asking for it.
+    await post({ op: "queue.add", artist: "Doechii", title: "Anxiety", wanted: "clean_intro", view: "school", djId: "dev-test-dj-2" });
+    devUser = "dj-b";
+    await post({ op: "pools.add", kind: "zipdj" });
+    const b = await (await GET(new NextRequest("https://x/api/dj/radar?djId=dev-test-dj"))).json();
+    expect(b.dj).toMatchObject({ djId: "dev-test-dj-2", isStaff: false });
+    expect(b.data.state.pools.map((p: { id: string }) => p.id)).toEqual(["zipdj"]);
+    expect(b.data.state.queue).toEqual([]);
+    devUser = "dj-a";
+    const a = await (await GET(new NextRequest("https://x/api/dj/radar"))).json();
+    expect(a.data.state.pools.map((p: { id: string }) => p.id)).toEqual(["heavyhits"]);
+    expect(a.data.state.queue.map((q: { title: string }) => q.title)).toEqual(["Water", "Anxiety"]);
+    devUser = "admin";
+  });
+});
+
+describe("shared integrations (Admin → Settings → Integrations)", async () => {
+  const { writeFileSync, mkdtempSync } = await import("fs");
+  const { join } = await import("path");
+  const { tmpdir } = await import("os");
+  const route = await import("@/app/api/admin/integrations/route");
+  process.env.EMAIL_CREDENTIALS_KEY ??= Buffer.alloc(32, 7).toString("base64");
+  const call = (body: object) => route.POST(new NextRequest("https://x/api/admin/integrations", { method: "POST", body: JSON.stringify(body) }));
+
+  it("is admin-only: DJs get 403 for reading and changing", async () => {
+    devUser = "dj-a";
+    expect((await route.GET()).status).toBe(403);
+    expect((await call({ op: "test", id: "apple_music" })).status).toBe(403);
+    devUser = "admin";
+    const r = await route.GET();
+    expect(r.status).toBe(200);
+    const j = await r.json();
+    expect(j.shared.map((s: { id: string }) => s.id)).toEqual(["apple_music", "chartmetric", "soundcharts", "crate_request"]);
+    expect(j.app.some((a: { id: string }) => a.id === "stripe")).toBe(true);
+  });
+
+  it("stores keys encrypted and never returns them", async () => {
+    const r = await call({ op: "configure", id: "soundcharts", options: { appId: "my-app" }, secrets: { apiKey: "super-secret-key" } });
+    const j = await r.json();
+    expect(j.status).toMatchObject({ saved: { apiKey: true }, options: { appId: "my-app" }, status: "needs_setup" });
+    expect(JSON.stringify(j)).not.toContain("super-secret-key");
+    const { loadIntegrations } = await import("@/lib/integrations/shared");
+    const stored = await loadIntegrations();
+    expect(stored.soundcharts?.secrets?.apiKey).toBeTruthy();
+    expect(stored.soundcharts?.secrets?.apiKey).not.toContain("super-secret-key");
+    const cleared = await (await call({ op: "clear", id: "soundcharts" })).json();
+    expect(cleared.status.saved.apiKey).toBe(false);
+  });
+
+  it("an Apple Music sync set up once reaches both DJs, with source and freshness", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "apple-"));
+    const file = join(dir, "feed.json");
+    writeFileSync(file, JSON.stringify({ feed: { updated: "2026-12-10T00:00:00Z", results: [{ name: "Water", artistName: "Tyla" }, { name: "Espresso", artistName: "Sabrina Carpenter" }] } }));
+    process.env.RADAR_DEV_APPLE_FIXTURE = file;
+    const j = await (await call({ op: "test", id: "apple_music" })).json();
+    expect(j.status).toMatchObject({ status: "live", lastSyncAt: expect.any(String) });
+    for (const who of ["dj-a", "dj-b"]) {
+      devUser = who;
+      const d = (await (await GET(new NextRequest("https://x/api/dj/radar"))).json()).data;
+      const apple = d.snapshots.filter((s: { source: string }) => s.source === "Apple Music");
+      expect(apple).toHaveLength(1);
+      expect(apple[0]).toMatchObject({ office: true, chart: "Top 100 Songs", date: "2026-12-10", origin: "fixture" });
+      expect(d.shared.find((s: { id: string }) => s.id === "apple_music")).toMatchObject({ status: "live", href: "/admin/settings/integrations#apple_music" });
+      expect(d.shared.find((s: { id: string }) => s.id === "soundcharts" || s.id === "chartmetric")).toMatchObject({ status: "needs_setup", name: "Chartmetric or Soundcharts" });
+    }
+    devUser = "admin";
+    delete process.env.RADAR_DEV_APPLE_FIXTURE;
   });
 });

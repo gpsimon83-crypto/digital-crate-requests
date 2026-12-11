@@ -5,18 +5,41 @@ import type { ViewId, WantedVersion } from "./versions";
 
 export type Origin = "manual" | "live" | "fixture";
 
-export const POOLS = {
+/** Pools Drive Radar knows how to open. DJs can add any other pool by its website. */
+export const POOL_PRESETS = {
   heavyhits: { name: "Heavy Hits", home: "https://www.heavyhits.com/", hosts: ["heavyhits.com"] },
   zipdj: { name: "ZIPDJ", home: "https://www.zipdj.com/", hosts: ["zipdj.com"] }
 } as const;
-export type PoolId = keyof typeof POOLS;
-export const POOL_IDS = Object.keys(POOLS) as PoolId[];
+export type PresetId = keyof typeof POOL_PRESETS;
+/** @deprecated kept for older imports; pools are per DJ now (RadarState.pools). */
+export const POOLS = POOL_PRESETS;
+export type PoolId = string;
+
+/**
+ * One of a DJ's pools ("My Connections"). "added" = Radar opens the pool's
+ * site and the DJ signs in there; "connected" only after a supported account
+ * authorization succeeds (no pool offers one yet).
+ */
+export interface PoolDef {
+  id: string;
+  kind: PresetId | "custom";
+  name: string;
+  home: string;
+  hosts: string[];
+  status: "added" | "connected";
+  addedAt: string;
+}
+
+export function presetPool(kind: PresetId, at: string): PoolDef {
+  const p = POOL_PRESETS[kind];
+  return { id: kind, kind, name: p.name, home: p.home, hosts: [...p.hosts], status: "added", addedAt: at };
+}
 
 /** A link counts as a track page only if it's on that pool's own site. */
-export function isPoolUrl(pool: PoolId, url: string): boolean {
+export function isPoolUrl(pool: { hosts: readonly string[] }, url: string): boolean {
   try {
     const u = new URL(url);
-    return u.protocol === "https:" && POOLS[pool].hosts.some((h) => u.hostname === h || u.hostname.endsWith(`.${h}`));
+    return u.protocol === "https:" && pool.hosts.some((h) => u.hostname === h || u.hostname.endsWith(`.${h}`));
   } catch {
     return false;
   }
@@ -152,6 +175,8 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = { weights: DEFAULT_WEIGHTS, chart: null, risingMin: 5 };
 
 export interface RadarState {
+  /** The DJ's pools in their preferred search order (first = preferred). */
+  pools: PoolDef[];
   corrections: Correction[];
   queue: QueueItem[];
   watchlist: WatchItem[];
@@ -166,6 +191,7 @@ export interface RadarState {
 }
 
 export const EMPTY_STATE: RadarState = {
+  pools: [],
   corrections: [],
   queue: [],
   watchlist: [],
@@ -180,6 +206,7 @@ export const EMPTY_STATE: RadarState = {
 export function normalizeState(raw: Partial<RadarState> | null | undefined): RadarState {
   const s = raw ?? {};
   return {
+    pools: Array.isArray(s.pools) ? s.pools.filter((p) => p && p.id && p.home) : [],
     corrections: Array.isArray(s.corrections) ? s.corrections : [],
     queue: Array.isArray(s.queue) ? s.queue : [],
     watchlist: Array.isArray(s.watchlist) ? s.watchlist : [],
@@ -244,4 +271,17 @@ export interface RadarData {
   /** Why the data couldn't load (e.g. migration 0081 not run). */
   notice?: string | null;
   org?: OrgSettings;
+  /** Shared feeds (charts, Crate Request) and their status, from Admin → Integrations. */
+  shared?: SharedSource[];
+}
+
+export interface SharedSource {
+  id: string;
+  name: string;
+  kind: "chart" | "requests";
+  status: "live" | "needs_setup" | "error" | "off" | "connected";
+  detail: string;
+  lastSyncAt: string | null;
+  /** Admins: where to manage it. */
+  href: string;
 }

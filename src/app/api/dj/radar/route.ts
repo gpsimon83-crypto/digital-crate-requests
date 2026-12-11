@@ -4,6 +4,17 @@ import { radarStore, missingTables } from "@/lib/radar/store";
 import { applyAction, applyOfficeAction, RadarError } from "@/lib/radar/actions";
 import { effectiveSettings, normalizeState, type RadarData } from "@/lib/radar/state";
 import { errorMessage } from "@/lib/error-message";
+import { refreshStaleSharedCharts, sharedStatuses, toSharedSources } from "@/lib/integrations/shared";
+
+/** Shared feeds for the strip in Radar. Never fails the page. */
+async function shared() {
+  try {
+    await refreshStaleSharedCharts();
+    return toSharedSources(await sharedStatuses());
+  } catch {
+    return [];
+  }
+}
 
 export const maxDuration = 60;
 
@@ -22,10 +33,12 @@ export async function GET(req: NextRequest) {
   if ("error" in actor) return NextResponse.json({ error: actor.error }, { status: actor.status });
   const store = radarStore();
   const org = await store.loadOrg();
+  // Runs before office snapshots are read, so a fresh Apple Music pull shows on this load.
+  const sharedSources = await shared();
   if (!actor.isStaff && !org.enabledForDjs) return NextResponse.json({ error: OFF, off: true }, { status: 403 });
   const who = { name: actor.name, isStaff: actor.isStaff, djId: actor.djId, djs: actor.djs ?? null, ownDjId: actor.ownDjId ?? null };
   if (!actor.djId) {
-    const data: RadarData = { tracks: [], snapshots: await store.officeSnapshots(), state: normalizeState(null), crateRequests: [], ready: true, org, notice: "Pick a DJ to open their Drive Radar." };
+    const data: RadarData = { tracks: [], snapshots: await store.officeSnapshots(), state: normalizeState(null), crateRequests: [], ready: true, org, shared: sharedSources, notice: "Pick a DJ to open their Drive Radar." };
     return NextResponse.json({ data, dj: who });
   }
   try {
@@ -33,11 +46,11 @@ export async function GET(req: NextRequest) {
     // The DJ's own snapshot wins over the office's for the same chart and week.
     const own = new Set(snapshots.map((s) => `${s.source}::${s.chart}::${s.territory}::${s.date}`));
     const merged = [...snapshots, ...office.filter((s) => !own.has(`${s.source}::${s.chart}::${s.territory}::${s.date}`))];
-    const data: RadarData = { tracks, snapshots: merged, state: { ...state, settings: effectiveSettings(state.settings, org) }, crateRequests, ready: true, org };
+    const data: RadarData = { tracks, snapshots: merged, state: { ...state, settings: effectiveSettings(state.settings, org) }, crateRequests, ready: true, org, shared: sharedSources };
     return NextResponse.json({ data, dj: who });
   } catch (err) {
     if (missingTables(err)) {
-      const data: RadarData = { tracks: [], snapshots: [], state: normalizeState(null), crateRequests: [], ready: false, notice: MIGRATION, org };
+      const data: RadarData = { tracks: [], snapshots: [], state: normalizeState(null), crateRequests: [], ready: false, notice: MIGRATION, org, shared: sharedSources };
       return NextResponse.json({ data, dj: who });
     }
     return NextResponse.json({ error: errorMessage(err) }, { status: 500 });
@@ -55,7 +68,7 @@ export async function POST(req: NextRequest) {
   try {
     if (op.startsWith("org.") || op.startsWith("office.")) {
       if (!actor.isStaff) return NextResponse.json({ error: "Only admins can change Drive Radar's office settings." }, { status: 403 });
-      return NextResponse.json(await applyOfficeAction(store, body, actor.name ?? "Admin"));
+      return NextResponse.json(await applyOfficeAction(store, body, actor.signedInAs));
     }
     if (!actor.isStaff && !(await store.loadOrg()).enabledForDjs) return NextResponse.json({ error: OFF, off: true }, { status: 403 });
     if (!actor.djId) return NextResponse.json({ error: "Pick a DJ first." }, { status: 400 });

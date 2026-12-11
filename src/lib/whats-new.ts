@@ -19,6 +19,36 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-11-shared-integrations",
+    date: "2026-12-11",
+    area: "CRM",
+    title: "Integrations page: every app-wide connection in one place",
+    summary: "Company Settings → Integrations now holds the connections the whole app shares, each with its status, last sync and a clear action.",
+    bullets: [
+      "Chart feeds for Drive Radar: Apple Music Charts (public Top 100, no account; Sync now, plus automatic refresh), Chartmetric and Soundcharts (API keys stored encrypted on the server; Test connection)",
+      "Crate Request: built in, and each DJ only sees requests from their own events",
+      "Google Calendar and email/text alert health moved here from Company Settings",
+      "Whether each service key in Vercel is set (Resend, Twilio, Stripe, SignWell, Spotify, WordPress sign-in, Claude), never the value",
+      "Drive Radar shows every DJ the shared sources and how fresh they are; admins get a Manage in Integrations link to each one"
+    ],
+    link: { href: "/admin/settings/integrations", label: "Open Integrations" },
+    action: "Run migration 0083 (supabase/migrations/0083_shared_integrations.sql) in Supabase. Chartmetric or Soundcharts needs your account's API key."
+  },
+  {
+    id: "2026-12-11-radar-my-connections",
+    date: "2026-12-11",
+    area: "Members area",
+    title: "Drive Radar: My Connections",
+    summary: "Your own record pools, library import and drive setup now live together in Drive Radar → My Connections.",
+    bullets: [
+      "Add Heavy Hits, ZIPDJ or another pool, set your search order, open a pool's site or remove it",
+      "Your first pool is your preferred pool: each song's button opens it, and your download queue follows your order",
+      "Pools show Added (you sign in on the pool's site); Connected only appears after a supported account sign-in succeeds",
+      "Your pools, library matches and queue are yours alone; shared chart feeds come from the office"
+    ],
+    link: { href: "/dj-dashboard/drive-radar", label: "Open Drive Radar" }
+  },
+  {
     id: "2026-12-11-drive-radar-admin",
     date: "2026-12-11",
     area: "CRM",

@@ -24,6 +24,7 @@ const LIST: { id: string; title?: string; summary?: string; added?: string }[] =
     summary: "Every part of the DJ portal: home, My Gigs, Gig Offers, Calendar & Availability, Tasks, Messages, Meetings, Music & Crates, the Flyer Creator, Documents, My Earnings, My Profile and Services.",
     added: "2026-12-02"
   },
+  { id: "2026-12-11-radar-my-connections" },
   { id: "2026-12-11-dj-drive-radar" },
   { id: "2026-11-28-echo-colour" },
   { id: "2026-11-27-photo-echo" },

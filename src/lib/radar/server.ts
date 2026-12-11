@@ -1,5 +1,6 @@
 /** Server-only helpers for DJ Drive Radar: who's asking, and their own Crate Request counts. */
 
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { djRowForUser } from "@/lib/view-as";
@@ -19,6 +20,8 @@ export interface RadarActor {
   djs?: { id: string; name: string }[];
   /** Staff's own linked DJ profile, if any. */
   ownDjId?: string | null;
+  /** Who is signed in (for "last changed by"), not the DJ whose Radar is open. */
+  signedInAs: string;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,9 +33,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export async function radarActor(requestedDjId?: string | null): Promise<RadarActor | { error: string; status: number }> {
   if (memoryMode()) {
-    const djs = [{ id: "dev-test-dj", name: "Test DJ (local run)" }, { id: "dev-test-dj-2", name: "Second test DJ" }];
+    // Local runs only: radar_dev_user=admin|dj-a|dj-b picks who is "signed in", to test an admin and two DJs.
+    const djs = [{ id: "dev-test-dj", name: "Test DJ A (local run)" }, { id: "dev-test-dj-2", name: "Test DJ B (local run)" }];
+    const who = (await cookies()).get("radar_dev_user")?.value ?? "admin";
+    if (who === "dj-a") return { djId: djs[0].id, name: djs[0].name, isStaff: false, signedInAs: djs[0].name };
+    if (who === "dj-b") return { djId: djs[1].id, name: djs[1].name, isStaff: false, signedInAs: djs[1].name };
     const pick = djs.find((d) => d.id === requestedDjId) ?? djs[0];
-    return { djId: pick.id, name: pick.name, isStaff: true, djs, ownDjId: djs[0].id };
+    return { djId: pick.id, name: pick.name, isStaff: true, djs, ownDjId: djs[0].id, signedInAs: "Local admin" };
   }
   const supabase = await createClient();
   const {
@@ -47,11 +54,13 @@ export async function radarActor(requestedDjId?: string | null): Promise<RadarAc
     const { data: own } = await db.from("djs").select("id").eq("auth_user_id", user.id).maybeSingle();
     const ownDjId = (own as { id: string } | null)?.id ?? null;
     const wanted = requestedDjId && UUID.test(requestedDjId) && djs.some((d) => d.id === requestedDjId) ? requestedDjId : ownDjId;
-    return { djId: wanted, name: djs.find((d) => d.id === wanted)?.name ?? null, isStaff: true, djs, ownDjId };
+    const meta = (user.user_metadata ?? {}) as { full_name?: string; name?: string };
+    const signedInAs = meta.full_name || meta.name || user.email || "Admin";
+    return { djId: wanted, name: djs.find((d) => d.id === wanted)?.name ?? null, isStaff: true, djs, ownDjId, signedInAs };
   }
   const dj = await djRowForUser<{ id: string; display_name: string }>(db, user.id, "id, display_name");
   if (!dj) return { error: "Your login isn't linked to a DJ profile yet. Ask the office to link it.", status: 403 };
-  return { djId: dj.id, name: dj.display_name, isStaff: false };
+  return { djId: dj.id, name: dj.display_name, isStaff: false, signedInAs: dj.display_name };
 }
 
 /**

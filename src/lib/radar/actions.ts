@@ -4,8 +4,9 @@ import type { ChartRow, LibraryRow, RequestRow } from "./csv";
 import { songKey, type Correction } from "./match";
 import { importDiff, rowsToRequests, rowsToSnapshots, rowsToTracks } from "./ops";
 import { SAMPLE_LIBRARY, sampleCharts, samplePoolChecks, sampleRequests } from "./sample";
-import { DEFAULT_WEIGHTS, isPoolUrl, normalizeOrg, POOL_IDS, type ImportMeta, type Origin, type OrgSettings, type PoolId, type QueueState, type RadarState, type Settings } from "./state";
+import { DEFAULT_WEIGHTS, isPoolUrl, normalizeOrg, POOL_PRESETS, presetPool, type ImportMeta, type Origin, type OrgSettings, type QueueState, type RadarState, type Settings } from "./state";
 import type { RadarStore } from "./store";
+import type { PoolDef, PresetId } from "./state";
 import { VIEWS, WANTED_LABEL, type ViewId, type WantedVersion } from "./versions";
 
 export class RadarError extends Error {
@@ -230,16 +231,55 @@ export async function applyAction(store: RadarStore, djId: string, body: Record<
       return { watching: !on };
     }
 
+    /* ---------- My Connections: the DJ's own pools, in their search order ---------- */
+    case "pools.add": {
+      const kind = str(body.kind, 20);
+      let def: PoolDef;
+      if (kind in POOL_PRESETS) def = presetPool(kind as PresetId, at);
+      else if (kind === "custom") {
+        const name = str(body.name, 60);
+        let home: URL;
+        try {
+          home = new URL(str(body.home, 300));
+        } catch {
+          throw new RadarError("Enter the pool's website, like https://www.example.com");
+        }
+        if (home.protocol !== "https:" || !name) throw new RadarError("Needs a name and an https:// website");
+        const host = home.hostname.replace(/^www\./, "");
+        def = { id: `custom-${host}`, kind: "custom", name, home: `${home.origin}/`, hosts: [host], status: "added", addedAt: at };
+      } else throw new RadarError("Pick Heavy Hits, ZIPDJ or another pool");
+      if (state.pools.some((p) => p.id === def.id)) throw new RadarError(`${def.name} is already in your connections`);
+      state.pools = [...state.pools, def].slice(0, 12);
+      await save(state);
+      return { pool: def };
+    }
+    case "pools.remove": {
+      const id = str(body.id, 80);
+      state.pools = state.pools.filter((p) => p.id !== id);
+      await save(state);
+      return { ok: true };
+    }
+    case "pools.order": {
+      const ids = Array.isArray(body.ids) ? body.ids.map((x) => str(x, 80)) : [];
+      const byId = new Map(state.pools.map((p) => [p.id, p]));
+      const ordered = ids.map((i) => byId.get(i)).filter((p): p is PoolDef => !!p);
+      state.pools = [...ordered, ...state.pools.filter((p) => !ids.includes(p.id))];
+      await save(state);
+      return { pools: state.pools.map((p) => p.id) };
+    }
+
     /* ---------- Pool checks (manual; no pool logins are stored) ---------- */
     case "pool.check": {
-      const pool = str(body.pool, 20) as PoolId;
+      const pool = str(body.pool, 80);
       const wanted = str(body.wanted, 20) as WantedVersion;
       const status = str(body.status, 20);
       const artist = str(body.artist);
       const title = str(body.title);
-      if (!POOL_IDS.includes(pool) || !WANTED.includes(wanted) || !["verified", "alternate", "none"].includes(status) || !artist || !title) throw new RadarError("Needs pool, version, result, artist and title");
+      const def = state.pools.find((p) => p.id === pool);
+      if (!def) throw new RadarError("Add that pool in My Connections first.");
+      if (!WANTED.includes(wanted) || !["verified", "alternate", "none"].includes(status) || !artist || !title) throw new RadarError("Needs pool, version, result, artist and title");
       const url = str(body.url, 1000) || null;
-      if (url && !isPoolUrl(pool, url)) throw new RadarError(`That link isn't on ${pool === "heavyhits" ? "heavyhits.com" : "zipdj.com"}. Paste the track page link from the pool.`);
+      if (url && !isPoolUrl(def, url)) throw new RadarError(`That link isn't on ${def.hosts[0]}. Paste the track page link from ${def.name}.`);
       const foundVersion = str(body.foundVersion, 80) || (status === "verified" ? WANTED_LABEL[wanted] : null);
       if (status === "alternate" && !foundVersion) throw new RadarError("Enter the version you found");
       const key = songKey(artist, title);
@@ -293,6 +333,7 @@ export async function applyAction(store: RadarStore, djId: string, body: Record<
       state.imports = [{ id: importId, kind: "csv", label: "Sample library (Test Fixture)", at, count: tracks.length, origin: "fixture", added: tracks.length, removed: 0, unchanged: 0 }, ...state.imports.filter((i) => i.kind !== "csv")];
       state.requests = [...state.requests.filter((r) => r.origin !== "fixture"), ...rowsToRequests(sampleRequests(at), "fixture")];
       state.poolChecks = [...state.poolChecks.filter((c) => c.method !== "fixture"), ...samplePoolChecks(at).map((c) => ({ ...c, id: uid() }))];
+      if (!state.pools.length) state.pools = [presetPool("heavyhits", at), presetPool("zipdj", at)];
       state.sample = true;
       await save(state);
       await store.deleteImports(djId, old);

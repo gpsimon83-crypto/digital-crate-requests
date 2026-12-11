@@ -7,7 +7,7 @@
 import { buildIndex, findDuplicates, findSong, songKey, type LibraryIndex, type ParsedTrack } from "./match";
 import { satisfies, versionLabel, VIEWS, WANTED_LABEL, WANTED_SEARCH, type ViewId, type WantedVersion } from "./versions";
 import { chartLabel, chartsById, movementLabel, standings, weeklyClimb, type Standing } from "./charts";
-import { POOL_IDS, type Availability, type PoolCheck, type PoolId, type QueueItem, type RadarData, type RequestRecord, type Weights } from "./state";
+import type { Availability, PoolCheck, PoolDef, QueueItem, RadarData, RequestRecord, Weights } from "./state";
 
 export type QueueId = "top40" | "motion" | "better";
 export const QUEUE_LABEL: Record<QueueId, string> = { top40: "Top 40 I'm Missing", motion: "Gaining Motion", better: "Need a Better Edit" };
@@ -28,7 +28,9 @@ export interface OwnedCopy {
 }
 
 export interface PoolStatus {
-  pool: PoolId;
+  pool: string;
+  /** The DJ's pool (name, site, Added / Connected). */
+  def: PoolDef;
   status: Availability;
   check: PoolCheck | null;
 }
@@ -53,6 +55,7 @@ export interface Recommendation {
   needLabel: string;
   queues: QueueId[];
   flags: { topGap: boolean; rising: boolean; missingClean: boolean; watch: boolean };
+  /** One entry per pool in the DJ's own order; the first is their preferred pool. */
   availability: PoolStatus[];
   searchPhrase: string;
   standing: Standing | null;
@@ -107,7 +110,8 @@ export interface RadarResult {
 
 export interface QueueView extends QueueItem {
   found: { path: string | null; version: string } | null;
-  pool: PoolId | "unchecked" | "not_found";
+  /** A pool id of the DJ's, or: not checked yet, checked everywhere with no match, or no pools added. */
+  pool: string | "unchecked" | "not_found" | "no_pools";
   availability: PoolStatus[];
   searchPhrase: string;
 }
@@ -118,11 +122,11 @@ export function searchPhrase(artist: string, title: string, wanted: WantedVersio
   return [a, t, wanted ? WANTED_SEARCH[wanted] : ""].filter(Boolean).join(" ");
 }
 
-function availabilityFor(checks: PoolCheck[], key: string, wanted: WantedVersion | null): PoolStatus[] {
-  return POOL_IDS.map((pool) => {
-    const mine = checks.filter((c) => c.songKey === key && c.pool === pool && (!wanted || c.wanted === wanted)).sort((a, b) => b.checkedAt.localeCompare(a.checkedAt));
+function availabilityFor(checks: PoolCheck[], key: string, wanted: WantedVersion | null, pools: PoolDef[]): PoolStatus[] {
+  return pools.map((def) => {
+    const mine = checks.filter((c) => c.songKey === key && c.pool === def.id && (!wanted || c.wanted === wanted)).sort((a, b) => b.checkedAt.localeCompare(a.checkedAt));
     const check = mine[0] ?? null;
-    return { pool, status: check ? check.status : "needs_check", check };
+    return { pool: def.id, def, status: check ? check.status : "needs_check", check };
   });
 }
 
@@ -247,7 +251,7 @@ export function buildRadar(data: RadarData, view: ViewId, now: string): RadarRes
       needLabel: need ? WANTED_LABEL[need] + (needAlso.length ? ` (or ${needAlso.map((x) => WANTED_LABEL[x]).join(", ")})` : "") : "Nothing — you have it",
       queues,
       flags: { topGap: !satisfied && !!st && st.rank <= 40, rising, missingClean, watch: watch.has(k) },
-      availability: availabilityFor(state.poolChecks, k, need),
+      availability: availabilityFor(state.poolChecks, k, need, state.pools),
       searchPhrase: searchPhrase(best?.artist ?? c.artist, best?.title ?? c.title, need),
       standing: st ?? best,
       chartsOn: sts.length,
@@ -260,14 +264,14 @@ export function buildRadar(data: RadarData, view: ViewId, now: string): RadarRes
   const queue: QueueView[] = state.queue.map((q) => {
     const exact = findSong(index, q.artist, q.title).filter((m) => m.confidence === "exact").map((m) => m.track);
     const hit = exact.find((t) => satisfies(t.version, q.wanted)) ?? null;
-    const availability = availabilityFor(state.poolChecks, q.songKey, q.wanted);
+    const availability = availabilityFor(state.poolChecks, q.songKey, q.wanted, state.pools);
     const verified = availability.find((a) => a.status === "verified");
     const alternate = availability.find((a) => a.status === "alternate");
     const allNone = availability.every((a) => a.status === "none");
     return {
       ...q,
       found: hit ? { path: hit.filePath, version: versionLabel(hit.version) } : null,
-      pool: verified ? verified.pool : alternate ? alternate.pool : allNone ? "not_found" : "unchecked",
+      pool: !availability.length ? "no_pools" : verified ? verified.pool : alternate ? alternate.pool : allNone ? "not_found" : "unchecked",
       availability,
       searchPhrase: searchPhrase(q.artist, q.title, q.wanted)
     };
