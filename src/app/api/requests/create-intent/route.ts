@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { venueKinds } from "@/lib/venue/school-server";
 import { musicRuleProblem } from "@/lib/venue/kinds";
 import { liveRequestsEligible } from "@/lib/school/events";
-import { getTrack } from "@/lib/spotify";
+import { getTrack, searchTracks } from "@/lib/spotify";
 
 /**
  * Paid requests authorize only — capture happens in /mark-played once the
@@ -41,13 +41,23 @@ export async function POST(req: NextRequest) {
   songTitle = String(songTitle).trim().slice(0, 200);
   artist = artist ? String(artist).trim().slice(0, 200) : null;
 
+  // A song typed in by hand: find its cover so the DJ and the student see one (best effort, never blocks).
+  if (!spotifyTrackId && !albumArtUrl && songTitle) {
+    try {
+      const hit = (await searchTracks(artist ? `track:${songTitle} artist:${artist}` : `track:${songTitle}`, 1))[0];
+      albumArtUrl = hit?.albumArtLarge ?? hit?.albumArt ?? null;
+    } catch {
+      albumArtUrl = null;
+    }
+  }
+
   // Paused by the DJ, a school dance without live requests, or a song the school's rules don't allow: refused before any payment.
   const gate = await requestGate(String(eventId), { title: songTitle, artist, explicit });
   if (gate) return NextResponse.json({ error: gate.error, ...(gate.status === 422 ? { blockedByRules: true } : { requestsClosed: true }) }, { status: gate.status });
 
   if (amountCents <= 0) {
     const request = await createSongRequest({ eventId, songTitle, artist, customerId, isPaid: false, spotifyTrackId, albumArtUrl, explicit });
-    return NextResponse.json({ request });
+    return NextResponse.json({ request: { ...request, album_art_url: (request as { album_art_url?: string | null }).album_art_url ?? albumArtUrl } });
   }
 
   const intent = await getStripe().paymentIntents.create({

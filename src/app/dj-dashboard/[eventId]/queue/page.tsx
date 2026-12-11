@@ -24,6 +24,9 @@ interface RequestRow {
   boost_total_cents: number;
   explicit: boolean;
   crate_match: { owned_by_dj?: boolean } | null;
+  /** Cover and track picked from Spotify (migration 0080). */
+  album_art_url?: string | null;
+  spotify_track_id?: string | null;
 }
 
 export default function LiveQueuePage({ params }: { params: Promise<{ eventId: string }> }) {
@@ -88,6 +91,10 @@ export default function LiveQueuePage({ params }: { params: Promise<{ eventId: s
         {!error && visible.length === 0 && <p className="text-sm text-muted">No requests yet.</p>}
         {visible.map((r) => (
           <GlassCard key={r.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {r.album_art_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={r.album_art_url} alt="" className="h-14 w-14 shrink-0 rounded-[8px] object-cover ring-1 ring-black/10" />
+            ) : null}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-semibold">{r.song_title}</p>

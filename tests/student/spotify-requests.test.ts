@@ -27,6 +27,7 @@ vi.mock("@/lib/venue/school-server", () => ({
 vi.mock("@/lib/data/requests", () => ({ createSongRequest: async (r: Row) => (saved.push(r), { id: `req${saved.length}`, status: "pending", song_title: r.songTitle, artist: r.artist }) }));
 vi.mock("@/lib/stripe", () => ({ getStripe: () => ({}) }));
 vi.mock("@/lib/spotify", () => ({
+  searchTracks: async (q: string) => (spotify === "down" ? Promise.reject(new Error("down")) : q.includes("Typed Song") ? [{ id: "x", albumArt: "s.jpg", albumArtLarge: "https://i.scdn.co/typed.jpg" }] : []),
   getTrack: async (id: string) => {
     if (spotify === "down") throw new Error("Spotify track lookup failed: 503");
     return TRACKS[id] ?? null;
@@ -77,7 +78,7 @@ describe("a student requests a song picked from Spotify search", () => {
 
   it("adding a song manually goes through the same checks", async () => {
     expect((await send({ songTitle: "Typed Song", artist: "Good Band" })).status).toBe(200);
-    expect(saved[0]).toMatchObject({ songTitle: "Typed Song", spotifyTrackId: null });
+    expect(saved[0]).toMatchObject({ songTitle: "Typed Song", spotifyTrackId: null, albumArtUrl: "https://i.scdn.co/typed.jpg" });
     expect((await send({ songTitle: "Typed Song", artist: "Blocked Artist" })).status).toBe(422);
   });
 

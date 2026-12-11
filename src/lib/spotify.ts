@@ -21,12 +21,14 @@ async function getAccessToken() {
   return cachedToken.value;
 }
 
-export async function searchTracks(query: string, limit = 8) {
+export async function searchTracks(query: string, limit = 8, offset = 0) {
   const token = await getAccessToken();
   const url = new URL("https://api.spotify.com/v1/search");
   url.searchParams.set("q", query);
   url.searchParams.set("type", "track");
-  url.searchParams.set("limit", String(limit));
+  // Spotify allows at most 10 results per search for this app.
+  url.searchParams.set("limit", String(Math.min(10, Math.max(1, limit))));
+  if (offset) url.searchParams.set("offset", String(offset));
 
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw new Error(`Spotify search failed: ${res.status}`);
@@ -83,7 +85,12 @@ export async function browseTracks(tab: BrowseTab): Promise<BrowseTrack[]> {
     if (!tracks.length) throw new Error("Spotify browse returned nothing");
   } else {
     const year = new Date().getFullYear();
-    tracks = await searchTracks(tab === "popular" ? `year:${year - 1}-${year}` : `genre:pop year:${year - 1}-${year}`, 20);
+    const q = tab === "popular" ? `year:${year - 1}-${year}` : `genre:pop year:${year - 1}-${year}`;
+    // Two pages of 10, with only songs that have a cover, no repeats.
+    const pages = await Promise.all([searchTracks(q, 10, 0), searchTracks(q, 10, 10).catch(() => [])]);
+    const seen = new Set<string>();
+    tracks = pages.flat().filter((t) => t.albumArtLarge && !seen.has(t.id) && (seen.add(t.id), true));
+    if (!tracks.length) throw new Error("Spotify browse returned nothing");
   }
   browseCache.set(tab, { at: Date.now(), tracks });
   return tracks;

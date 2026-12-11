@@ -270,7 +270,15 @@ export function StudentRequests({ initialCode, demo = false }: { initialCode: st
       if (rules?.cleanOnly && song.track?.explicit) {
         setNotice({ kind: "error", text: "This dance is clean versions only. Pick the clean version of this song (it won't have the E label)." });
       } else {
-        const row: MyRequest = { id: `demo-${++demoSeq.current}-${mine.length}`, title: song.title, artist: song.artist, albumArt: song.track?.albumArt ?? null, spotifyId: song.track?.id ?? null, status: "pending", at: new Date().toISOString() };
+        let art = song.track?.albumArt ?? null;
+        if (!song.track) {
+          // A typed-in song: find its cover, as the real flow does on the server.
+          try {
+            const j = await (await fetch(`/api/spotify/search?q=${encodeURIComponent([song.title, song.artist].filter(Boolean).join(" "))}`)).json();
+            art = j.tracks?.[0]?.albumArt ?? null;
+          } catch {}
+        }
+        const row: MyRequest = { id: `demo-${++demoSeq.current}-${mine.length}`, title: song.title, artist: song.artist, albumArt: art, spotifyId: song.track?.id ?? null, status: "pending", at: new Date().toISOString() };
         const next = [row, ...readMine("demo")];
         writeMine("demo", next);
         setMine(next);
@@ -314,7 +322,7 @@ export function StudentRequests({ initialCode, demo = false }: { initialCode: st
         id: j.request.id,
         title: j.request.song_title ?? song.title,
         artist: j.request.artist ?? song.artist,
-        albumArt: song.track?.albumArt ?? null,
+        albumArt: song.track?.albumArt ?? j.request.album_art_url ?? null,
         spotifyId: song.track?.id ?? null,
         status: j.request.status ?? "pending",
         at: new Date().toISOString()
