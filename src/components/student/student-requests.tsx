@@ -1,15 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, CircleAlert, KeyRound, ListMusic, Loader2, Music2, PenLine, Search, ShieldCheck } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, ListMusic, Loader2, Music2, Search, ShieldCheck, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
  * The student song-request page for a school dance (/dance). Students type
- * the code their school shared (a school QR link fills it in), search
- * Spotify through the app's own /api/spotify/search (no Spotify account
- * needed; the credentials stay on the server), and request a song. Every
- * request goes through /api/requests/create-intent, which applies the
+ * the code their school shared (a school QR link fills it in), browse or
+ * search Spotify through the app's own /api/spotify/* routes (no Spotify
+ * account needed; credentials stay on the server), and request a song.
+ * Every request goes through /api/requests/create-intent, which applies the
  * dance's rules on the server; My Requests only changes after it succeeds.
  */
 
@@ -30,6 +30,7 @@ interface Track {
   title: string;
   artist: string;
   albumArt: string | null;
+  albumArtLarge?: string | null;
   explicit: boolean;
 }
 
@@ -43,19 +44,28 @@ interface MyRequest {
   at: string;
 }
 
+type Tab = "picks" | "popular" | "top40" | "tiktok";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "picks", label: "DJ Picks" },
+  { id: "popular", label: "Popular" },
+  { id: "top40", label: "Top 40" },
+  { id: "tiktok", label: "TikTok Tracks" }
+];
+
 const STATUS: Record<string, { label: string; cls: string }> = {
-  pending: { label: "With the DJ", cls: "border-[#d79a32]/45 bg-[#d79a32]/15 text-[#f4c56e]" },
-  approved: { label: "Approved", cls: "border-[#4f9b73]/45 bg-[#4f9b73]/15 text-[#8fdcb0]" },
-  played: { label: "Played", cls: "border-[#4c86ff]/45 bg-[#4c86ff]/15 text-[#b9d0ff]" },
-  declined: { label: "Not this time", cls: "border-[#c85b52]/45 bg-[#c85b52]/15 text-[#ee9a93]" }
+  pending: { label: "With the DJ", cls: "border-[#ffc928]/45 bg-[#ffc928]/12 text-[#ffd966]" },
+  approved: { label: "Approved", cls: "border-[#3ecf8e]/45 bg-[#3ecf8e]/12 text-[#86efbf]" },
+  played: { label: "Played", cls: "border-[#5aa9ff]/45 bg-[#5aa9ff]/12 text-[#b4d6ff]" },
+  declined: { label: "Not this time", cls: "border-[#ff5a64]/45 bg-[#ff5a64]/12 text-[#ffb0b5]" }
 };
 
-const panel = "rounded-[16px] border border-[#c99428]/25 bg-[#141414]/90 backdrop-blur";
+/* The look: deep navy with teal and violet glows, glassy panels with thin light borders, yellow pill buttons. */
+const panel = "rounded-[18px] border border-white/25 bg-[#0e1622]/70 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.8)] backdrop-blur-md";
+const panelHead = "border-b border-white/15 px-5 py-3 text-[15px] font-semibold tracking-tight text-white/90 sm:px-6";
 const field =
-  "w-full rounded-[10px] border border-[#c99428]/30 bg-[#0e0e0e] px-3.5 py-3 text-base text-[#efe7d8] placeholder:text-[#8d8577] focus:border-[#e5b647] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e5b647]/40 sm:text-sm";
+  "w-full rounded-[12px] border border-white/35 bg-[#0b111b]/70 px-4 py-3 text-base text-white placeholder:text-white/55 focus:border-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc928]/40 sm:text-[15px]";
 const yellowBtn =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-[#f2c230] px-4 text-sm font-semibold text-[#1a1406] transition-colors hover:bg-[#ffd451] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd451] focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414] disabled:cursor-not-allowed disabled:opacity-50";
-const label = "mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#b3aa9a]";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-[linear-gradient(180deg,#ffd43b,#f5b700)] px-5 text-[15px] font-bold text-[#141006] shadow-[0_6px_18px_-8px_rgba(255,196,0,0.8)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffe17a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e1622] disabled:cursor-not-allowed disabled:opacity-45";
 
 const storeKey = (eventId: string) => `dcdj_dance_requests_${eventId}`;
 const readMine = (eventId: string): MyRequest[] => {
@@ -83,19 +93,22 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Track[]>([]);
   const [searchState, setSearchState] = useState<"idle" | "loading" | "done" | "unavailable">("idle");
-  const [manualOpen, setManualOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>("picks");
+  const [tabTracks, setTabTracks] = useState<Partial<Record<Tab, Track[] | "error">>>({});
   const [manualTitle, setManualTitle] = useState("");
   const [manualArtist, setManualArtist] = useState("");
 
   const [mine, setMine] = useState<MyRequest[]>([]);
+  const [mineOpen, setMineOpen] = useState(false);
   const [sending, setSending] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const railRef = useRef<HTMLUListElement>(null);
 
   const validate = useCallback(async (raw: string) => {
     const c = raw.trim().toUpperCase();
     if (!/^[A-Z0-9-]{3,40}$/.test(c)) {
-      setCodeError("Enter the code your school shared. It's letters and numbers, like OHS-0221.");
+      setCodeError("Invalid code. Please check and try again.");
       return;
     }
     setChecking(true);
@@ -104,7 +117,7 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
       const r = await fetch(`/api/events/code/${encodeURIComponent(c)}`);
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.event) {
-        setCodeError(r.status === 404 ? "That code doesn't match a dance. Check it with your school and try again." : "We couldn't check that code right now. Try again in a moment.");
+        setCodeError(r.status === 404 ? "Invalid code. Please check and try again." : "We couldn't check that code right now. Try again in a moment.");
         return;
       }
       setEvent(j.event as DanceEvent);
@@ -132,6 +145,23 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
     if (event) searchRef.current?.focus();
   }, [event]);
 
+  // Gallery tabs, loaded once each.
+  useEffect(() => {
+    if (!event || tabTracks[tab]) return;
+    let cancelled = false;
+    fetch(`/api/spotify/browse?tab=${tab}`)
+      .then(async (r) => {
+        const j = await r.json().catch(() => ({}));
+        if (!cancelled) setTabTracks((m) => ({ ...m, [tab]: r.ok ? ((j.tracks ?? []) as Track[]) : "error" }));
+      })
+      .catch(() => {
+        if (!cancelled) setTabTracks((m) => ({ ...m, [tab]: "error" }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [event, tab, tabTracks]);
+
   // Search as they type (the app's own Spotify search; no Spotify login).
   useEffect(() => {
     const q = query.trim();
@@ -146,18 +176,14 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
         if (!r.ok) {
           setResults([]);
           setSearchState("unavailable");
-          setManualOpen(true);
           return;
         }
-        const tracks = (j.tracks ?? []) as Track[];
-        setResults(tracks);
+        setResults((j.tracks ?? []) as Track[]);
         setSearchState("done");
-        if (tracks.length === 0) setManualOpen(true);
       } catch {
         if (!cancelled) {
           setResults([]);
           setSearchState("unavailable");
-          setManualOpen(true);
         }
       }
     }, 300);
@@ -193,10 +219,22 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
     };
   }, [event, refreshStatuses]);
 
-  // A query under 2 letters shows nothing (results from a longer query are hidden, not kept).
+  useEffect(() => {
+    if (!mineOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMineOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mineOpen]);
+
+  // A query under 2 letters shows the gallery tab again.
   const searching = !!event && query.trim().length >= 2;
-  const shownResults = searching ? results : [];
   const shownState = searching ? searchState : "idle";
+  const tabData = tabTracks[tab];
+  const cards: Track[] = searching ? (searchState === "done" ? results : []) : Array.isArray(tabData) ? tabData : [];
+  const loadingCards = searching ? searchState === "loading" && results.length === 0 : !!event && tabData === undefined;
+  const searchDown = shownState === "unavailable" || (!searching && tabData === "error");
+  const noMatches = shownState === "done" && results.length === 0;
+
   const requestedIds = useMemo(() => new Set(mine.map((m) => m.spotifyId).filter(Boolean)), [mine]);
   const rules = event?.schoolRules ?? null;
   const closed = !!event && (event.requestsClosed || event.guest_request_settings?.requestsPaused);
@@ -257,281 +295,383 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
     }
   }
 
-  const school = event?.venues?.name ?? null;
+  const scrollRail = (dir: 1 | -1) => {
+    const el = railRef.current;
+    if (el) el.scrollBy({ left: dir * Math.max(240, el.clientWidth * 0.8), behavior: "smooth" });
+  };
+
   const when = event?.starts_at ? new Date(event.starts_at).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : null;
+  const djName = event?.djs?.display_name ?? null;
 
   return (
-    <div className="relative isolate min-h-dvh overflow-x-clip bg-[#0b0b0b] text-[#efe7d8]">
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_20%_0%,rgba(201,148,40,0.16),transparent_55%),radial-gradient(ellipse_at_90%_30%,rgba(201,148,40,0.08),transparent_50%)]" />
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:pt-12">
-        <header className="mb-6 lg:mb-8">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#e5b647]">{school ? `${school} · Song requests` : "School dance · Song requests"}</p>
-          <h1 className="mt-2 font-display text-3xl leading-tight sm:text-4xl">{event?.title ?? "Request a song for the dance"}</h1>
-          <p className="mt-1.5 text-sm text-[#b3aa9a]">
-            {event ? [when, event.djs?.display_name ? `DJ ${event.djs.display_name.replace(/^dj\s+/i, "")}` : null].filter(Boolean).join(" · ") : "Enter the code your school shared to get started. No Spotify account needed."}
-          </p>
-        </header>
+    <div className="relative isolate min-h-dvh overflow-x-clip bg-[#0a101a] text-white">
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_55%_45%_at_18%_20%,rgba(20,130,140,0.5),transparent_70%),radial-gradient(ellipse_45%_40%_at_70%_55%,rgba(24,90,110,0.28),transparent_70%),radial-gradient(ellipse_40%_50%_at_98%_12%,rgba(130,40,130,0.45),transparent_70%),radial-gradient(ellipse_50%_40%_at_10%_95%,rgba(60,40,110,0.25),transparent_70%)]"
+      />
+      <main className="mx-auto grid w-full max-w-[1400px] gap-5 px-3 py-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-7 lg:py-8">
+        {/* Left: the album gallery */}
+        <section className={cn(panel, "min-w-0 lg:order-1", event ? "order-1" : "order-2")} aria-label="Request a song" data-tour="dance-request-form">
+          <div className={cn(panelHead, "flex items-center justify-between gap-3 py-2.5")}>
+            <span className="text-[17px] sm:text-xl">Digital Crate DJs</span>
+            <button
+              type="button"
+              onClick={() => setMineOpen(true)}
+              disabled={!event}
+              className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-white/45 px-4 text-sm font-medium text-white/90 transition hover:border-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc928] disabled:opacity-40"
+              data-tour="dance-my-requests"
+            >
+              My Requests
+              {mine.length > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#ffc928] px-1 text-[11px] font-bold text-[#141006]">{mine.length}</span>}
+            </button>
+          </div>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-          {/* Left: the request form */}
-          <section className="flex min-w-0 flex-col gap-4" aria-label="Request a song" data-tour="dance-request-form">
-            {!event ? (
-              <form
-                className={cn(panel, "p-5 sm:p-6")}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void validate(code);
-                }}
-                data-tour="dance-code"
-              >
-                <div className="mb-4 flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-full border border-[#c99428]/40 bg-[#1d1a14]" aria-hidden>
-                    <KeyRound size={17} className="text-[#e5b647]" />
-                  </span>
-                  <div>
-                    <h2 className="text-base font-semibold">Enter your dance code</h2>
-                    <p className="text-xs text-[#b3aa9a]">It&apos;s on the poster or in the message from your school.</p>
-                  </div>
-                </div>
-                <label htmlFor="dance-code" className={label}>
-                  Dance code
-                </label>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <input
-                    id="dance-code"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.toUpperCase())}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    placeholder="e.g. OHS-0221"
-                    aria-invalid={!!codeError}
-                    aria-describedby={codeError ? "dance-code-error" : undefined}
-                    className={cn(field, "font-mono tracking-[0.12em]")}
-                  />
-                  <button type="submit" disabled={checking || !code.trim()} className={cn(yellowBtn, "sm:w-36")}>
-                    {checking ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
-                    {checking ? "Checking…" : "Continue"}
-                  </button>
-                </div>
-                {codeError && (
-                  <p id="dance-code-error" role="alert" className="mt-2.5 flex items-start gap-1.5 text-sm text-[#ee9a93]">
-                    <CircleAlert size={15} className="mt-0.5 shrink-0" aria-hidden /> {codeError}
-                  </p>
+          <div className="px-4 pb-6 pt-6 sm:px-8 sm:pt-8">
+            <header className="text-center">
+              <h1 className="text-[30px] font-extrabold leading-tight tracking-tight sm:text-[44px]">{event?.title ?? "Request a song for the dance"}</h1>
+              <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-base text-white/85 sm:text-xl">
+                {event ? (
+                  <>
+                    {when && (
+                      <span className="inline-flex items-center gap-2">
+                        <CalendarDays size={20} aria-hidden /> {when}
+                      </span>
+                    )}
+                    {when && djName && <span aria-hidden>·</span>}
+                    {djName && <span>{djName}</span>}
+                  </>
+                ) : (
+                  <span className="text-white/70">Enter your dance code to start. No Spotify account needed.</span>
                 )}
-              </form>
-            ) : (
-              <>
-                <div className={cn(panel, "flex items-center justify-between gap-3 px-4 py-2.5 text-xs")}>
-                  <span className="flex min-w-0 items-center gap-2 text-[#b3aa9a]">
-                    <ShieldCheck size={14} className="shrink-0 text-[#8fdcb0]" aria-hidden />
-                    <span className="min-w-0 truncate">
-                      Code <b className="whitespace-nowrap font-mono tracking-[0.12em] text-[#efe7d8]">{event.event_code}</b> confirmed
-                    </span>
-                  </span>
+              </p>
+            </header>
+
+            <div className="relative mx-auto mt-6 max-w-[740px]">
+              <Search size={20} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-white/80" aria-hidden />
+              <label htmlFor="dance-search" className="sr-only">
+                Search by song or artist
+              </label>
+              <input
+                id="dance-search"
+                ref={searchRef}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                disabled={!event || !!closed}
+                placeholder={event ? "Search by song or artist..." : "Enter your dance code to search"}
+                autoComplete="off"
+                className="w-full rounded-full border border-white/40 bg-[#0b111b]/60 py-3.5 pl-14 pr-12 [&::-webkit-search-cancel-button]:appearance-none text-base text-white placeholder:text-white/70 focus:border-white/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc928]/40 disabled:opacity-60 sm:text-lg"
+                data-tour="dance-search"
+              />
+              {shownState === "loading" ? (
+                <Loader2 size={18} className="absolute right-5 top-1/2 -translate-y-1/2 animate-spin text-[#ffc928]" aria-label="Searching" />
+              ) : (
+                query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      searchRef.current?.focus();
+                    }}
+                    aria-label="Clear search"
+                    className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc928]"
+                  >
+                    <X size={18} aria-hidden />
+                  </button>
+                )
+              )}
+            </div>
+
+            {!searching && (
+              <div className="mt-5 flex flex-wrap justify-center gap-x-2 gap-y-2 sm:gap-x-6" role="tablist" aria-label="Browse songs">
+                {TABS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === t.id}
+                    disabled={!event}
+                    onClick={() => setTab(t.id)}
+                    className={cn(
+                      "min-h-10 rounded-full px-5 text-[15px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc928] disabled:opacity-50 sm:text-lg",
+                      tab === t.id ? "bg-[linear-gradient(180deg,#ffd43b,#f5b700)] text-[#141006]" : "text-white/90 hover:text-white"
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {searching && (
+              <p className="mt-5 min-h-10 text-center text-sm leading-10 text-white/70" role="status">
+                {shownState === "loading" ? "Searching…" : shownState === "done" && results.length ? `Results for “${query.trim()}”` : ""}
+              </p>
+            )}
+            <div className="mx-auto mt-4 h-px max-w-[1000px] bg-white/20" />
+
+            {notice && (
+              <p
+                role={notice.kind === "error" ? "alert" : "status"}
+                className={cn(
+                  "mx-auto mt-4 flex max-w-[740px] items-start gap-2 rounded-[12px] border px-4 py-2.5 text-sm",
+                  notice.kind === "ok" ? "border-[#3ecf8e]/50 bg-[#3ecf8e]/12 text-[#c6f6dd]" : "border-[#ff5a64]/50 bg-[#ff5a64]/12 text-[#ffd2d5]"
+                )}
+                data-tour="dance-confirmation"
+              >
+                {notice.kind === "ok" ? <Check size={16} className="mt-0.5 shrink-0" aria-hidden /> : <CircleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />}
+                {notice.text}
+              </p>
+            )}
+
+            {/* Album cards */}
+            <div className="relative mt-5">
+              {!event ? (
+                <EmptyRail text="Enter the code your school shared to see songs." />
+              ) : closed ? (
+                <EmptyRail text={event.guest_request_settings?.requestsPaused ? "Requests are paused right now. Check back in a bit." : "Song requests aren't open for this dance yet. Check back closer to the dance."} />
+              ) : loadingCards ? (
+                <EmptyRail text="Loading songs…" spinner />
+              ) : searchDown ? (
+                <EmptyRail text="Song search is temporarily unavailable. Add your song with the form on this page." />
+              ) : noMatches ? (
+                <EmptyRail text={`No matches for “${query.trim()}”. Check the spelling, or add it manually.`} />
+              ) : cards.length === 0 ? (
+                <EmptyRail text="No songs here yet. Try searching." />
+              ) : (
+                <>
+                  <button type="button" onClick={() => scrollRail(-1)} aria-label="Previous songs" className="absolute -left-3 top-[118px] z-10 hidden h-12 w-12 place-items-center rounded-full bg-[#1b2433]/90 text-white shadow-lg ring-1 ring-white/15 hover:bg-[#25314a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc928] sm:grid">
+                    <ChevronLeft size={24} aria-hidden />
+                  </button>
+                  <ul ref={railRef} className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-1 pb-2 [scrollbar-width:none] sm:px-8 [&::-webkit-scrollbar]:hidden" aria-label={searching ? "Search results" : `${TABS.find((t) => t.id === tab)?.label} songs`} data-tour="dance-results">
+                    {cards.map((t) => {
+                      const done = requestedIds.has(t.id);
+                      const blockedExplicit = !!rules?.cleanOnly && t.explicit;
+                      const art = t.albumArtLarge ?? t.albumArt;
+                      return (
+                        <li key={t.id} className="flex w-[200px] shrink-0 snap-start flex-col items-center text-center sm:w-[250px]">
+                          <div className="relative aspect-square w-full overflow-hidden rounded-[14px] bg-[#16202e] ring-1 ring-white/15">
+                            {art ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={art} alt="" loading="lazy" className="h-full w-full object-cover" />
+                            ) : (
+                              <span className="grid h-full w-full place-items-center" aria-hidden>
+                                <Music2 size={40} className="text-white/40" />
+                              </span>
+                            )}
+                            {t.explicit && (
+                              <span className="absolute left-2 top-2 rounded-[4px] bg-white/90 px-1.5 text-[11px] font-bold leading-5 text-black" title="Explicit" aria-label="Explicit">
+                                E
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-3 line-clamp-1 text-lg font-bold leading-snug sm:text-[22px]">{t.title}</p>
+                          <p className="line-clamp-1 text-sm text-white/80 sm:text-base">{t.artist}</p>
+                          {blockedExplicit && <p className="mt-1 text-xs text-[#ffd966]">Clean versions only</p>}
+                          {done ? (
+                            <span className="mt-3 inline-flex min-h-11 w-[170px] items-center justify-center gap-1.5 rounded-[10px] border border-[#3ecf8e]/60 text-[15px] font-bold text-[#86efbf]">
+                              <Check size={16} aria-hidden /> Requested
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => void send({ title: t.title, artist: t.artist, track: t })}
+                              disabled={!!sending || blockedExplicit}
+                              aria-label={`Request ${t.title} by ${t.artist}`}
+                              className={cn(yellowBtn, "mt-3 w-[170px] text-lg")}
+                            >
+                              {sending === t.id ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
+                              {sending === t.id ? "Sending" : "Request"}
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <button type="button" onClick={() => scrollRail(1)} aria-label="More songs" className="absolute -right-3 top-[118px] z-10 hidden h-12 w-12 place-items-center rounded-full bg-[#1b2433]/90 text-white shadow-lg ring-1 ring-white/15 hover:bg-[#25314a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc928] sm:grid">
+                    <ChevronRight size={24} aria-hidden />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Right: dance code, manual request, guidelines */}
+        <aside className={cn("flex min-w-0 flex-col gap-5 lg:order-2 lg:gap-7", event ? "order-2" : "order-1")}>
+          <section className={panel} aria-labelledby="dance-code-h" data-tour="dance-code">
+            <div className={panelHead}>Digital Crate DJs</div>
+            <div className="px-5 pb-6 pt-4 sm:px-8">
+              <h2 id="dance-code-h" className="text-center text-[28px] font-extrabold tracking-tight sm:text-[32px]">
+                Dance code
+              </h2>
+              {event ? (
+                <div className="mt-4 flex flex-col items-center gap-3 text-center">
+                  <p className="inline-flex items-center gap-2 rounded-[12px] border border-[#3ecf8e]/50 bg-[#3ecf8e]/10 px-4 py-2.5 text-[15px]">
+                    <ShieldCheck size={17} className="text-[#86efbf]" aria-hidden />
+                    <b className="font-mono tracking-[0.12em]">{event.event_code}</b> confirmed
+                  </p>
+                  {event.venues?.name && <p className="text-sm text-white/75">{event.venues.name}</p>}
                   <button
                     type="button"
                     onClick={() => {
                       setEvent(null);
                       setQuery("");
                       setNotice(null);
+                      setTabTracks({});
                     }}
-                    className="shrink-0 whitespace-nowrap rounded-[6px] text-[#e5b647] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5b647]"
+                    className="rounded-[6px] text-sm text-white/80 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc928]"
                   >
-                    <span className="sm:hidden">Change code</span>
-                    <span className="hidden sm:inline">Use a different code</span>
+                    Use a different code
                   </button>
                 </div>
-
-                {closed ? (
-                  <div className={cn(panel, "p-6 text-center")} role="status">
-                    <Music2 size={22} className="mx-auto text-[#e5b647]" aria-hidden />
-                    <p className="mt-2 font-semibold">{event.guest_request_settings?.requestsPaused ? "Requests are paused right now" : "Song requests aren't open for this dance yet"}</p>
-                    <p className="mt-1 text-sm text-[#b3aa9a]">Check back closer to the dance, or ask your school when requests open.</p>
-                  </div>
-                ) : (
-                  <div className={cn(panel, "p-5 sm:p-6")}>
-                    <label htmlFor="dance-search" className={label}>
-                      Search by song or artist
-                    </label>
-                    <div className="relative">
-                      <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8d8577]" aria-hidden />
-                      <input
-                        id="dance-search"
-                        ref={searchRef}
-                        type="search"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Try a song title or an artist"
-                        autoComplete="off"
-                        className={cn(field, "pl-10")}
-                        data-tour="dance-search"
-                      />
-                      {shownState === "loading" && <Loader2 size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 animate-spin text-[#e5b647]" aria-label="Searching" />}
-                    </div>
-
-                    {notice && (
-                      <p
-                        role={notice.kind === "error" ? "alert" : "status"}
-                        className={cn(
-                          "mt-3 flex items-start gap-2 rounded-[10px] border px-3 py-2.5 text-sm",
-                          notice.kind === "ok" ? "border-[#4f9b73]/45 bg-[#4f9b73]/12 text-[#bfeccf]" : "border-[#c85b52]/45 bg-[#c85b52]/12 text-[#ffd0cb]"
-                        )}
-                        data-tour="dance-confirmation"
-                      >
-                        {notice.kind === "ok" ? <Check size={16} className="mt-0.5 shrink-0" aria-hidden /> : <CircleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />}
-                        {notice.text}
-                      </p>
-                    )}
-
-                    {shownState === "unavailable" && (
-                      <p className="mt-3 text-sm text-[#f4c56e]" role="status">
-                        Song search isn&apos;t available right now. Add your song manually below.
-                      </p>
-                    )}
-                    {shownState === "done" && shownResults.length === 0 && (
-                      <p className="mt-3 text-sm text-[#b3aa9a]" role="status">
-                        No matches for &ldquo;{query.trim()}&rdquo;. Check the spelling, or add it manually below.
-                      </p>
-                    )}
-
-                    {shownResults.length > 0 && (
-                      <ul className="mt-3 divide-y divide-[#c99428]/12 overflow-hidden rounded-[12px] border border-[#c99428]/20" aria-label="Search results" data-tour="dance-results">
-                        {shownResults.map((t) => {
-                          const done = requestedIds.has(t.id);
-                          const blockedExplicit = !!rules?.cleanOnly && t.explicit;
-                          return (
-                            <li key={t.id} className="flex items-center gap-3 bg-[#0f0f0f] px-3 py-2.5">
-                              {t.albumArt ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={t.albumArt} alt="" className="h-14 w-14 shrink-0 rounded-[8px] object-cover ring-1 ring-[#c99428]/20" />
-                              ) : (
-                                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[8px] bg-[#1d1a14] ring-1 ring-[#c99428]/20" aria-hidden>
-                                  <Music2 size={18} className="text-[#e5b647]" />
-                                </span>
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <p className="flex items-center gap-1.5 text-sm font-semibold">
-                                  {t.explicit && (
-                                    <span className="shrink-0 rounded-[3px] bg-[#efe7d8]/85 px-1 text-[10px] font-bold leading-4 text-[#0b0b0b]" title="Explicit" aria-label="Explicit">
-                                      E
-                                    </span>
-                                  )}
-                                  <span className="truncate">{t.title}</span>
-                                </p>
-                                <p className="truncate text-xs text-[#b3aa9a]">{t.artist}</p>
-                                {blockedExplicit && <p className="mt-0.5 text-[11px] text-[#f4c56e]">Clean versions only: look for this song without the E.</p>}
-                              </div>
-                              {done ? (
-                                <span className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[10px] border border-[#4f9b73]/45 px-3 text-xs font-semibold text-[#8fdcb0]">
-                                  <Check size={14} aria-hidden /> Requested
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => void send({ title: t.title, artist: t.artist, track: t })}
-                                  disabled={!!sending || blockedExplicit}
-                                  aria-label={`Request ${t.title} by ${t.artist}`}
-                                  className={cn(yellowBtn, "w-[104px] shrink-0")}
-                                >
-                                  {sending === t.id ? <Loader2 size={15} className="animate-spin" aria-hidden /> : null}
-                                  {sending === t.id ? "Sending" : "Request"}
-                                </button>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-
-                    <div className="mt-4 border-t border-[#c99428]/15 pt-3" data-tour="dance-manual">
-                      <button
-                        type="button"
-                        onClick={() => setManualOpen((v) => !v)}
-                        aria-expanded={manualOpen}
-                        className="flex items-center gap-1.5 rounded-[6px] text-sm font-medium text-[#e5b647] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5b647]"
-                      >
-                        <PenLine size={14} aria-hidden /> Add a song manually
-                      </button>
-                      {manualOpen && (
-                        <form
-                          className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            if (manualTitle.trim()) void send({ title: manualTitle.trim(), artist: manualArtist.trim() || null });
-                          }}
-                        >
-                          <label className="block">
-                            <span className={label}>Song title</span>
-                            <input value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} maxLength={200} className={field} placeholder="Song title" />
-                          </label>
-                          <label className="block">
-                            <span className={label}>Artist</span>
-                            <input value={manualArtist} onChange={(e) => setManualArtist(e.target.value)} maxLength={200} className={field} placeholder="Artist (optional)" />
-                          </label>
-                          <button type="submit" disabled={!manualTitle.trim() || !!sending} className={yellowBtn}>
-                            {sending === "manual" ? <Loader2 size={15} className="animate-spin" aria-hidden /> : null}
-                            {sending === "manual" ? "Sending" : "Request"}
-                          </button>
-                        </form>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
+              ) : (
+                <form
+                  className="mt-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void validate(code);
+                  }}
+                >
+                  <label htmlFor="dance-code" className="sr-only">
+                    Dance code
+                  </label>
+                  <input
+                    id="dance-code"
+                    value={code}
+                    onChange={(e) => {
+                      setCode(e.target.value.toUpperCase());
+                      if (codeError) setCodeError(null);
+                    }}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    placeholder="Code from your school"
+                    aria-invalid={!!codeError}
+                    aria-describedby={codeError ? "dance-code-error" : undefined}
+                    className={cn(field, "text-lg tracking-[0.06em]", codeError && "border-[#ff5a64] focus:border-[#ff5a64]")}
+                  />
+                  {codeError && (
+                    <p id="dance-code-error" role="alert" className="mt-2.5 text-center text-[15px] text-[#ff6b74]">
+                      {codeError}
+                    </p>
+                  )}
+                  <button type="submit" disabled={checking || !code.trim()} className={cn(yellowBtn, "mt-4 w-full text-lg")}>
+                    {checking ? <Loader2 size={17} className="animate-spin" aria-hidden /> : null}
+                    {checking ? "Checking…" : "Continue"}
+                  </button>
+                </form>
+              )}
+            </div>
           </section>
 
-          {/* Right: guidelines and this student's requests */}
-          <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6">
-            <section className={cn(panel, "p-5")} aria-labelledby="dance-guidelines-h" data-tour="dance-guidelines">
-              <h2 id="dance-guidelines-h" className="flex items-center gap-2 text-sm font-semibold">
-                <ShieldCheck size={16} className="text-[#e5b647]" aria-hidden /> Music Guidelines
-              </h2>
-              <ul className="mt-3 flex flex-col gap-2 text-sm text-[#d8cfbf]">
-                {rules?.cleanOnly && <li>Clean versions only. Songs marked <b className="rounded-[3px] bg-[#efe7d8]/85 px-1 text-[10px] text-[#0b0b0b]">E</b> can&apos;t be requested.</li>}
-                {rules?.hasBlocked && <li>Some songs and artists aren&apos;t allowed by the school.</li>}
-                {rules?.note && <li className="whitespace-pre-wrap">{rules.note}</li>}
-                <li>Every request goes to the DJ, who decides what fits the night.</li>
-                <li>Request each song once. Your requests and their status show below.</li>
-              </ul>
+          {event && !closed && (
+            <section className={panel} aria-labelledby="dance-manual-h" data-tour="dance-manual">
+              <div className={panelHead}>Digital Crate DJs</div>
+              <form
+                className="flex flex-col gap-4 px-5 pb-6 pt-4 sm:px-8"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (manualTitle.trim()) void send({ title: manualTitle.trim(), artist: manualArtist.trim() || null });
+                }}
+              >
+                <h2 id="dance-manual-h" className="text-center text-xl font-bold leading-snug sm:text-2xl">
+                  {searchDown ? "Song search is temporarily unavailable." : noMatches ? "Can't find it? Add it here." : "Add a song manually"}
+                </h2>
+                <label className="block">
+                  <span className="sr-only">Song title</span>
+                  <input value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} maxLength={200} className={field} placeholder="Song title" />
+                </label>
+                <label className="block">
+                  <span className="sr-only">Artist</span>
+                  <input value={manualArtist} onChange={(e) => setManualArtist(e.target.value)} maxLength={200} className={field} placeholder="Artist (optional)" />
+                </label>
+                <button type="submit" disabled={!manualTitle.trim() || !!sending} className={cn(yellowBtn, "w-full text-lg")}>
+                  {sending === "manual" ? <Loader2 size={17} className="animate-spin" aria-hidden /> : null}
+                  {sending === "manual" ? "Sending" : "Send request"}
+                </button>
+              </form>
             </section>
+          )}
 
-            <section className={cn(panel, "p-5")} aria-labelledby="dance-mine-h" data-tour="dance-my-requests">
-              <h2 id="dance-mine-h" className="flex items-center gap-2 text-sm font-semibold">
-                <ListMusic size={16} className="text-[#e5b647]" aria-hidden /> My Requests
-                {mine.length > 0 && <span className="ml-auto rounded-full border border-[#c99428]/30 px-2 text-[11px] text-[#b3aa9a]">{mine.length}</span>}
-              </h2>
+          <section className={panel} aria-labelledby="dance-guidelines-h" data-tour="dance-guidelines">
+            <h2 className={panelHead} id="dance-guidelines-h">
+              Music Guidelines
+            </h2>
+            <ul className="flex flex-col gap-2 px-5 pb-5 pt-4 text-sm text-white/85 sm:px-6">
+              {rules?.cleanOnly && (
+                <li>
+                  Clean versions only. Songs marked{" "}
+                  <b className="rounded-[3px] bg-white/90 px-1 text-[10px] text-black">E</b> can&apos;t be requested.
+                </li>
+              )}
+              {rules?.hasBlocked && <li>Some songs and artists aren&apos;t allowed by the school.</li>}
+              {rules?.note && <li className="whitespace-pre-wrap">{rules.note}</li>}
+              <li>Every request goes to the DJ, who decides what fits the night.</li>
+              <li>Request each song once. Check My Requests for what the DJ decided.</li>
+            </ul>
+          </section>
+        </aside>
+      </main>
+
+      {mineOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-6" onClick={() => setMineOpen(false)}>
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dance-mine-h"
+            onClick={(e) => e.stopPropagation()}
+            className={cn(panel, "max-h-[85dvh] w-full max-w-md overflow-hidden rounded-b-none bg-[#0e1622]/95 sm:rounded-[18px]")}
+          >
+            <div className={cn(panelHead, "flex items-center justify-between")}>
+              <span id="dance-mine-h" className="flex items-center gap-2">
+                <ListMusic size={17} aria-hidden /> My Requests
+              </span>
+              <button type="button" onClick={() => setMineOpen(false)} aria-label="Close" autoFocus className="grid h-9 w-9 place-items-center rounded-full text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffc928]">
+                <X size={18} aria-hidden />
+              </button>
+            </div>
+            <div className="max-h-[70dvh] overflow-y-auto px-5 py-4 pb-[max(16px,env(safe-area-inset-bottom))]">
               {mine.length === 0 ? (
-                <p className="mt-3 text-sm text-[#8d8577]">{event ? "Songs you request show up here, with what the DJ decided." : "Enter your dance code to start requesting."}</p>
+                <p className="py-6 text-center text-sm text-white/70">Songs you request show up here, with what the DJ decided.</p>
               ) : (
-                <ul className="mt-3 flex flex-col gap-2.5">
+                <ul className="flex flex-col gap-3">
                   {mine.map((m) => {
                     const s = STATUS[m.status] ?? STATUS.pending;
                     return (
                       <li key={m.id} className="flex items-center gap-3">
                         {m.albumArt ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={m.albumArt} alt="" className="h-10 w-10 shrink-0 rounded-[6px] object-cover ring-1 ring-[#c99428]/20" />
+                          <img src={m.albumArt} alt="" className="h-12 w-12 shrink-0 rounded-[8px] object-cover ring-1 ring-white/15" />
                         ) : (
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[6px] bg-[#1d1a14] ring-1 ring-[#c99428]/20" aria-hidden>
-                            <Music2 size={14} className="text-[#e5b647]" />
+                          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[8px] bg-[#16202e] ring-1 ring-white/15" aria-hidden>
+                            <Music2 size={16} className="text-white/50" />
                           </span>
                         )}
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">{m.title}</p>
-                          <p className="truncate text-xs text-[#b3aa9a]">{m.artist ?? "—"}</p>
+                          <p className="truncate text-[15px] font-semibold">{m.title}</p>
+                          <p className="truncate text-xs text-white/70">{m.artist ?? "—"}</p>
                         </div>
-                        <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold", s.cls)}>{s.label}</span>
+                        <span className={cn("shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", s.cls)}>{s.label}</span>
                       </li>
                     );
                   })}
                 </ul>
               )}
-            </section>
-          </aside>
+            </div>
+          </section>
         </div>
-      </main>
+      )}
+    </div>
+  );
+}
+
+function EmptyRail({ text, spinner }: { text: string; spinner?: boolean }) {
+  return (
+    <div className="grid min-h-[260px] place-items-center rounded-[14px] border border-dashed border-white/15 px-6 text-center" role="status">
+      <p className="flex max-w-sm items-center gap-2 text-[15px] text-white/75">
+        {spinner && <Loader2 size={16} className="animate-spin text-[#ffc928]" aria-hidden />}
+        {text}
+      </p>
     </div>
   );
 }

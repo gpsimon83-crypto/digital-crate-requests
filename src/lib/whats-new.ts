@@ -25,7 +25,7 @@ export const UPDATES: UpdateEntry[] = [
     title: "Students can search Spotify to request songs for a school dance",
     summary: "A new student request page: students enter the dance code (or scan the school's QR code), search by song or artist, and tap Request. No Spotify account needed. Every request goes to the assigned DJ for review, with the school's music rules checked on the server.",
     bullets: [
-      "Students: /dance, or the school's QR code, which fills in the code. Search shows cover art, title, artist and a Request button",
+      "Students: /dance, or the school's QR code, which fills in the code. An album gallery with DJ Picks, Popular, Top 40 and TikTok Tracks tabs, plus search by song or artist; each cover has a Request button",
       "\"Add a song manually\" is always there, and opens by itself when there are no matches or Spotify is down",
       "Clean-only dances: the server checks Spotify's own explicit label for the picked track, so a request can't slip past the rule",
       "My Requests shows a song only after it was saved, with the DJ's decision (with the DJ, approved, played, not this time)",

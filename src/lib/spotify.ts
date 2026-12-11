@@ -37,9 +37,49 @@ export async function searchTracks(query: string, limit = 8) {
     title: t.name,
     artist: t.artists.map((a) => a.name).join(", "),
     albumArt: t.album?.images?.[2]?.url ?? t.album?.images?.[0]?.url ?? null,
+    /** 300px cover for gallery cards. */
+    albumArtLarge: t.album?.images?.[1]?.url ?? t.album?.images?.[0]?.url ?? null,
     explicit: t.explicit,
     durationMs: t.duration_ms,
   }));
+}
+
+export type BrowseTab = "picks" | "popular" | "top40" | "tiktok";
+type BrowseTrack = Awaited<ReturnType<typeof searchTracks>>[number];
+
+/**
+ * Starter lists for the student gallery tabs. Spotify's own charts and
+ * editorial playlists aren't open to this app's access level, so DJ Picks and
+ * TikTok Tracks are hand-picked here (edit freely) and Popular / Top 40 come
+ * from Spotify search filters.
+ */
+const PICKS: [string, string][] = [
+  ["golden hour", "JVKE"], ["Espresso", "Sabrina Carpenter"], ["Uptown Funk", "Mark Ronson"], ["Mr. Brightside", "The Killers"],
+  ["September", "Earth, Wind & Fire"], ["Shut Up and Dance", "WALK THE MOON"], ["Levitating", "Dua Lipa"], ["Cupid Shuffle", "Cupid"],
+  ["Don't Stop Believin'", "Journey"], ["Party in the U.S.A.", "Miley Cyrus"], ["As It Was", "Harry Styles"], ["Cha Cha Slide", "DJ Casper"]
+];
+const TIKTOK: [string, string][] = [
+  ["APT.", "ROSÉ"], ["Birds of a Feather", "Billie Eilish"], ["Good Luck, Babe!", "Chappell Roan"], ["Pink Pony Club", "Chappell Roan"],
+  ["Die With A Smile", "Lady Gaga"], ["Please Please Please", "Sabrina Carpenter"], ["Million Dollar Baby", "Tommy Richman"], ["Water", "Tyla"],
+  ["Lovin On Me", "Jack Harlow"], ["Texas Hold 'Em", "Beyoncé"], ["Lose Control", "Teddy Swims"], ["Beautiful Things", "Benson Boone"]
+];
+const browseCache = new Map<BrowseTab, { at: number; tracks: BrowseTrack[] }>();
+
+export async function browseTracks(tab: BrowseTab): Promise<BrowseTrack[]> {
+  const hit = browseCache.get(tab);
+  if (hit && Date.now() - hit.at < 6 * 3600_000) return hit.tracks;
+  let tracks: BrowseTrack[];
+  if (tab === "picks" || tab === "tiktok") {
+    const list = tab === "picks" ? PICKS : TIKTOK;
+    const found = await Promise.all(list.map(([title, artist]) => searchTracks(`track:${title} artist:${artist}`, 1).then((r) => r[0] ?? null).catch(() => null)));
+    tracks = found.filter((t): t is BrowseTrack => !!t);
+    if (!tracks.length) throw new Error("Spotify browse returned nothing");
+  } else {
+    const year = new Date().getFullYear();
+    tracks = await searchTracks(tab === "popular" ? `year:${year - 1}-${year}` : `genre:pop year:${year - 1}-${year}`, 20);
+  }
+  browseCache.set(tab, { at: Date.now(), tracks });
+  return tracks;
 }
 
 /**
