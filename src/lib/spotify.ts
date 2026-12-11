@@ -75,7 +75,7 @@ export async function browseTracks(tab: BrowseTab): Promise<BrowseTrack[]> {
     const found = await Promise.all(
       list.map(([title, artist]) =>
         searchTracks(`track:${title} artist:${artist}`, 5)
-          .then((r) => r.find((t) => !t.explicit) ?? r[0] ?? null)
+          .then((r: BrowseTrack[]) => r.find((t) => !t.explicit) ?? r[0] ?? null)
           .catch(() => null)
       )
     );
