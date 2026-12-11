@@ -7,9 +7,9 @@ export const metadata: Metadata = {
 };
 
 /** Student song requests for a school dance. A school QR link opens /dance?code=… with the code filled in. */
-export default async function DancePage({ searchParams }: { searchParams: Promise<{ code?: string | string[] }> }) {
+export default async function DancePage({ searchParams }: { searchParams: Promise<{ code?: string | string[]; demo?: string }> }) {
   const sp = await searchParams;
   const raw = Array.isArray(sp.code) ? sp.code[0] : sp.code;
   const code = raw && /^[A-Za-z0-9-]{3,40}$/.test(raw) ? raw.toUpperCase() : "";
-  return <StudentRequests initialCode={code} />;
+  return <StudentRequests initialCode={code} demo={sp.demo === "1"} />;
 }

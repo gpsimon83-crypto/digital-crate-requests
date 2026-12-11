@@ -84,7 +84,20 @@ const writeMine = (eventId: string, rows: MyRequest[]) => {
   }
 };
 
-export function StudentRequests({ initialCode }: { initialCode: string }) {
+/** Code DEMO (only on /dance?demo=1): a sample dance to try the page. Nothing is sent or saved. */
+const DEMO_EVENT: DanceEvent = {
+  id: "demo",
+  event_code: "DEMO",
+  title: "Ozaukee Winter Ball",
+  starts_at: "2027-02-06T19:00:00-06:00",
+  venues: { name: "Ozaukee High School (demo)" },
+  djs: { display_name: "DJ Peace" },
+  schoolRules: { cleanOnly: true, note: "No songs with profanity or drug references. Slow songs are welcome.", hasBlocked: true },
+  requestsClosed: false,
+  guest_request_settings: {}
+};
+
+export function StudentRequests({ initialCode, demo = false }: { initialCode: string; demo?: boolean }) {
   const [code, setCode] = useState(initialCode.toUpperCase());
   const [checking, setChecking] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -111,6 +124,12 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
       setCodeError("Invalid code. Please check and try again.");
       return;
     }
+    if (demo && c === "DEMO") {
+      setCodeError(null);
+      setEvent(DEMO_EVENT);
+      setMine(readMine(DEMO_EVENT.id));
+      return;
+    }
     setChecking(true);
     setCodeError(null);
     try {
@@ -130,7 +149,7 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
     } finally {
       setChecking(false);
     }
-  }, []);
+  }, [demo]);
 
   // A school QR link (/dance?code=…) checks the code straight away.
   const autoChecked = useRef(false);
@@ -195,7 +214,7 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
 
   // Statuses from the DJ (approved, played…) for the requests this browser sent.
   const refreshStatuses = useCallback(async () => {
-    if (!event) return;
+    if (!event || event.id === "demo") return;
     const local = readMine(event.id);
     if (!local.length) return;
     try {
@@ -244,6 +263,25 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
     const key = song.track?.id ?? "manual";
     setSending(key);
     setNotice(null);
+    if (event.id === "demo") {
+      // Demo: the rules are checked here and nothing is sent.
+      await new Promise((r) => setTimeout(r, 400));
+      if (rules?.cleanOnly && song.track?.explicit) {
+        setNotice({ kind: "error", text: "This dance is clean versions only. Pick the clean version of this song (it won't have the E label)." });
+      } else {
+        const row: MyRequest = { id: `demo-${Date.now()}`, title: song.title, artist: song.artist, albumArt: song.track?.albumArt ?? null, spotifyId: song.track?.id ?? null, status: "pending", at: new Date().toISOString() };
+        const next = [row, ...readMine("demo")];
+        writeMine("demo", next);
+        setMine(next);
+        setNotice({ kind: "ok", text: `"${row.title}" is in! DJ Peace will review it. (Demo: nothing was sent.)` });
+        if (!song.track) {
+          setManualTitle("");
+          setManualArtist("");
+        }
+      }
+      setSending(null);
+      return;
+    }
     try {
       const customerId = (() => {
         try {
@@ -309,6 +347,11 @@ export function StudentRequests({ initialCode }: { initialCode: string }) {
         aria-hidden
         className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_55%_45%_at_18%_20%,rgba(20,130,140,0.5),transparent_70%),radial-gradient(ellipse_45%_40%_at_70%_55%,rgba(24,90,110,0.28),transparent_70%),radial-gradient(ellipse_40%_50%_at_98%_12%,rgba(130,40,130,0.45),transparent_70%),radial-gradient(ellipse_50%_40%_at_10%_95%,rgba(60,40,110,0.25),transparent_70%)]"
       />
+      {demo && (
+        <p className="mx-auto mt-3 w-fit rounded-full border border-[#ffc928]/50 bg-[#ffc928]/10 px-4 py-1.5 text-center text-xs text-[#ffd966]">
+          Demo mode: use code <b className="font-mono tracking-[0.1em]">DEMO</b>. Search and the gallery are real Spotify; requests aren&apos;t sent or saved.
+        </p>
+      )}
       <main className="mx-auto grid w-full max-w-[1400px] gap-5 px-3 py-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-7 lg:py-8">
         {/* Left: the album gallery */}
         <section className={cn(panel, "min-w-0 lg:order-1", event ? "order-1" : "order-2")} aria-label="Request a song" data-tour="dance-request-form">
