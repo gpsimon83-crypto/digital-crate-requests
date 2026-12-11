@@ -1,4 +1,4 @@
-import { Bell, BookOpen, Compass, HandCoins, CalendarCheck, CalendarDays, CalendarClock, ClipboardList, Disc3, GraduationCap, Home, Image, Library, MessagesSquare, Sparkles, UserCircle, Wallet } from "lucide-react";
+import { Bell, BookOpen, Compass, Radar, HandCoins, CalendarCheck, CalendarDays, CalendarClock, ClipboardList, Disc3, GraduationCap, Home, Image, Library, MessagesSquare, Sparkles, UserCircle, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ACADEMY_URL } from "@/lib/external-links";
 
@@ -43,6 +43,7 @@ export const DJ_NAV_GROUPS: { label?: string; items: DjNavItem[] }[] = [
     label: "Resources",
     items: [
       { href: "/dj-dashboard/library", label: "Music & Crates", icon: Library },
+      { href: "/dj-dashboard/drive-radar", label: "Drive Radar", icon: Radar },
       { href: "/dj-dashboard/flyers", label: "Flyer Creator", icon: Image },
       { href: ACADEMY_URL, label: "DCDJs Academy", icon: GraduationCap, external: true },
       { href: "/dj-dashboard/documents", label: "Documents & Library", icon: BookOpen }

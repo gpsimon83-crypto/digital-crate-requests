@@ -18,6 +18,14 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-11-dj-drive-radar": [
+    { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-tabs"]', title: "DJ Drive Radar", body: "Your private download planner. Start in Library (import a CSV or scan your music folder, read-only), then Charts & requests (import a chart snapshot). Nothing on your drive is changed." },
+    { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-view"], [data-tour="radar-tabs"]', title: "Pick the gig", body: "School Clean wants a Clean Intro first, then a Clean Radio Edit. Bar / Open Format wants an Intro or Extended edit, with Remixes as options." },
+    { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-queues"], [data-tour="radar-tabs"]', title: "Three queues", body: "Top 40 I'm Missing (songs or edits missing from your drive), Gaining Motion (rising, on several charts, or requested more at your events) and Need a Better Edit (you own it, but not the version this gig needs)." },
+    { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-filters"], [data-tour="radar-tabs"]', title: "Filters", body: "Top-chart gaps, rising tracks, missing clean edits and your watchlist." },
+    { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-rows"], [data-tour="radar-sample"], [data-tour="radar-tabs"]', title: "Each song", body: "Chart rank and movement, why it's recommended, what you own and what you need, and where it's been found. Open a row to check Heavy Hits or ZIPDJ (your search is copied for you) and record what you found." },
+    { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-tabs"]', title: "Download queue", body: "Queued songs grouped by pool. Download on the pool's own site, mark them Downloaded, then rescan: Drive Radar shows what actually landed on your drive." }
+  ],
   "2026-12-10-student-spotify-requests": [
     { path: "/admin/events/*", target: '[data-tour="project-school-live"], [data-tour="project-school-card"], [data-tour="project-header"]', title: "Live song requests", body: "With live requests on and the booking confirmed, students can request songs for this dance. The DJ reviews every one.", waitHint: "Open a school dance project, then Details." },
     { path: "/admin/events/*", target: '[data-tour="project-school-student-view"], [data-tour="project-school-card"], [data-tour="project-header"]', title: "See the student page", body: "Opens what students see: enter the dance code, search Spotify by song or artist, and tap Request. No Spotify account needed, and \"Add a song manually\" is always there.", waitHint: "Open a school dance project, then Details." }
@@ -506,6 +514,12 @@ export const TOURS: Record<string, TourStep[]> = {
       target: '[data-tour="page-header"]',
       title: "Music & Crates",
       body: "The Crate Builder: sort your music into crates, clean up duplicates and file names, and build smart crates by genre and more."
+    },
+    {
+      path: "/dj-dashboard/drive-radar",
+      target: '[data-tour="radar-tabs"], [data-tour="page-header"]',
+      title: "Drive Radar",
+      body: "What to download this week: chart gaps, rising songs and what your crowds request, with the exact edit you still need and where Heavy Hits or ZIPDJ has it."
     },
     {
       path: "/dj-dashboard/flyers",

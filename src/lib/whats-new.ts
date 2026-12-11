@@ -19,6 +19,23 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-11-dj-drive-radar",
+    date: "2026-12-11",
+    area: "CRM",
+    title: "DJ Drive Radar: what to download this week",
+    summary: "A private planner in the DJ portal (Drive Radar). It compares your music drive with chart snapshots and requests at your own events, and lists the songs and the exact edit you still need, for School Clean or Bar / Open Format.",
+    bullets: [
+      "Library: import a CSV, or scan a folder on your drive (read-only: nothing is renamed, retagged, moved or uploaded). The last scan is kept, with its date, when the drive is unplugged",
+      "Song and edit are matched separately: an explicit copy, clean radio edit, clean intro, remix and extended mix are different versions. Duplicates and uncertain matches are flagged; your answers stick on later imports",
+      "Charts: import snapshots (source, date, territory, rank, artist, title). History builds week to week: \"Up 13 spots in 7 days\", \"New to the Top 40\", \"Not enough history\"",
+      "Queues: Top 40 I'm Missing, Gaining Motion (rising, on several charts, or growing requests at your events) and Need a Better Edit, with filters and adjustable scoring",
+      "Heavy Hits and ZIPDJ: open a verified track page, or open the pool with your exact search copied; record Verified exact edit, Alternate edit found, or No match found",
+      "Download queue grouped by pool: copy search terms, open confirmed links, mark Downloaded, Already Own, Skip or Watch. A rescan shows what actually landed on your drive"
+    ],
+    link: { href: "/dj-dashboard/drive-radar", label: "Open Drive Radar" },
+    action: "Run migration 0081 (supabase/migrations/0081_dj_drive_radar.sql) in Supabase before DJs use Drive Radar."
+  },
+  {
     id: "2026-12-10-student-spotify-requests",
     date: "2026-12-10",
     area: "CRM",

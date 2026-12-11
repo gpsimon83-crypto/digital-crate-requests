@@ -32,6 +32,7 @@ describe("menus only link to pages that exist", () => {
       "Messages",
       "Meetings",
       "Music & Crates",
+      "Drive Radar",
       "Flyer Creator",
       "DCDJs Academy",
       "Documents & Library",
