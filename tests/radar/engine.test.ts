@@ -132,7 +132,7 @@ describe("pool availability and the download queue", () => {
     expect(row(a, "That's So True").availability[0].def.name).toBe("Heavy Hits");
     expect(row(b, "That's So True").availability[0].def.name).toBe("ZIPDJ");
     const st = { queue: [q("That's So True", "Gracie Abrams", "clean_intro")] };
-    const c = buildRadar(data({}, { ...st, pools: [] }), "school", NOW);
+    const c = buildRadar(data({}, { ...st, pools: [], poolsSet: true }), "school", NOW);
     expect(c.queue[0].pool).toBe("no_pools");
     expect(row(c, "Sports Car").availability).toEqual([]);
   });

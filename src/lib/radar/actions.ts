@@ -4,7 +4,7 @@ import type { ChartRow, LibraryRow, RequestRow } from "./csv";
 import { songKey, type Correction } from "./match";
 import { importDiff, rowsToRequests, rowsToSnapshots, rowsToTracks } from "./ops";
 import { SAMPLE_LIBRARY, sampleCharts, samplePoolChecks, sampleRequests } from "./sample";
-import { DEFAULT_WEIGHTS, isPoolUrl, normalizeOrg, POOL_PRESETS, presetPool, type ImportMeta, type Origin, type OrgSettings, type QueueState, type RadarState, type Settings } from "./state";
+import { DEFAULT_WEIGHTS, isPoolUrl, searchTemplateFrom, normalizeOrg, POOL_PRESETS, presetPool, type ImportMeta, type Origin, type OrgSettings, type QueueState, type RadarState, type Settings } from "./state";
 import type { RadarStore } from "./store";
 import type { PoolDef, PresetId } from "./state";
 import { VIEWS, WANTED_LABEL, type ViewId, type WantedVersion } from "./versions";
@@ -250,20 +250,39 @@ export async function applyAction(store: RadarStore, djId: string, body: Record<
       } else throw new RadarError("Pick Heavy Hits, ZIPDJ or another pool");
       if (state.pools.some((p) => p.id === def.id)) throw new RadarError(`${def.name} is already in your connections`);
       state.pools = [...state.pools, def].slice(0, 12);
+      state.poolsSet = true;
       await save(state);
       return { pool: def };
     }
     case "pools.remove": {
       const id = str(body.id, 80);
       state.pools = state.pools.filter((p) => p.id !== id);
+      state.poolsSet = true;
       await save(state);
       return { ok: true };
+    }
+    case "pools.search": {
+      const id = str(body.id, 80);
+      const pool = state.pools.find((p) => p.id === id);
+      if (!pool) throw new RadarError("That pool isn't in your connections");
+      const example = str(body.example, 500);
+      if (!example) {
+        delete pool.search;
+      } else {
+        const t = searchTemplateFrom(pool, example);
+        if (!t) throw new RadarError(`Search ${pool.name} for the word radartest, then paste the address from that results page (it must be on ${pool.hosts[0]}).`);
+        pool.search = t;
+      }
+      state.poolsSet = true;
+      await save(state);
+      return { search: pool.search ?? null };
     }
     case "pools.order": {
       const ids = Array.isArray(body.ids) ? body.ids.map((x) => str(x, 80)) : [];
       const byId = new Map(state.pools.map((p) => [p.id, p]));
       const ordered = ids.map((i) => byId.get(i)).filter((p): p is PoolDef => !!p);
       state.pools = [...ordered, ...state.pools.filter((p) => !ids.includes(p.id))];
+      state.poolsSet = true;
       await save(state);
       return { pools: state.pools.map((p) => p.id) };
     }

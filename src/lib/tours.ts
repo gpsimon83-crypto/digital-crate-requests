@@ -18,6 +18,12 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-11-radar-open-in-pool": [
+    { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-open-pool"], [data-tour="radar-rows"]', title: "Open the song in your pool", body: "This button opens the song in your preferred pool: the exact track page once you've recorded one, otherwise a search for it." },
+    { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-tab-queue"]', title: "From your queue too", body: "Every song waiting in your download queue has the same button. Open the queue tab to see it." },
+    { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-tab-connections"]', title: "Land right on the results", body: "In My Connections, choose Open straight to results under a pool: search that pool once for the word radartest and paste the address. After that, songs open its search results instead of its home page." },
+    { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-pool-search"], [data-tour="radar-pools"]', title: "Your pools", body: "You start with Heavy Hits and ZIPDJ. The first one is your preferred pool. You sign in on the pool's own site.", waitHint: "Open the My Connections tab." }
+  ],
   "2026-12-11-radar-my-connections": [
     { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-tab-connections"], [data-tour="radar-tabs"]', title: "My Connections", body: "Your own record pools, library import and drive setup now live here, inside Drive Radar. Open My Connections." },
     { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-pools"]', title: "Your pools, in your order", body: "Add Heavy Hits, ZIPDJ or another pool, move them up or down, open a pool's site or remove it. Your first pool is your preferred pool. Pools show Added: you sign in on the pool's own site. Connected only appears after a supported account sign-in succeeds.", waitHint: "Open the My Connections tab." },

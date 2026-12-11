@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/lib/radar/client";
 import { searchPhrase, type Recommendation, type PoolStatus } from "@/lib/radar/engine";
-import { AVAILABILITY_LABEL, type PoolCheck } from "@/lib/radar/state";
+import { AVAILABILITY_LABEL, poolSearchUrl, type PoolCheck } from "@/lib/radar/state";
 import { WANTED_LABEL, type ViewId, type WantedVersion } from "@/lib/radar/versions";
 
 type Act = <T = Record<string, unknown>>(b: Record<string, unknown>, o?: { reload?: boolean }) => Promise<T>;
@@ -306,26 +306,40 @@ export function PoolPanel({ a, r, wanted, act }: { a: PoolStatus; r: { artist: s
   );
 }
 
-/** The track row's main pool action: the DJ's preferred pool (first in My Connections), or a verified link. */
-export function PreferredPoolButton({ r, onCopied }: { r: Recommendation; onCopied: (m: string | null) => void }) {
-  if (!r.need || !r.availability.length) return null;
-  const verified = r.availability.find((a) => a.status === "verified" && a.check?.url) ?? null;
-  const target = verified ?? r.availability[0];
-  const url = verified?.check?.url ?? target.def.home;
+/**
+ * The main pool action for a song (track rows and the download queue): a recorded
+ * track page if there is one, otherwise the DJ's preferred pool, landing on its
+ * search results when the pool's search link is set (else its home page, with
+ * the search copied).
+ */
+export function PoolOpenButton({ availability, searchPhrase, title, onCopied }: { availability: PoolStatus[]; searchPhrase: string; title: string; onCopied: (m: string | null) => void }) {
+  if (!availability.length) return null;
+  const linked = availability.find((a) => a.status === "verified" && a.check?.url) ?? availability.find((a) => a.status === "alternate" && a.check?.url) ?? null;
+  const target = linked ?? availability[0];
+  const search = poolSearchUrl(target.def, searchPhrase);
+  const url = linked?.check?.url ?? search.url;
+  const label = linked ? `Open in ${target.def.name}` : `Search ${target.def.name}`;
   return (
     <a
       href={url}
       target="_blank"
       rel="noreferrer noopener"
-      data-testid={`open-pool-${r.title}`}
+      data-testid={`open-pool-${title}`}
       data-pool={target.pool}
       data-tour="radar-open-pool"
+      title={linked ? `Opens the ${linked.status === "verified" ? "track" : "alternate version"} page you recorded` : search.direct ? `Opens ${target.def.name}'s results for "${searchPhrase}"` : `Opens ${target.def.name} and copies "${searchPhrase}". Set its search link in My Connections to land on the results.`}
       onClick={() => {
-        if (!verified) void copyText(r.searchPhrase).then((ok) => onCopied(ok ? `Copied "${r.searchPhrase}". Paste it into ${target.def.name}'s search.` : null));
+        void copyText(searchPhrase).then((ok) => onCopied(ok && !linked ? (search.direct ? `Opened ${target.def.name} results for "${searchPhrase}".` : `Copied "${searchPhrase}". Paste it into ${target.def.name}'s search.`) : null));
       }}
       className="inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-black/15 px-3 text-xs font-semibold hover:border-gold"
     >
-      {verified ? <ExternalLink size={14} aria-hidden /> : <Search size={14} aria-hidden />} {verified ? `Open in ${target.def.name}` : `Search ${target.def.name}`}
+      {linked ? <ExternalLink size={14} aria-hidden /> : <Search size={14} aria-hidden />} {label}
     </a>
   );
+}
+
+/** The track row's pool action, shown while the row still needs a version. */
+export function PreferredPoolButton({ r, onCopied }: { r: Recommendation; onCopied: (m: string | null) => void }) {
+  if (!r.need) return null;
+  return <PoolOpenButton availability={r.availability} searchPhrase={r.searchPhrase} title={r.title} onCopied={onCopied} />;
 }

@@ -28,6 +28,25 @@ export interface PoolDef {
   hosts: string[];
   status: "added" | "connected";
   addedAt: string;
+  /** Optional search address with {q} where the search words go, so Radar lands on results. */
+  search?: string;
+}
+
+/** Where a pool button goes for a search: the pool's search results when its search link is known, else its home page. */
+export function poolSearchUrl(pool: PoolDef, phrase: string): { url: string; direct: boolean } {
+  if (pool.search && pool.search.includes("{q}")) return { url: pool.search.replace("{q}", encodeURIComponent(phrase)), direct: true };
+  return { url: pool.home, direct: false };
+}
+
+/**
+ * Turns an address copied from a search on the pool's site into a search link.
+ * The DJ searches for the word "radartest" there and pastes the address.
+ */
+export function searchTemplateFrom(pool: { hosts: readonly string[] }, example: string): string | null {
+  if (!isPoolUrl(pool, example)) return null;
+  const i = example.toLowerCase().indexOf("radartest");
+  if (i < 0) return null;
+  return example.slice(0, i) + "{q}" + example.slice(i + "radartest".length);
 }
 
 export function presetPool(kind: PresetId, at: string): PoolDef {
@@ -177,6 +196,8 @@ export const DEFAULT_SETTINGS: Settings = { weights: DEFAULT_WEIGHTS, chart: nul
 export interface RadarState {
   /** The DJ's pools in their preferred search order (first = preferred). */
   pools: PoolDef[];
+  /** The DJ has changed their pools; until then they start with Heavy Hits and ZIPDJ. */
+  poolsSet?: boolean;
   corrections: Correction[];
   queue: QueueItem[];
   watchlist: WatchItem[];
@@ -206,7 +227,8 @@ export const EMPTY_STATE: RadarState = {
 export function normalizeState(raw: Partial<RadarState> | null | undefined): RadarState {
   const s = raw ?? {};
   return {
-    pools: Array.isArray(s.pools) ? s.pools.filter((p) => p && p.id && p.home) : [],
+    pools: Array.isArray(s.pools) && (s.pools.length || s.poolsSet) ? s.pools.filter((p) => p && p.id && p.home) : [presetPool("heavyhits", ""), presetPool("zipdj", "")],
+    poolsSet: !!s.poolsSet,
     corrections: Array.isArray(s.corrections) ? s.corrections : [],
     queue: Array.isArray(s.queue) ? s.queue : [],
     watchlist: Array.isArray(s.watchlist) ? s.watchlist : [],

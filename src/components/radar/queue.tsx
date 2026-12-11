@@ -8,7 +8,7 @@ import { copyText } from "@/lib/radar/client";
 import type { QueueView } from "@/lib/radar/engine";
 import { QUEUE_STATE_LABEL, type PoolDef, type QueueState } from "@/lib/radar/state";
 import { WANTED_LABEL } from "@/lib/radar/versions";
-import { AvailabilityChip } from "./downloads";
+import { AvailabilityChip, PoolOpenButton } from "./downloads";
 
 type Act = <T = Record<string, unknown>>(b: Record<string, unknown>, o?: { reload?: boolean }) => Promise<T>;
 
@@ -103,7 +103,7 @@ export function DownloadQueue({ items, act, pools }: { items: QueueView[]; act: 
             </header>
             <ul className="divide-y divide-black/10">
               {list.map((q) => (
-                <QueueRow key={q.id} q={q} checked={sel.has(q.id)} onToggle={() => toggle(q.id)} />
+                <QueueRow key={q.id} q={q} checked={sel.has(q.id)} onToggle={() => toggle(q.id)} onCopied={setMsg} />
               ))}
             </ul>
           </section>
@@ -120,7 +120,7 @@ export function DownloadQueue({ items, act, pools }: { items: QueueView[]; act: 
           </header>
           <ul className="divide-y divide-black/10">
             {found.map((q) => (
-              <QueueRow key={q.id} q={q} checked={sel.has(q.id)} onToggle={() => toggle(q.id)} />
+              <QueueRow key={q.id} q={q} checked={sel.has(q.id)} onToggle={() => toggle(q.id)} onCopied={setMsg} />
             ))}
           </ul>
         </section>
@@ -134,7 +134,7 @@ export function DownloadQueue({ items, act, pools }: { items: QueueView[]; act: 
           {showDone && (
             <ul className="divide-y divide-black/10 border-t border-black/10">
               {done.map((q) => (
-                <QueueRow key={q.id} q={q} checked={sel.has(q.id)} onToggle={() => toggle(q.id)} />
+                <QueueRow key={q.id} q={q} checked={sel.has(q.id)} onToggle={() => toggle(q.id)} onCopied={setMsg} />
               ))}
             </ul>
           )}
@@ -144,7 +144,7 @@ export function DownloadQueue({ items, act, pools }: { items: QueueView[]; act: 
   );
 }
 
-function QueueRow({ q, checked, onToggle }: { q: QueueView; checked: boolean; onToggle: () => void }) {
+function QueueRow({ q, checked, onToggle, onCopied }: { q: QueueView; checked: boolean; onToggle: () => void; onCopied: (m: string | null) => void }) {
   return (
     <li className={cn("flex flex-wrap items-start gap-3 px-4 py-2.5", checked && "bg-gold/5")} data-testid={`queue-row-${q.title}-${q.wanted}`}>
       <input type="checkbox" checked={checked} onChange={onToggle} aria-label={`Select ${q.title} (${WANTED_LABEL[q.wanted]})`} className="mt-1 accent-[var(--gold)]" />
@@ -166,7 +166,8 @@ function QueueRow({ q, checked, onToggle }: { q: QueueView; checked: boolean; on
           </p>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap items-center gap-1">
+        {!q.found && q.state !== "downloaded" && <PoolOpenButton availability={q.availability} searchPhrase={q.searchPhrase} title={`${q.title}-${q.wanted}`} onCopied={onCopied} />}
         {q.availability.map((a) => (
           <AvailabilityChip key={a.pool} a={a} />
         ))}

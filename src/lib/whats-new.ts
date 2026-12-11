@@ -19,6 +19,20 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-11-radar-open-in-pool",
+    date: "2026-12-11",
+    area: "Members area",
+    title: "Drive Radar: songs open in your pool",
+    summary: "Every song in This Week's Downloads and your download queue now has a button that opens it in your preferred pool.",
+    bullets: [
+      "You start with Heavy Hits and ZIPDJ in My Connections; reorder or remove them any time",
+      "The button opens the exact track page once you've recorded one, otherwise it searches your preferred pool",
+      "Open straight to results: search a pool once for the word radartest and paste that address in My Connections; after that, songs land on that pool's search results",
+      "Downloads still happen on the pool's own site, signed in to your own account"
+    ],
+    link: { href: "/dj-dashboard/drive-radar", label: "Open Drive Radar" }
+  },
+  {
     id: "2026-12-11-shared-integrations",
     date: "2026-12-11",
     area: "CRM",

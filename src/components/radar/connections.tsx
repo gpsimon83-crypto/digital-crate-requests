@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SectionCard } from "@/components/layout/grid";
 import { cn } from "@/lib/utils";
 import type { RadarResult } from "@/lib/radar/engine";
-import { POOL_PRESETS, type PresetId, type RadarData, type SharedSource } from "@/lib/radar/state";
+import { POOL_PRESETS, type PoolDef, type PresetId, type RadarData, type SharedSource } from "@/lib/radar/state";
 import { LibraryIntake } from "./intake";
 
 type Act = <T = Record<string, unknown>>(b: Record<string, unknown>, o?: { reload?: boolean }) => Promise<T>;
@@ -66,6 +66,7 @@ export function MyConnections({ data, result, act, isStaff }: { data: RadarData;
                 <Button size="sm" variant="icon" aria-label={`Move ${p.name} down`} disabled={i === pools.length - 1} onClick={() => move(i, 1)}>
                   <ArrowDown size={15} aria-hidden />
                 </Button>
+                <PoolSearchLink pool={p} act={act} onDone={(text, ok) => setMsg({ ok, text })} />
                 <Button size="sm" variant="icon" aria-label={`Remove ${p.name}`} onClick={() => void run(async () => (await act({ op: "pools.remove", id: p.id }), `${p.name} removed. Its saved results stay if you add it back.`))}>
                   <Trash2 size={15} aria-hidden />
                 </Button>
@@ -108,7 +109,7 @@ export function MyConnections({ data, result, act, isStaff }: { data: RadarData;
             {msg.text}
           </p>
         )}
-        <p className="text-xs text-muted">&ldquo;Added&rdquo; means Drive Radar opens the pool&apos;s site with your search ready to paste. &ldquo;Connected&rdquo; would appear only after a supported account sign-in succeeds; Heavy Hits and ZIPDJ don&apos;t offer one yet.</p>
+        <p className="text-xs text-muted">&ldquo;Added&rdquo; means Drive Radar opens the pool&apos;s site, where you sign in and download. &ldquo;Connected&rdquo; would appear only after a supported account sign-in succeeds; Heavy Hits and ZIPDJ don&apos;t offer one yet.</p>
       </SectionCard>
 
       <SharedSources sources={data.shared ?? []} isStaff={isStaff} />
@@ -151,5 +152,56 @@ export function SharedSources({ sources, isStaff, compact = false }: { sources: 
     <SectionCard title="Shared sources" description={isStaff ? "Set up once for everyone in Admin → Settings → Integrations." : "Set up by the office for everyone. Ask an admin if one needs setup."} data-tour="radar-shared">
       {body}
     </SectionCard>
+  );
+}
+
+/** Lets a DJ teach Radar a pool's search address, so buttons land on that pool's results for the song. */
+function PoolSearchLink({ pool, act, onDone }: { pool: PoolDef; act: Act; onDone: (text: string, ok: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  const [example, setExample] = useState("");
+  return (
+    <div className="w-full basis-full pl-10 text-xs" data-testid={`pool-search-${pool.id}`} data-tour="radar-pool-search">
+      <p className="text-muted">
+        {pool.search ? (
+          <>Songs open {pool.name}&apos;s search results. </>
+        ) : (
+          <>Songs open {pool.name}&apos;s home page with the search copied. </>
+        )}
+        <button type="button" className="font-semibold text-gold underline-offset-2 hover:underline" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {pool.search ? "Change search link" : "Open straight to results"}
+        </button>
+      </p>
+      {open && (
+        <form
+          className="mt-2 flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void act({ op: "pools.search", id: pool.id, example })
+              .then(() => {
+                setOpen(false);
+                setExample("");
+                onDone(example ? `${pool.name} search link saved. Songs now open its results.` : `${pool.name} search link removed.`, true);
+              })
+              .catch((err: unknown) => onDone(err instanceof Error ? err.message : String(err), false));
+          }}
+        >
+          <ol className="list-decimal space-y-0.5 pl-4 text-muted">
+            <li>
+              <a href={pool.home} target="_blank" rel="noreferrer noopener" className="text-gold underline-offset-2 hover:underline">
+                Open {pool.name}
+              </a>{" "}
+              (sign in there if asked) and search for the word <b className="text-[var(--foreground)]">radartest</b>.
+            </li>
+            <li>Copy the address from the results page and paste it here.</li>
+          </ol>
+          <div className="flex flex-wrap gap-2">
+            <input value={example} onChange={(e) => setExample(e.target.value)} placeholder={`https://${pool.hosts[0]}/…radartest…`} aria-label={`${pool.name} search results address`} inputMode="url" className="h-9 min-w-0 flex-1 rounded-[10px] border border-black/15 bg-transparent px-3 text-sm focus:border-gold focus:outline-none" />
+            <Button size="sm" variant="primary" type="submit" disabled={!example && !pool.search}>
+              {example || !pool.search ? "Save" : "Remove link"}
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }

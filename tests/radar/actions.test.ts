@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { poolSearchUrl } from "@/lib/radar/state";
 import { NextRequest } from "next/server";
 
 process.env.RADAR_DEV_MEMORY = "1";
@@ -86,9 +87,7 @@ describe("charts, requests, pools, queue, sample", () => {
   });
 
   it("manual pool checks: pool links only, alternate needs the version found, no-match records what was searched", async () => {
-    await expect(act({ op: "pool.check", pool: "zipdj", wanted: "clean_intro", status: "none", artist: "Tyla", title: "Water" })).rejects.toThrow(/My Connections/);
-    await act({ op: "pools.add", kind: "heavyhits" });
-    await act({ op: "pools.add", kind: "zipdj" });
+    await expect(act({ op: "pool.check", pool: "custom-bpmsupreme.com", wanted: "clean_intro", status: "none", artist: "Tyla", title: "Water" })).rejects.toThrow(/My Connections/);
     await expect(act({ op: "pool.check", pool: "zipdj", wanted: "clean_intro", status: "verified", artist: "Tyla", title: "Water", url: "https://evil.example.com/x" })).rejects.toBeInstanceOf(RadarError);
     await expect(act({ op: "pool.check", pool: "heavyhits", wanted: "clean_intro", status: "alternate", artist: "Tyla", title: "Water" })).rejects.toThrow(/version you found/);
     await act({ op: "pool.check", pool: "heavyhits", wanted: "clean_intro", status: "alternate", foundVersion: "Dirty Intro", artist: "Tyla", title: "Water" });
@@ -181,6 +180,8 @@ describe("admin: office settings and shared charts", async () => {
 
 describe("My Connections: each DJ's own pools", () => {
   it("adds presets and another pool, refuses bad sites and duplicates, reorders and removes", async () => {
+    await act({ op: "pools.remove", id: "heavyhits" });
+    await act({ op: "pools.remove", id: "zipdj" });
     await act({ op: "pools.add", kind: "zipdj" });
     await act({ op: "pools.add", kind: "heavyhits" });
     await expect(act({ op: "pools.add", kind: "zipdj" })).rejects.toThrow(/already/);
@@ -202,19 +203,19 @@ describe("My Connections: each DJ's own pools", () => {
   it("two DJs keep separate pools, queues and libraries through the API", async () => {
     const post = (body: object) => POST(new NextRequest("https://x/api/dj/radar", { method: "POST", body: JSON.stringify(body) }));
     devUser = "dj-a";
-    expect((await post({ op: "pools.add", kind: "heavyhits" })).status).toBe(200);
+    expect((await post({ op: "pools.order", ids: ["heavyhits", "zipdj"] })).status).toBe(200);
     await post({ op: "queue.add", artist: "Tyla", title: "Water", wanted: "clean_intro", view: "school" });
     // A DJ can't open another DJ's Radar by asking for it.
     await post({ op: "queue.add", artist: "Doechii", title: "Anxiety", wanted: "clean_intro", view: "school", djId: "dev-test-dj-2" });
     devUser = "dj-b";
-    await post({ op: "pools.add", kind: "zipdj" });
+    await post({ op: "pools.order", ids: ["zipdj", "heavyhits"] });
     const b = await (await GET(new NextRequest("https://x/api/dj/radar?djId=dev-test-dj"))).json();
     expect(b.dj).toMatchObject({ djId: "dev-test-dj-2", isStaff: false });
-    expect(b.data.state.pools.map((p: { id: string }) => p.id)).toEqual(["zipdj"]);
+    expect(b.data.state.pools.map((p: { id: string }) => p.id)).toEqual(["zipdj", "heavyhits"]);
     expect(b.data.state.queue).toEqual([]);
     devUser = "dj-a";
     const a = await (await GET(new NextRequest("https://x/api/dj/radar"))).json();
-    expect(a.data.state.pools.map((p: { id: string }) => p.id)).toEqual(["heavyhits"]);
+    expect(a.data.state.pools.map((p: { id: string }) => p.id)).toEqual(["heavyhits", "zipdj"]);
     expect(a.data.state.queue.map((q: { title: string }) => q.title)).toEqual(["Water", "Anxiety"]);
     devUser = "admin";
   });
@@ -271,5 +272,26 @@ describe("shared integrations (Admin → Settings → Integrations)", async () =
     }
     devUser = "admin";
     delete process.env.RADAR_DEV_APPLE_FIXTURE;
+  });
+});
+
+describe("pool buttons open the song", () => {
+  it("DJs start with Heavy Hits and ZIPDJ until they change their pools", async () => {
+    expect((await radarStore().loadState("brand-new-dj")).pools.map((p) => p.id)).toEqual(["heavyhits", "zipdj"]);
+    await act({ op: "pools.remove", id: "heavyhits" });
+    await act({ op: "pools.remove", id: "zipdj" });
+    expect((await radarStore().loadState(DJ)).pools).toEqual([]);
+  });
+
+  it("a search link pasted from the pool's results page makes songs open their results", async () => {
+    await expect(act({ op: "pools.search", id: "zipdj", example: "https://www.zipdj.com/search?q=water" })).rejects.toThrow(/radartest/);
+    await expect(act({ op: "pools.search", id: "zipdj", example: "https://evil.example.com/search?q=radartest" })).rejects.toThrow(/zipdj.com/);
+    await act({ op: "pools.search", id: "zipdj", example: "https://www.zipdj.com/search?q=radartest&type=tracks" });
+    const pool = (await radarStore().loadState(DJ)).pools.find((p) => p.id === "zipdj")!;
+    expect(pool.search).toBe("https://www.zipdj.com/search?q={q}&type=tracks");
+    expect(poolSearchUrl(pool, "Tyla Water Clean Intro")).toEqual({ url: "https://www.zipdj.com/search?q=Tyla%20Water%20Clean%20Intro&type=tracks", direct: true });
+    expect(poolSearchUrl((await radarStore().loadState(DJ)).pools[0], "x").direct).toBe(false);
+    await act({ op: "pools.search", id: "zipdj", example: "" });
+    expect((await radarStore().loadState(DJ)).pools.find((p) => p.id === "zipdj")!.search).toBeUndefined();
   });
 });
