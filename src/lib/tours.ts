@@ -18,6 +18,10 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-10-student-spotify-requests": [
+    { path: "/admin/events/*", target: '[data-tour="project-school-live"], [data-tour="project-school-card"], [data-tour="project-header"]', title: "Live song requests", body: "With live requests on and the booking confirmed, students can request songs for this dance. The DJ reviews every one.", waitHint: "Open a school dance project, then Details." },
+    { path: "/admin/events/*", target: '[data-tour="project-school-student-view"], [data-tour="project-school-card"], [data-tour="project-header"]', title: "See the student page", body: "Opens what students see: enter the dance code, search Spotify by song or artist, and tap Request. No Spotify account needed, and \"Add a song manually\" is always there.", waitHint: "Open a school dance project, then Details." }
+  ],
   "2026-12-10-admin-send-from-office": [
     { path: "/admin/events/*", target: '[data-tour="email-send-as"], [data-tour="email-compose"], [data-tour="project-header"]', title: "Pick who it's from", body: "Send from the office or from your own mailbox. The preview and signature follow your pick. If your mailbox login ever fails, Preview & Send offers to send it from the office instead.", waitHint: "Open one of your own projects, then Email client." }
   ],

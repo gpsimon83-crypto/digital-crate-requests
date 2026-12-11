@@ -236,7 +236,7 @@ function LiveRequestsCard({ info, eventCode }: { info: SchoolInfo; eventCode: st
           <p className="text-base font-semibold">Live song requests</p>
           {lr.eligible ? (
             <p className="text-sm text-muted">
-              Students scan this code on their phones and request a song by title and artist. Your DJ reviews every request against your rules before anything plays.{" "}
+              Students scan this code (or enter your dance code) and search for a song to request. No Spotify account needed. Your DJ reviews every request against your rules before anything plays.{" "}
               <span className="font-medium text-foreground">{lr.open ? "Requests are open." : "Your DJ has requests paused right now."}</span>
             </p>
           ) : lr.included ? (

@@ -42,6 +42,27 @@ export async function searchTracks(query: string, limit = 8) {
   }));
 }
 
+/**
+ * One track by its Spotify ID, so the server can trust what a guest picked
+ * (title, artist and the explicit flag come from Spotify, not the browser).
+ * Null when the ID isn't a track; throws when Spotify can't be reached.
+ */
+export async function getTrack(id: string) {
+  if (!/^[A-Za-z0-9]{22}$/.test(id)) return null;
+  const token = await getAccessToken();
+  const res = await fetch(`https://api.spotify.com/v1/tracks/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`Spotify track lookup failed: ${res.status}`);
+  const t = (await res.json()) as SpotifyTrack;
+  return {
+    id: t.id,
+    title: t.name,
+    artist: t.artists.map((a) => a.name).join(", "),
+    albumArt: t.album?.images?.[1]?.url ?? t.album?.images?.[0]?.url ?? null,
+    explicit: t.explicit
+  };
+}
+
 interface SpotifyTrack {
   id: string;
   name: string;

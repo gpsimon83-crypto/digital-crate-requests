@@ -19,6 +19,22 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-10-student-spotify-requests",
+    date: "2026-12-10",
+    area: "CRM",
+    title: "Students can search Spotify to request songs for a school dance",
+    summary: "A new student request page: students enter the dance code (or scan the school's QR code), search by song or artist, and tap Request. No Spotify account needed. Every request goes to the assigned DJ for review, with the school's music rules checked on the server.",
+    bullets: [
+      "Students: /dance, or the school's QR code, which fills in the code. Search shows cover art, title, artist and a Request button",
+      "\"Add a song manually\" is always there, and opens by itself when there are no matches or Spotify is down",
+      "Clean-only dances: the server checks Spotify's own explicit label for the picked track, so a request can't slip past the rule",
+      "My Requests shows a song only after it was saved, with the DJ's decision (with the DJ, approved, played, not this time)",
+      "The school's QR code and link (school portal and booking page) now open this page; old /r/ links still work",
+      "On a school project: Student request page link under the school card"
+    ],
+    action: "Run migration 0080 (supabase/migrations/0080_song_request_spotify.sql) so the DJ sees the exact Spotify track. Requests still work without it."
+  },
+  {
     id: "2026-12-10-admin-send-from-office",
     date: "2026-12-10",
     area: "CRM",

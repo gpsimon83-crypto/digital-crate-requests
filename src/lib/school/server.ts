@@ -49,7 +49,7 @@ export async function schoolBlock(
       included: normalizeEntitlements(row.entitlements).live_requests === true,
       eligible,
       open: eligible && !settings.requestsPaused,
-      link: eligible && event.event_code ? `/r/${event.event_code}` : null
+      link: eligible && event.event_code ? `/dance?code=${encodeURIComponent(event.event_code)}` : null
     }
   };
 }

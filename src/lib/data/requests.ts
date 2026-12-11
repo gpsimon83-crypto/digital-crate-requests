@@ -30,22 +30,29 @@ export async function createSongRequest(input: {
   isPaid?: boolean;
   amountCents?: number;
   paymentIntentId?: string;
+  /** Picked from Spotify search (migration 0080). */
+  spotifyTrackId?: string | null;
+  albumArtUrl?: string | null;
+  explicit?: boolean;
 }) {
   const db = createAdminClient();
-  const { data, error } = await db
-    .from("song_requests")
-    .insert({
-      event_id: input.eventId,
-      customer_id: input.customerId ?? null,
-      song_title: input.songTitle,
-      artist: input.artist ?? null,
-      is_paid: input.isPaid ?? false,
-      amount_cents: input.amountCents ?? 0,
-      payment_intent_id: input.paymentIntentId ?? null,
-      payment_status: input.isPaid ? "authorized" : "none",
-    })
-    .select()
-    .single();
+  const row = {
+    event_id: input.eventId,
+    customer_id: input.customerId ?? null,
+    song_title: input.songTitle,
+    artist: input.artist ?? null,
+    is_paid: input.isPaid ?? false,
+    amount_cents: input.amountCents ?? 0,
+    payment_intent_id: input.paymentIntentId ?? null,
+    payment_status: input.isPaid ? "authorized" : "none",
+    explicit: input.explicit === true,
+  };
+  const spotify = input.spotifyTrackId ? { spotify_track_id: input.spotifyTrackId, album_art_url: input.albumArtUrl ?? null } : {};
+  let { data, error } = await db.from("song_requests").insert({ ...row, ...spotify }).select().single();
+  // Before migration 0080 the Spotify columns don't exist yet: save the request without them.
+  if (error && input.spotifyTrackId && /spotify_track_id|album_art_url|column/i.test(error.message ?? "")) {
+    ({ data, error } = await db.from("song_requests").insert(row).select().single());
+  }
   if (error) throw error;
 
   await logFeedEvent(input.eventId, "request", {

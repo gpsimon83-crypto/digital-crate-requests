@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { venueKinds } from "@/lib/venue/school-server";
 import { musicRuleProblem } from "@/lib/venue/kinds";
 import { liveRequestsEligible } from "@/lib/school/events";
+import { getTrack } from "@/lib/spotify";
 
 /**
  * Paid requests authorize only — capture happens in /mark-played once the
@@ -12,18 +13,40 @@ import { liveRequestsEligible } from "@/lib/school/events";
  */
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { eventId, songTitle, artist, amountCents = 0, customerId } = body;
+  const { eventId, amountCents = 0, customerId } = body;
+  let { songTitle, artist } = body;
+  let explicit = body.explicit === true;
+
+  // Picked from Spotify search: the track's own title, artist and explicit
+  // flag come from Spotify (server side), not from the browser.
+  let spotifyTrackId: string | null = null;
+  let albumArtUrl: string | null = null;
+  if (typeof body.spotifyTrackId === "string" && body.spotifyTrackId) {
+    try {
+      const track = await getTrack(body.spotifyTrackId);
+      if (!track) return NextResponse.json({ error: "We couldn't find that song. Search again or add it manually." }, { status: 400 });
+      ({ title: songTitle, artist } = track);
+      explicit = track.explicit;
+      spotifyTrackId = track.id;
+      albumArtUrl = track.albumArt;
+    } catch {
+      // Spotify is down: keep what the guest picked (still checked against the rules below).
+      spotifyTrackId = /^[A-Za-z0-9]{22}$/.test(body.spotifyTrackId) ? body.spotifyTrackId : null;
+    }
+  }
 
   if (!eventId || !songTitle) {
     return NextResponse.json({ error: "eventId and songTitle are required" }, { status: 400 });
   }
+  songTitle = String(songTitle).trim().slice(0, 200);
+  artist = artist ? String(artist).trim().slice(0, 200) : null;
 
   // Paused by the DJ, a school dance without live requests, or a song the school's rules don't allow: refused before any payment.
-  const gate = await requestGate(String(eventId), { title: String(songTitle), artist: artist ? String(artist) : null, explicit: body.explicit === true });
+  const gate = await requestGate(String(eventId), { title: songTitle, artist, explicit });
   if (gate) return NextResponse.json({ error: gate.error, ...(gate.status === 422 ? { blockedByRules: true } : { requestsClosed: true }) }, { status: gate.status });
 
   if (amountCents <= 0) {
-    const request = await createSongRequest({ eventId, songTitle, artist, customerId, isPaid: false });
+    const request = await createSongRequest({ eventId, songTitle, artist, customerId, isPaid: false, spotifyTrackId, albumArtUrl, explicit });
     return NextResponse.json({ request });
   }
 
@@ -42,6 +65,9 @@ export async function POST(req: NextRequest) {
     isPaid: true,
     amountCents,
     paymentIntentId: intent.id,
+    spotifyTrackId,
+    albumArtUrl,
+    explicit,
   });
 
   return NextResponse.json({ request, clientSecret: intent.client_secret });

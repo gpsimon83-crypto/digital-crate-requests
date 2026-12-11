@@ -27,7 +27,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const localDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** Admin → project Details, school dances only: live QR requests and "Duplicate for next year". Renders nothing for other events. */
-export function SchoolEventCard({ eventId }: { eventId: string }) {
+export function SchoolEventCard({ eventId, eventCode }: { eventId: string; eventCode?: string | null }) {
   const router = useRouter();
   const [d, setD] = useState<SchoolAdmin | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +89,11 @@ export function SchoolEventCard({ eventId }: { eventId: string }) {
         <a href={`/portal/events/${eventId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-[8px] px-2 text-xs text-gold-dim hover:underline" data-tour="project-school-client-view">
           <ExternalLink size={13} aria-hidden /> See the school&apos;s view
         </a>
+        {eventCode && (
+          <a href={`/dance?code=${encodeURIComponent(eventCode)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-[8px] px-2 text-xs text-gold-dim hover:underline" data-tour="project-school-student-view">
+            <ExternalLink size={13} aria-hidden /> Student request page
+          </a>
+        )}
       </div>
       {dupOpen && <DuplicateDialog eventId={eventId} d={d} onClose={() => setDupOpen(false)} onDone={(newId) => router.push(`/admin/events/${newId}?tab=Details`)} />}
     </GlassCard>

@@ -62,7 +62,7 @@ export function linkName(raw: string): string {
   if (/^\/auth\/forgot/.test(p)) return "Reset your password";
 
   // Guests, venues, scheduling
-  if (/^\/r\/[^/]+/.test(p)) return "Request a song";
+  if (/^\/r\/[^/]+/.test(p) || p.startsWith("/dance")) return "Request a song";
   if (p.startsWith("/venue")) return "Your venue portal";
   if (p.startsWith("/schedule")) return "Book a time to talk";
   if (/^\/(f|flyer|flyers)\//.test(p)) return "See the flyer";

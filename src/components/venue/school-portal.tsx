@@ -704,7 +704,7 @@ function RequestDateDialog({ venueId, preview, today, startType, accent, onClose
 }
 
 function RequestLinkDialog({ dance, accent, onClose }: { dance: SchoolDance; accent: string; onClose: () => void }) {
-  const link = `${typeof window !== "undefined" ? window.location.origin : "https://www.cratesdjs.com"}/r/${dance.eventCode}`;
+  const link = `${typeof window !== "undefined" ? window.location.origin : "https://www.cratesdjs.com"}/dance?code=${encodeURIComponent(dance.eventCode)}`;
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -716,7 +716,10 @@ function RequestLinkDialog({ dance, accent, onClose }: { dance: SchoolDance; acc
     <Dialog label="Student song requests" onClose={onClose}>
       <DialogHead title="Student song requests" onClose={onClose} accent={accent} />
       <p className="text-sm font-medium">{dance.title}</p>
-      <p className={cn("mt-1 text-sm", C.muted)}>Share this link or put the code on posters and in the announcements. Students request songs for the DJ, and your music rules are applied to every request.</p>
+      <p className={cn("mt-1 text-sm", C.muted)}>Share this link or put the code on posters and in the announcements. Students search for a song (no Spotify account needed) and request it for the DJ, and your music rules are applied to every request.</p>
+      <p className={cn("mt-2 text-sm", C.muted)}>
+        Dance code: <b className="font-mono tracking-[0.12em] text-[#efe7d8]">{dance.eventCode}</b>
+      </p>
       {qr && (
         // eslint-disable-next-line @next/next/no-img-element -- generated QR code
         <img src={qr} alt={`QR code for ${link}`} className="mx-auto mt-4 h-56 w-56 rounded-[10px] bg-white p-2" />

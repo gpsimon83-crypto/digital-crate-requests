@@ -1494,7 +1494,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                     </div>
                   )}
 
-                  {!workOnly && <SchoolEventCard eventId={id} />}
+                  {!workOnly && <SchoolEventCard eventId={id} eventCode={event.event_code} />}
 
                   {!noMoney && <PackageSelectionPanel eventId={id} />}
 
