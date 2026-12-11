@@ -71,7 +71,14 @@ export async function browseTracks(tab: BrowseTab): Promise<BrowseTrack[]> {
   let tracks: BrowseTrack[];
   if (tab === "picks" || tab === "tiktok") {
     const list = tab === "picks" ? PICKS : TIKTOK;
-    const found = await Promise.all(list.map(([title, artist]) => searchTracks(`track:${title} artist:${artist}`, 1).then((r) => r[0] ?? null).catch(() => null)));
+    // Prefer the clean version when Spotify has one (school dances are often clean-only).
+    const found = await Promise.all(
+      list.map(([title, artist]) =>
+        searchTracks(`track:${title} artist:${artist}`, 5)
+          .then((r) => r.find((t) => !t.explicit) ?? r[0] ?? null)
+          .catch(() => null)
+      )
+    );
     tracks = found.filter((t): t is BrowseTrack => !!t);
     if (!tracks.length) throw new Error("Spotify browse returned nothing");
   } else {
