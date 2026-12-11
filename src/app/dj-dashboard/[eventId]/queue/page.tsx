@@ -7,6 +7,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { StatusChip } from "@/components/ui/status-chip";
 import { DjAvatar } from "@/components/dashboard/dj-avatar";
 import { Check, X, PlayCircle, Zap, AlertTriangle } from "lucide-react";
+import { coverUrl } from "@/lib/cover-url";
 
 interface EventDj {
   display_name: string;
@@ -93,7 +94,7 @@ export default function LiveQueuePage({ params }: { params: Promise<{ eventId: s
           <GlassCard key={r.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             {r.album_art_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={r.album_art_url} alt="" className="h-14 w-14 shrink-0 rounded-[8px] object-cover ring-1 ring-black/10" />
+              <img src={coverUrl(r.album_art_url) ?? ""} alt="" className="h-14 w-14 shrink-0 rounded-[8px] object-cover ring-1 ring-black/10" />
             ) : null}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">

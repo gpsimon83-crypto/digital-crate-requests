@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, ListMusic, Loader2, Music2, Search, ShieldCheck, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { coverUrl } from "@/lib/cover-url";
 
 /**
  * The student song-request page for a school dance (/dance). Students type
@@ -495,16 +496,16 @@ export function StudentRequests({ initialCode, demo = false }: { initialCode: st
                     <ChevronLeft size={24} aria-hidden />
                   </button>
                   <ul ref={railRef} className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-1 pb-2 [scrollbar-width:none] sm:px-8 [&::-webkit-scrollbar]:hidden" aria-label={searching ? "Search results" : `${TABS.find((t) => t.id === tab)?.label} songs`} data-tour="dance-results">
-                    {cards.map((t) => {
+                    {cards.map((t, i) => {
                       const done = requestedIds.has(t.id);
                       const blockedExplicit = !!rules?.cleanOnly && t.explicit;
-                      const art = t.albumArtLarge ?? t.albumArt;
+                      const art = coverUrl(t.albumArtLarge ?? t.albumArt);
                       return (
                         <li key={t.id} className="flex w-[200px] shrink-0 snap-start flex-col items-center text-center sm:w-[250px]">
                           <div className="relative aspect-square w-full overflow-hidden rounded-[14px] bg-[#16202e] ring-1 ring-white/15">
                             {art ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={art} alt="" loading="lazy" className="h-full w-full object-cover" />
+                              <img src={art} alt="" loading={i < 6 ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover" />
                             ) : (
                               <span className="grid h-full w-full place-items-center" aria-hidden>
                                 <Music2 size={40} className="text-white/40" />
@@ -693,7 +694,7 @@ export function StudentRequests({ initialCode, demo = false }: { initialCode: st
                       <li key={m.id} className="flex items-center gap-3">
                         {m.albumArt ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={m.albumArt} alt="" className="h-12 w-12 shrink-0 rounded-[8px] object-cover ring-1 ring-white/15" />
+                          <img src={coverUrl(m.albumArt) ?? ""} alt="" className="h-12 w-12 shrink-0 rounded-[8px] object-cover ring-1 ring-white/15" />
                         ) : (
                           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[8px] bg-[#16202e] ring-1 ring-white/15" aria-hidden>
                             <Music2 size={16} className="text-white/50" />
