@@ -117,6 +117,7 @@ export function StudentRequests({ initialCode, demo = false }: { initialCode: st
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const railRef = useRef<HTMLUListElement>(null);
+  const demoSeq = useRef(0);
 
   const validate = useCallback(async (raw: string) => {
     const c = raw.trim().toUpperCase();
@@ -269,7 +270,7 @@ export function StudentRequests({ initialCode, demo = false }: { initialCode: st
       if (rules?.cleanOnly && song.track?.explicit) {
         setNotice({ kind: "error", text: "This dance is clean versions only. Pick the clean version of this song (it won't have the E label)." });
       } else {
-        const row: MyRequest = { id: `demo-${Date.now()}`, title: song.title, artist: song.artist, albumArt: song.track?.albumArt ?? null, spotifyId: song.track?.id ?? null, status: "pending", at: new Date().toISOString() };
+        const row: MyRequest = { id: `demo-${++demoSeq.current}-${mine.length}`, title: song.title, artist: song.artist, albumArt: song.track?.albumArt ?? null, spotifyId: song.track?.id ?? null, status: "pending", at: new Date().toISOString() };
         const next = [row, ...readMine("demo")];
         writeMine("demo", next);
         setMine(next);
