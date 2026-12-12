@@ -467,7 +467,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )}
 
-      <PortalTopHeader eventId={id} firstName={firstName} />
+      <PortalTopHeader eventId={id} firstName={firstName} exitHref={staffPreview ? `/admin/events/${id}` : null} />
       {staffPreview && (
         <div className="sticky top-0 z-40 border-b border-[#4c86ff]/30 bg-[#eaf1ff] px-4 py-2 text-center text-xs text-[#24418a]" data-tour="portal-preview-banner">
           {event.is_test ? (
@@ -496,6 +496,8 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
           ) : (
             <>Admin preview: you&apos;re seeing exactly what the client sees. Changes and payments here only work from the client&apos;s own login.</>
           )}
+          {" "}
+          <Link href={`/admin/events/${id}`} onClick={() => { document.cookie = "dcdj_test_role=; path=/; max-age=0"; }} className="ml-1 font-semibold underline underline-offset-2">Back to the project</Link>
         </div>
       )}
 

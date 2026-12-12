@@ -110,7 +110,7 @@ export default function PortalHomePage() {
 
   return (
     <div className="relative isolate min-h-dvh bg-background" data-portal-theme={theme ?? undefined} data-portal-theme-dark={themeDark ? "" : undefined}>
-      <PortalTopHeader firstName={firstName} />
+      <PortalTopHeader firstName={firstName} exitHref={staff ? "/admin" : null} />
       <div className="px-[4%] pb-16 pt-6">
         <p className="text-[11px] font-semibold uppercase tracking-[3px] text-gold">{staff && !hasClient ? "Client portals" : "Your events"}</p>
         <h1 className="mt-2 font-display text-4xl leading-[1.08] sm:text-[44px]">{staff && !hasClient ? "See what your clients see" : firstName ? `Welcome back, ${firstName}` : "Welcome back"}</h1>
