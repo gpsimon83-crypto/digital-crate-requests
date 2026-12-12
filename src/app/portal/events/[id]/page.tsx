@@ -506,7 +506,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
           venueName={event.venues?.name ?? null}
           stats={headerStats}
           messageHref={tabHref("files")}
-          dateConfirmed={["confirmed", "live", "ended"].includes(event.status)}
+          dateConfirmed={journey.lock.locked ? true : ["confirmed", "live", "ended"].includes(event.status) ? "held" : false}
         />
 
         <div className="mt-6">

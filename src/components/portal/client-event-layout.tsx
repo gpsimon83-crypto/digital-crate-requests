@@ -47,7 +47,8 @@ export function ClientEventHeader({
   stats: { label: string; value: string }[];
   messageHref: string;
   /** The date stays "Requested" until the booking is confirmed. */
-  dateConfirmed?: boolean;
+  /** true = locked in (contract signed and deposit in); "held" = the office confirmed the date but it isn't locked in yet. */
+  dateConfirmed?: boolean | "held";
 }) {
   const s = mergeHeroSettings(heroSettings);
   const tz = timezone ?? undefined;
@@ -73,10 +74,10 @@ export function ClientEventHeader({
             {startsAt ? new Date(startsAt).toLocaleDateString(undefined, { timeZone: tz, weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Date to be confirmed"}
             {dateConfirmed !== undefined && (
               <span
-                className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", dateConfirmed ? "bg-status-approved/15 text-status-approved" : "border border-dashed border-gold text-gold")}
+                className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", dateConfirmed === true ? "bg-status-approved/15 text-status-approved" : "border border-dashed border-gold text-gold")}
                 data-tour="portal-date-status"
               >
-                {dateConfirmed ? "Confirmed" : "Requested · not confirmed yet"}
+                {dateConfirmed === true ? "Confirmed" : dateConfirmed === "held" ? "Date available · not locked in yet" : "Requested · not confirmed yet"}
               </span>
             )}
           </span>

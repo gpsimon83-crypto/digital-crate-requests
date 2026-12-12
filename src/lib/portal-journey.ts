@@ -79,10 +79,14 @@ export function clientJourney(i: JourneyInput): Journey {
   const sent = i.contractStatus === "sent";
   const paidUp = i.totalDueCents > 0 && i.balanceCents <= 0;
 
+  // Each step is ticked only by a real record: a package or quote, a signed
+  // contract, money received. A project marked Confirmed in the office with no
+  // price, contract or payment still shows the client what's left to do.
+  // (Once the event is over, the steps are history and all show done.)
   const done: Record<JourneyKey, boolean> = {
-    package: i.packageChosen || i.quoted || booked || sent || signed,
-    contract: signed || (booked && !sent),
-    payment: paidUp || (booked && i.totalDueCents === 0),
+    package: ended || i.packageChosen || i.quoted || sent || signed,
+    contract: ended || signed,
+    payment: ended || paidUp || (signed && i.quoted && i.totalDueCents === 0),
     planning: ended,
     event: ended
   };
@@ -101,11 +105,11 @@ export function clientJourney(i: JourneyInput): Journey {
 
   const deposit = i.paidCents > 0 || paidUp;
   const lock: DateLock = {
-    locked: (signed && deposit) || (booked && done.contract && done.payment),
+    locked: ended || (signed && (deposit || done.payment)),
     items: [
       { key: "package", label: "Choose your package", done: done.package, action: done.package ? null : i.school ? { label: "Choose", tab: "billing" } : { label: "Choose", path: "package" } },
-      { key: "contract", label: "Sign the contract", done: signed || (booked && !sent), action: sent && !i.cannotSignPay ? { label: "Sign", tab: "billing" } : null },
-      { key: "deposit", label: "Pay the deposit", done: deposit || (booked && i.totalDueCents === 0), action: !deposit && i.totalDueCents > 0 && !i.cannotSignPay ? { label: "Pay", tab: "billing" } : null }
+      { key: "contract", label: "Sign the contract", done: done.contract, action: sent && !i.cannotSignPay ? { label: "Sign", tab: "billing" } : null },
+      { key: "deposit", label: "Pay the deposit", done: deposit || done.payment, action: !deposit && i.totalDueCents > 0 && !i.cannotSignPay ? { label: "Pay", tab: "billing" } : null }
     ]
   };
 

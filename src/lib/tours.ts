@@ -18,6 +18,11 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-11-portal-steps-need-records": [
+    { path: "/admin/events/*", target: '[data-tour="project-header"]', title: "Confirmed isn't paid", body: "Setting a project to Confirmed means the date is available. The client's portal now ticks Package, Contract and Payment only when there's a package or quote, a signed contract and money received." },
+    { path: "/admin/events/*", target: '[data-tour="project-tabs"]', title: "Send the pricing", body: "Until then the client sees Build your package (and \"Date available · not locked in yet\" by the date), so they can choose a package and see prices. Add a quote and send the contract from this project as usual." },
+    { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-portal-chip"]', title: "See what the client sees", body: "Open the client portal to check: \"Your date is locked in\" and the green Confirmed badge appear only after the contract is signed and the deposit is in." }
+  ],
   "2026-12-11-radar-open-in-pool": [
     { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-open-pool"], [data-tour="radar-rows"]', title: "Open the song in your pool", body: "This button opens the song in your preferred pool: the exact track page once you've recorded one, otherwise a search for it." },
     { path: "/dj-dashboard/drive-radar", target: '[data-tour="radar-tab-queue"]', title: "From your queue too", body: "Every song waiting in your download queue has the same button. Open the queue tab to see it." },

@@ -65,4 +65,19 @@ describe("lock in your date", () => {
     const j = clientJourney({ ...base, school: true, packageChosen: true, contractStatus: "sent", totalDueCents: 1000, balanceCents: 1000, cannotSignPay: true });
     expect(j.lock.items.slice(1).map((x) => x.action)).toEqual([null, null]);
   });
+
+  it("a project marked Confirmed with no price, contract or payment still asks the client to choose a package", () => {
+    // Andrea's case: Confirmed in the office, no quote, no contract, nothing paid.
+    const j = clientJourney({ ...base, status: "confirmed" });
+    expect(j.steps.map((s) => [s.key, s.state])).toEqual([["package", "current"], ["contract", "todo"], ["payment", "todo"], ["planning", "todo"], ["event", "todo"]]);
+    expect(j.lock.locked).toBe(false);
+    expect(j.lock.items.map((x) => x.done)).toEqual([false, false, false]);
+    expect(j.action).toEqual({ label: "Build your package", path: "package" });
+  });
+
+  it("Confirmed with a quote but no signed contract waits on the contract, not planning", () => {
+    const j = clientJourney({ ...base, status: "confirmed", quoted: true, totalDueCents: 150000, balanceCents: 150000 });
+    expect(j.current).toBe("contract");
+    expect(j.lock.locked).toBe(false);
+  });
 });

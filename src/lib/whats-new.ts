@@ -19,6 +19,19 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-11-portal-steps-need-records",
+    date: "2026-12-11",
+    area: "CRM",
+    title: "Client portal: steps only tick when they're really done",
+    summary: "Marking a project Confirmed no longer tells the client their contract, payment and date are done.",
+    bullets: [
+      "Package ticks when they've chosen a package or have a quote; Contract when it's signed; Payment when money is received",
+      "\"Your date is locked in\" and the green Confirmed badge appear only once the contract is signed and the deposit is in",
+      "A project you've confirmed but not priced shows the client \"Date available · not locked in yet\" and Build your package, so they can see pricing",
+      "Past events still show every step done"
+    ]
+  },
+  {
     id: "2026-12-11-radar-open-in-pool",
     date: "2026-12-11",
     area: "Members area",
