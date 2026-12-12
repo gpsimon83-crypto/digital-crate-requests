@@ -18,9 +18,14 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-12-plan-your-event": [
+    { path: "/admin/settings", target: '[data-tour="online-booking-settings"]', title: "Online booking", body: "What clients get when they reserve their date online (Choose your package): the deposit due today, how many days a saved quote holds its prices, and the agreement template they sign. Without a template, you'll send the agreement by hand when someone reserves." },
+    { path: "/admin/settings", target: '[data-tour="online-booking-settings"]', title: "Deposits go through QuickBooks", body: "When a client signs, you get an alert to create the deposit invoice in QuickBooks and link it on the project as the retainer, with its pay link. Record it paid there and the booking confirms itself. Nothing is confirmed before the agreement is signed and the deposit is recorded." },
+    { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "See what the client sees", body: "Open the client portal (or go to /portal for a list of every client's portal and their next step), then Choose your package: package questions, comparison, add-ons, the quote with Reserve My Date and Schedule a Planning Call. Planning calls land in this project's meetings with the quote and the client's questions in the notes.", waitHint: "Open any project." }
+  ],
   "2026-12-11-portal-steps-need-records": [
     { path: "/admin/events/*", target: '[data-tour="project-header"]', title: "Confirmed isn't paid", body: "Setting a project to Confirmed means the date is available. The client's portal now ticks Package, Contract and Payment only when there's a package or quote, a signed contract and money received." },
-    { path: "/admin/events/*", target: '[data-tour="project-tabs"]', title: "Send the pricing", body: "Until then the client sees Build your package (and \"Date available · not locked in yet\" by the date), so they can choose a package and see prices. Add a quote and send the contract from this project as usual." },
+    { path: "/admin/events/*", target: '[data-tour="project-tabs"]', title: "Send the pricing", body: "Until then the client sees Choose your package (and \"Date available · not locked in yet\" by the date), so they can choose a package and see prices. Add a quote and send the contract from this project as usual." },
     { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-portal-chip"]', title: "See what the client sees", body: "Open the client portal to check: \"Your date is locked in\" and the green Confirmed badge appear only after the contract is signed and the deposit is in." }
   ],
   "2026-12-11-radar-open-in-pool": [
@@ -146,15 +151,15 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events/*",
       target: '[data-tour="event-client-portal"], [data-tour="project-header"]',
       title: "What the client sees",
-      body: "View client portal shows their page: \"To lock in your date\" with a button for each step, and Take the tour at the top right, which walks them through the booking steps and every tab."
+      body: "View client portal shows their page: their next step, \"Reserve your date\" with each step, and Take the tour at the top right, which walks them through the booking steps and every tab."
     }
   ],
   // Client walkthroughs: started by the client from their event page ("Take the tour"), not from What's New.
   "client-portal": [
     { path: "/portal/events/*", target: '[data-tour="portal-header"]', title: "Your event at a glance", body: "Your date, time, venue, guest count and your DJ, all in one place. Message your DJ any time from here." },
-    { path: "/portal/events/*", target: '[data-tour="portal-journey"]', title: "Your booking", body: "These steps show where you are: Package, Contract, Payment, Planning and Event day." },
-    { path: "/portal/events/*", target: '[data-tour="portal-date-lock"], [data-tour="portal-journey"]', title: "Lock in your date", body: "Your date is held for you once you've chosen a package, signed the contract and paid the deposit. Each step here is a button that takes you to it." },
-    { path: "/portal/events/*", target: '[data-tour="portal-next-action"], [data-tour="portal-journey"]', title: "Your next step", body: "This button always takes you to the one thing to do next." },
+    { path: "/portal/events/*", target: '[data-tour="portal-journey"]', title: "Your next step", body: "This is always the one thing to do next, with the button that does it. Want to talk first? Schedule a planning call right under it." },
+    { path: "/portal/events/*", target: '[data-tour="portal-date-lock"], [data-tour="portal-journey"]', title: "Reserve your date", body: "Three steps make the date yours: choose your package, sign your agreement, and secure your date with your deposit. The next one is highlighted; tap it to go there." },
+    { path: "/portal/events/*", target: '[data-tour="portal-planning"], [data-tour="portal-journey"]', title: "Plan your event", body: "Your music, timeline, venue details and planning meeting. These open as soon as your date is secured, and tick off as you go." },
     { path: "/portal/events/*", target: '[data-tour="portal-tabs"]', title: "Everything else", body: "These tabs hold the rest: music and planning, your contract and payments, forms, and messages and files.", follow: 'a[role="tab"][href$="tab=billing"]' },
     { path: "/portal/events/*?tab=billing", target: '[data-tour="portal-billing"], [data-tour="portal-tabs"]', title: "Contract & Payments", body: "Read and sign your contract, see what's paid and what's due, and pay securely by card.", follow: 'a[role="tab"][href$="tab=music"]' },
     { path: "/portal/events/*?tab=music", target: '[data-tour="portal-music-grid"], [data-tour="portal-tabs"]', title: "Music & Planning", body: "Tell your DJ what to play and what to skip, and add the timeline and vendor details. Press Save changes when you're done.", follow: 'a[role="tab"][href$="tab=files"]' },
@@ -163,9 +168,9 @@ export const TOURS: Record<string, TourStep[]> = {
   ],
   "client-portal-school": [
     { path: "/portal/events/*", target: '[data-tour="portal-header"]', title: "Your dance at a glance", body: "The date, time, venue, expected students and your DJ, all in one place. Message your DJ any time from here." },
-    { path: "/portal/events/*", target: '[data-tour="portal-journey"]', title: "Your booking", body: "These steps show where the booking is: Package, Contract, Payment, Planning and Event day." },
-    { path: "/portal/events/*", target: '[data-tour="portal-date-lock"], [data-tour="portal-journey"]', title: "Lock in your date", body: "The date is held once you've chosen a package, the contract is signed and the deposit is paid. Each step here is a button that takes you to it. Signing and paying are done by staff your school has allowed to sign and pay." },
-    { path: "/portal/events/*", target: '[data-tour="portal-next-action"], [data-tour="portal-journey"]', title: "Your next step", body: "This button always takes you to the one thing to do next." },
+    { path: "/portal/events/*", target: '[data-tour="portal-journey"]', title: "Your next step", body: "This is always the one thing to do next, with the button that does it. Want to talk first? Schedule a planning call right under it." },
+    { path: "/portal/events/*", target: '[data-tour="portal-date-lock"], [data-tour="portal-journey"]', title: "Reserve your date", body: "Three steps make the date yours: choose your package, sign your agreement, and secure your date with your deposit. Signing and paying are done by staff your school has allowed to sign and pay." },
+    { path: "/portal/events/*", target: '[data-tour="portal-planning"], [data-tour="portal-journey"]', title: "Plan your dance", body: "Music and clean-edit rules, student song requests, the timeline, load-in and your planning meeting. These open as soon as the date is secured." },
     { path: "/portal/events/*", target: '[data-tour="portal-tabs"]', title: "Everything else", body: "These tabs hold the rest: the event planner, music and requests, booking and billing, and messages and files.", follow: 'a[role="tab"][href$="tab=billing"]' },
     { path: "/portal/events/*?tab=billing", target: '[data-tour="school-packages"], [data-tour="portal-billing"], [data-tour="portal-tabs"]', title: "Booking & Billing", body: "Pick a package and tap Request this package. Your contract and payments are below it.", follow: 'a[role="tab"][href$="tab=planner"]' },
     { path: "/portal/events/*?tab=planner", target: '[data-tour="school-planner"], [data-tour="portal-tabs"]', title: "Event Planner", body: "Add the times for the night, how your DJ gets in, and who to find on the day.", follow: 'a[role="tab"][href$="tab=music"]' },

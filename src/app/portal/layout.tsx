@@ -10,7 +10,7 @@ const NO_CHROME_PREFIXES = ["/portal/login", "/portal/signup", "/portal/question
 // The main event page (its own top header + hero, per the luxury portal
 // redesign) — but not its subpages (/pay, /package), which still use the
 // sidebar shell.
-const EVENT_HOME_PATTERN = /^\/portal\/events\/[^/]+\/?$/;
+const EVENT_HOME_PATTERN = /^\/portal(\/events\/[^/]+(\/plan)?)?\/?$/;
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -35,7 +35,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       <Suspense fallback={null}>
         <PortalSidebarNav primaryEventId={primaryEventId} />
       </Suspense>
-      <div className="overflow-x-hidden pb-20 md:pb-0 md:pl-16">{children}</div>
+      <div className="overflow-x-clip pb-20 md:pb-0 md:pl-16">{children}</div>
       <Suspense fallback={null}>
         <PortalMobileTabBar primaryEventId={primaryEventId} />
       </Suspense>

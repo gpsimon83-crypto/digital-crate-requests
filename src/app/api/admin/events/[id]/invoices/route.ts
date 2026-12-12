@@ -42,6 +42,13 @@ export async function POST(req: NextRequest, { params }: Params) {
     const { data: u } = await (await createClient()).auth.getUser();
     const invoice = await linkInvoice(db, id, input, u.user?.id ?? null);
     await logActivity({ actorUserId: u.user?.id ?? null, actorLabel: u.user?.email ?? null, action: "invoice.linked", entityType: "event", entityId: id, eventId: id, metadata: { invoice: input.invoiceNumber, total: input.totalCents, paid: input.paidCents } });
+    // A retainer recorded paid in QuickBooks confirms an online booking whose agreement is signed.
+    try {
+      const { finalizeReservation } = await import("@/lib/plan/server");
+      await finalizeReservation(db, id);
+    } catch (err) {
+      console.error("plan finalize after invoice update failed", id, err);
+    }
     return NextResponse.json({ invoice });
   } catch (err) {
     const msg = errorMessage(err);

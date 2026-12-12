@@ -5,14 +5,15 @@ const base = { status: "inquiry", school: false, packageChosen: false, quoted: f
 const states = (j: ReturnType<typeof clientJourney>) => j.steps.map((s) => s.state).join(",");
 
 describe("client journey", () => {
-  it("starts at the package, with Build your package (or the school picker)", () => {
+  it("starts at the package: one name and one page for every event type", () => {
     const j = clientJourney(base);
     expect(j.current).toBe("package");
-    expect(j.action).toEqual({ label: "Build your package", path: "package" });
-    expect(clientJourney({ ...base, school: true }).action).toEqual({ label: "Choose a package", tab: "billing" });
+    expect(j.action).toEqual({ label: "Choose your package", path: "plan" });
+    expect(clientJourney({ ...base, school: true }).action).toEqual({ label: "Choose your package", path: "plan" });
+    expect(j.lock.items.map((x) => x.label)).toEqual(["Choose your package", "Sign your agreement", "Secure your date"]);
   });
   it("waits on the quote, then asks for a signature", () => {
-    expect(clientJourney({ ...base, packageChosen: true }).title).toMatch(/quote is on the way/);
+    expect(clientJourney({ ...base, packageChosen: true }).title).toMatch(/agreement is on the way/);
     const sign = clientJourney({ ...base, packageChosen: true, contractStatus: "sent" });
     expect(sign.action).toEqual({ label: "Review & sign", tab: "billing" });
     expect(clientJourney({ ...base, school: true, packageChosen: true, contractStatus: "sent", cannotSignPay: true }).action).toBeNull();
@@ -27,7 +28,8 @@ describe("client journey", () => {
   it("nothing paid yet asks for the deposit", () => {
     const j = clientJourney({ ...base, status: "confirmed", packageChosen: true, contractStatus: "signed", totalDueCents: 105000, balanceCents: 105000 });
     expect(j.current).toBe("payment");
-    expect(j.action?.label).toBe("Pay deposit");
+    expect(j.title).toBe("Secure your date");
+    expect(j.action?.label).toBe("Secure my date");
   });
   it("after the event, everything is done", () => {
     const j = clientJourney({ ...base, status: "ended", packageChosen: true, contractStatus: "signed", totalDueCents: 1000, paidCents: 1000 });
@@ -72,7 +74,7 @@ describe("lock in your date", () => {
     expect(j.steps.map((s) => [s.key, s.state])).toEqual([["package", "current"], ["contract", "todo"], ["payment", "todo"], ["planning", "todo"], ["event", "todo"]]);
     expect(j.lock.locked).toBe(false);
     expect(j.lock.items.map((x) => x.done)).toEqual([false, false, false]);
-    expect(j.action).toEqual({ label: "Build your package", path: "package" });
+    expect(j.action).toEqual({ label: "Choose your package", path: "plan" });
   });
 
   it("Confirmed with a quote but no signed contract waits on the contract, not planning", () => {

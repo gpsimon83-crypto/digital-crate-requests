@@ -4,9 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Bell, ChevronDown } from "lucide-react";
+import { Bell, ChevronDown, LogOut } from "lucide-react";
 
-export function PortalTopHeader({ eventId, firstName }: { eventId?: string; firstName: string | null }) {
+/**
+ * The client portal's top bar. exitHref: staff looking at a client's view get
+ * "Exit client view", straight back to the admin area (it also ends "Act as"
+ * on test projects). Clients never see it.
+ */
+export function PortalTopHeader({ eventId, firstName, exitHref }: { eventId?: string; firstName: string | null; exitHref?: string | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -37,6 +42,20 @@ export function PortalTopHeader({ eventId, firstName }: { eventId?: string; firs
       </div>
 
       <div className="flex items-center gap-4">
+        {exitHref && (
+          <button
+            type="button"
+            onClick={() => {
+              document.cookie = "dcdj_test_role=; path=/; max-age=0";
+              router.push(exitHref);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#4c86ff]/40 bg-[#eaf1ff] px-3 py-1.5 text-xs font-semibold text-[#24418a] hover:bg-[#dbe7ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4c86ff]"
+            data-testid="exit-client-view"
+            data-tour="exit-client-view"
+          >
+            <LogOut size={13} aria-hidden /> Exit client view
+          </button>
+        )}
         <Link href={eventId ? `/portal/events/${eventId}?tab=conversations` : "/portal"} aria-label="Conversations" className="text-muted hover:text-foreground">
           <Bell size={18} />
         </Link>

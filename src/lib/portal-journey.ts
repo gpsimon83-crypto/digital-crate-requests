@@ -51,13 +51,13 @@ export interface JourneyAction {
   label: string;
   tab?: PortalTab;
   /** A page outside the tabs (Build Your Package). */
-  path?: "package";
+  path?: "package" | "plan";
 }
 
 /** What holds the date: a package, a signed contract and the deposit. */
 export interface DateLock {
   locked: boolean;
-  items: { key: "package" | "contract" | "deposit"; label: string; done: boolean; action: JourneyAction | null }[];
+  items: { key: "package" | "contract" | "deposit"; label: string; detail: string; done: boolean; action: JourneyAction | null }[];
 }
 
 export interface Journey {
@@ -107,9 +107,9 @@ export function clientJourney(i: JourneyInput): Journey {
   const lock: DateLock = {
     locked: ended || (signed && (deposit || done.payment)),
     items: [
-      { key: "package", label: "Choose your package", done: done.package, action: done.package ? null : i.school ? { label: "Choose", tab: "billing" } : { label: "Choose", path: "package" } },
-      { key: "contract", label: "Sign the contract", done: done.contract, action: sent && !i.cannotSignPay ? { label: "Sign", tab: "billing" } : null },
-      { key: "deposit", label: "Pay the deposit", done: deposit || done.payment, action: !deposit && i.totalDueCents > 0 && !i.cannotSignPay ? { label: "Pay", tab: "billing" } : null }
+      { key: "package", label: "Choose your package", detail: "Compare packages and see your price", done: done.package, action: done.package ? null : { label: "Choose", path: "plan" } },
+      { key: "contract", label: "Sign your agreement", detail: "Review and sign online in minutes", done: done.contract, action: sent && !i.cannotSignPay ? { label: "Sign", tab: "billing" } : null },
+      { key: "deposit", label: "Secure your date", detail: "Your deposit makes the date yours", done: deposit || done.payment, action: !deposit && i.totalDueCents > 0 && !i.cannotSignPay ? { label: "Pay", tab: "billing" } : null }
     ]
   };
 
@@ -121,45 +121,45 @@ export function clientJourney(i: JourneyInput): Journey {
         steps,
         current,
         title: "Choose your package",
-        now: i.packageChosen ? "We have your request." : "Pick the package that fits your event.",
-        next: "Digital Crate DJs confirms availability and sends your quote. Your date is locked in once the contract is signed and the deposit is paid.",
-        action: i.school ? { label: "Choose a package", tab: "billing" } : { label: "Build your package", path: "package" }
+        now: i.packageChosen ? "We have your package request. Review it and see your price any time." : "Compare our packages side by side and see your price in minutes.",
+        next: "Then sign your agreement and secure your date with a deposit.",
+        action: { label: "Choose your package", path: "plan" }
       });
     case "contract":
       return sent
         ? j({
             steps,
             current,
-            title: "Sign your contract",
-            now: i.cannotSignPay ? "Your contract is ready. A staff member allowed to sign and pay needs to sign it." : "Your contract is ready to review and sign.",
-            next: "Then pay the deposit to lock in your date.",
+            title: "Sign your agreement",
+            now: i.cannotSignPay ? "Your agreement is ready. A staff member allowed to sign and pay needs to sign it." : "Your agreement is ready. Review it and sign online in a couple of minutes.",
+            next: "Then secure your date with your deposit.",
             action: i.cannotSignPay ? null : { label: "Review & sign", tab: "billing" }
           })
         : j({
             steps,
             current,
-            title: "Your quote is on the way",
-            now: "Digital Crate DJs is checking availability and preparing your quote and contract.",
-            next: "You'll get an email when it's ready to sign.",
+            title: "Your agreement is on the way",
+            now: "We're confirming your date and preparing your agreement.",
+            next: "You'll get an email as soon as it's ready to sign.",
             action: { label: "Message us", tab: "files" }
           });
     case "payment":
       return j({
         steps,
         current,
-        title: i.paidCents > 0 ? "Pay the balance" : "Pay your deposit",
-        now: i.cannotSignPay ? "Payments are made by staff allowed to sign and pay." : `${money(i.balanceCents)} due.`,
-        next: i.paidCents > 0 ? "Then your DJ reviews the plan before the day." : "Your deposit locks in your date.",
-        action: i.cannotSignPay ? null : { label: i.paidCents > 0 ? "Pay balance" : "Pay deposit", tab: "billing" }
+        title: i.paidCents > 0 ? "Pay your balance" : "Secure your date",
+        now: i.cannotSignPay ? "Payments are made by staff allowed to sign and pay." : i.paidCents > 0 ? `${money(i.balanceCents)} balance due.` : "Your deposit reserves your date. Pay securely online.",
+        next: i.paidCents > 0 ? "Then your DJ reviews the plan with you before the day." : "Then the fun part: planning your music and timeline.",
+        action: i.cannotSignPay ? null : { label: i.paidCents > 0 ? "Pay balance" : "Secure my date", tab: "billing" }
       });
     case "planning":
       return j({
         steps,
         current,
-        title: "Plan the music and timeline",
-        now: i.school ? "Add the timeline, load-in, contacts, songs and clean-edit rules." : "Add your must-play songs, do-not-play list and the day's timeline.",
+        title: "Let's plan your event",
+        now: i.school ? "Your date is secured. Start with the music and clean-edit rules, then the timeline and load-in." : "Your date is secured. Start with your music, then the day's timeline.",
         next: i.balanceCents > 0 ? `${money(i.balanceCents)} balance still due before the event.` : "Your DJ reviews everything before the day.",
-        action: { label: "Open the plan", tab: planTab }
+        action: { label: "Start planning", tab: planTab }
       });
     default:
       return j({

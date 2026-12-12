@@ -1,5 +1,6 @@
 "use client";
 
+import { OnlineBookingSettings } from "@/components/admin/online-booking-settings";
 import { PortalThemeSettings } from "@/components/admin/portal-theme-settings";
 import { DashLayoutList, SiteThemeList } from "@/components/admin/site-theme";
 import { PlaybookTimingSettings } from "@/components/admin/playbook-timing-settings";
@@ -305,6 +306,8 @@ function AdminSettingsPageInner() {
             <ChevronRight size={16} className="shrink-0 text-muted" />
           </GlassCard>
         </Link>
+
+        <OnlineBookingSettings />
 
         <PortalThemeSettings />
 

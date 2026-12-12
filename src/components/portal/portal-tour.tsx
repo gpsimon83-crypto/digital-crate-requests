@@ -51,7 +51,7 @@ export function TakeTourButton({ school }: { school: boolean }) {
 }
 
 /** First visit on this device: offer the walkthrough once. */
-export function TourOffer({ school, name }: { school: boolean; name: string | null }) {
+export function TourOffer({ school }: { school: boolean; /** No longer shown (the page header welcomes them by name); kept so callers needn't change. */ name?: string | null }) {
   const show = useSyncExternalStore(
     subscribe,
     () => !seen() && !tourRunning(),
@@ -62,7 +62,7 @@ export function TourOffer({ school, name }: { school: boolean; name: string | nu
     <div className="mb-4 flex flex-col gap-3 rounded-[14px] border border-gold/50 bg-gold/10 px-4 py-3 sm:flex-row sm:items-center" role="region" aria-label="Portal tour">
       <Compass size={20} className="hidden shrink-0 text-gold sm:block" aria-hidden />
       <p className="min-w-0 flex-1 text-sm">
-        <span className="font-semibold">Welcome{name ? `, ${name}` : ""}!</span> New here? Take a one-minute tour: where everything is, and what it takes to lock in your date.
+        <span className="font-semibold">New here?</span> Take a one-minute tour: where everything is, and the three steps to reserve your date.
       </p>
       <div className="flex shrink-0 gap-2">
         <button

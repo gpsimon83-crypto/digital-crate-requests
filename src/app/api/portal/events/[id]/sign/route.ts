@@ -44,6 +44,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       eventId: id
     });
     await runAutomations("contract_signed", id, req.nextUrl.origin);
+    // An online booking (Plan Your Event) confirms once the deposit is also verified.
+    try {
+      const { finalizeReservation } = await import("@/lib/plan/server");
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      await finalizeReservation(createAdminClient(), id);
+    } catch (err) {
+      console.error("plan finalize after signing failed", id, err);
+    }
 
     return NextResponse.json({ contract });
   } catch (err) {

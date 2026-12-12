@@ -24,7 +24,7 @@ import type { PortalHeroExtras } from "@/components/project/portal-hero-panel"; 
 import { PortalTopHeader } from "@/components/portal/portal-top-header";
 import { DjProfileCard } from "@/components/portal/dj-profile-card";
 import { ConversationPanel } from "@/components/portal/conversation-panel";
-import { NextStepsCard } from "@/components/portal/next-steps-card";
+import { planningItems } from "@/lib/portal-planning";
 import { PlanningChecklistCard } from "@/components/portal/planning-checklist-card";
 import { UpcomingMeetingCard, type PortalMeeting } from "@/components/portal/upcoming-meeting-card";
 import { ChangeOrdersPanel, type ChangeOrderData } from "@/components/project/change-orders-panel";
@@ -418,7 +418,6 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   const themeDark = PORTAL_THEMES.find((t) => t.id === theme)?.dark ?? false;
   const backdrop = backdropSettings(event.portal_hero_settings?.backdrop);
   const musicPlanOpen = !!event.wedding_music_plan_sent_at;
-  const balanceDue = !!balance && balance.balanceCents > 0;
   const tabHref = (tab: string) => `/portal/events/${id}?tab=${tab}`;
   const journey = clientJourney({
     status: event.status,
@@ -432,8 +431,28 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
     cannotSignPay: !!school && !school.canSignPay,
     startsAt: event.starts_at
   });
+  // Welcome the client by name; the type of event goes underneath (never an internal title like "Wedding inquiry").
+  const welcomeName = (isWedding && event.couple_display_name) || firstName || null;
+  const categoryLabel = (event.event_category && EVENT_CATEGORY_LABELS[event.event_category]) || null;
+  const eventSubtitle = event.event_type && (!categoryLabel || event.event_type.toLowerCase() !== categoryLabel.toLowerCase()) && !/inquiry/i.test(event.event_type) ? `${event.event_type}${categoryLabel ? ` · ${categoryLabel}` : ""}` : categoryLabel ? `Your ${categoryLabel.toLowerCase()}` : "Your event";
+  const planning = planningItems({
+    eventId: id,
+    school: !!school,
+    wedding: isWedding,
+    secured: journey.lock.locked,
+    qr: !!school?.liveRequests?.included,
+    startsAt: event.starts_at,
+    done: {
+      details: questionnaireCompleted,
+      music: !!(event.must_play?.length || (school?.music?.cues?.length ?? 0) > 0),
+      first_dance: !!weddingPlan.first_dance_song,
+      timeline: dayTimeline.filter((t) => t.label?.trim()).length > 1,
+      venue: !!(event.venue_load_in_notes || event.room),
+      meeting: meetings.length > 0
+    }
+  });
   const headerStats = [
-    { label: "Event type", value: (event.event_category && EVENT_CATEGORY_LABELS[event.event_category]) || event.event_type || "—" },
+    { label: "Package", value: (school?.requested?.name as string | undefined) ?? (event.package_snapshot as { name?: string } | null)?.name ?? "Not chosen yet" },
     { label: "Guests", value: event.expected_guests != null ? String(event.expected_guests) : "—" },
     { label: "Your DJ", value: event.djs?.display_name ?? "To be assigned" }
   ];
@@ -448,7 +467,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )}
 
-      <PortalTopHeader eventId={id} firstName={firstName} />
+      <PortalTopHeader eventId={id} firstName={firstName} exitHref={staffPreview ? `/admin/events/${id}` : null} />
       {staffPreview && (
         <div className="sticky top-0 z-40 border-b border-[#4c86ff]/30 bg-[#eaf1ff] px-4 py-2 text-center text-xs text-[#24418a]" data-tour="portal-preview-banner">
           {event.is_test ? (
@@ -477,6 +496,8 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
           ) : (
             <>Admin preview: you&apos;re seeing exactly what the client sees. Changes and payments here only work from the client&apos;s own login.</>
           )}
+          {" "}
+          <Link href={`/admin/events/${id}`} onClick={() => { document.cookie = "dcdj_test_role=; path=/; max-age=0"; }} className="ml-1 font-semibold underline underline-offset-2">Back to the project</Link>
         </div>
       )}
 
@@ -486,7 +507,6 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
             <ArrowLeft size={14} /> Your events
           </Link>
           <div className="flex items-center gap-3">
-            {firstName && <p className="hidden text-sm text-muted sm:block">Welcome back, {firstName}.</p>}
             <TakeTourButton school={!!school} />
           </div>
         </div>
@@ -498,8 +518,10 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
           photo={heroImage}
           uploaded={!!event.portal_hero_image_url}
           heroSettings={heroSettings}
-          eyebrow={headline ?? (isWedding ? "Your wedding" : isSchool ? "Your dance" : "Your event")}
+          eyebrow={headline ?? ""}
           title={displayName}
+          welcomeName={welcomeName}
+          subtitle={eventSubtitle}
           startsAt={event.starts_at}
           endsAt={event.ends_at ?? null}
           timezone={event.timezone}
@@ -510,7 +532,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         />
 
         <div className="mt-6">
-          <ClientJourneyPanel journey={journey} actionHref={(a) => (a.path === "package" ? `/portal/events/${id}/package` : tabHref(a.tab ?? "overview"))} />
+          <ClientJourneyPanel journey={journey} planning={planning} callHref={event.status === "declined" ? undefined : `/portal/events/${id}/plan?call=1`} actionHref={(a) => (a.path === "package" ? `/portal/events/${id}/package` : a.path === "plan" ? `/portal/events/${id}/plan` : tabHref(a.tab ?? "overview"))} />
         </div>
 
         <div className="mt-6" data-tour="portal-tabs">
@@ -573,23 +595,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
 
                 <UpcomingMeetingCard meetings={meetings} />
 
-                {!school && (
-                <NextStepsCard
-                  eventId={id}
-                  questionnaireCompleted={questionnaireCompleted}
-                  isWedding={isWedding}
-                  musicPlanOpen={musicPlanOpen}
-                  firstDanceSongSet={!!weddingPlan.first_dance_song}
-                  timelineSet={dayTimeline.some((t) => t.label?.trim())}
-                  contractAwaitingSignature={contract?.status === "sent"}
-                  balanceDue={balanceDue}
-                  onOpenMusic={() => goTo("music")}
-                  onOpenContracts={() => goTo("billing")}
-                  onOpenPayments={() => goTo("billing")}
-                />
-                )}
-
-                {isWedding && <PlanningChecklistCard eventId={id} />}
+                {isWedding && journey.lock.locked && <PlanningChecklistCard eventId={id} />}
 
                 <GlassCard className="flex flex-col gap-1">
                   <div className="mb-1 flex items-center justify-between">
