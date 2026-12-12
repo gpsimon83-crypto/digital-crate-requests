@@ -17,7 +17,9 @@ const VENUE_PREFIX = "/venue";
 
 const MFA_PATH = "/admin/security/two-factor";
 
-const PUBLIC_EXCEPTIONS = [LOGIN_PATH, SIGNUP_PATH, PORTAL_LOGIN_PATH, PORTAL_SIGNUP_PATH, VENUE_LOGIN_PATH];
+// /portal/tabs/: the portal's built-in design images (public/portal/tabs). Nothing private; they must load
+// without a session because the image optimizer fetches them without the visitor's cookies.
+const PUBLIC_EXCEPTIONS = [LOGIN_PATH, SIGNUP_PATH, PORTAL_LOGIN_PATH, PORTAL_SIGNUP_PATH, VENUE_LOGIN_PATH, "/portal/tabs/"];
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 

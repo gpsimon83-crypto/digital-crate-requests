@@ -35,6 +35,7 @@ export const UPDATES: UpdateEntry[] = [
       "The portal's opening page (Your events) now matches the event pages: same top bar, look and colors, with each event's booking progress and next step; staff opening the portal get a list of client portals",
       "Event page: \"Welcome, Andrea\" with the type of event underneath; one section with the next step, \"Reserve your date\" (Choose your package → Sign your agreement → Secure your date) and \"Plan your event\" (music, timeline, venue details, planning meeting, final review), which opens once the date is secured",
       "Schedule a planning call sits under the next step until the date is secured, noting that a call doesn't hold the date; after booking it's the planning meeting step",
+      "Event page: the tabs (Overview, Event Planner, Music & Requests, Booking & Billing, Messages & Files) sit at the top and stay in view; messages and your DJ come before the Venue and Event cards; the Your DJ placeholder photo loads again",
       "Staff looking at a client's view get Exit client view in the top bar (and Back to the project in the preview banner): straight back to the project, or the office from the portal home, ending Act as on test projects"
     ],
     link: { href: "/admin/settings", label: "Set up online booking" },

@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState, use as usePromise } from "react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { useSearchParams, useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
@@ -511,72 +512,48 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </div>
 
-        <TourOffer school={!!school} name={firstName} />
-        <GuidedTour />
-
-        <ClientEventHeader
-          photo={heroImage}
-          uploaded={!!event.portal_hero_image_url}
-          heroSettings={heroSettings}
-          eyebrow={headline ?? ""}
-          title={displayName}
-          welcomeName={welcomeName}
-          subtitle={eventSubtitle}
-          startsAt={event.starts_at}
-          endsAt={event.ends_at ?? null}
-          timezone={event.timezone}
-          venueName={event.venues?.name ?? null}
-          stats={headerStats}
-          messageHref={tabHref("files")}
-          dateConfirmed={journey.lock.locked ? true : ["confirmed", "live", "ended"].includes(event.status) ? "held" : false}
-        />
-
-        <div className="mt-6">
-          <ClientJourneyPanel journey={journey} planning={planning} callHref={event.status === "declined" ? undefined : `/portal/events/${id}/plan?call=1`} actionHref={(a) => (a.path === "package" ? `/portal/events/${id}/package` : a.path === "plan" ? `/portal/events/${id}/plan` : tabHref(a.tab ?? "overview"))} />
-        </div>
-
-        <div className="mt-6" data-tour="portal-tabs">
+        {/* The tabs come first: the page's menu. They stay in view while scrolling (staff previews have their banner pinned there instead). */}
+        <div className={cn("-mx-[4%] mb-6 border-b border-border bg-background/90 px-[4%] backdrop-blur", !staffPreview && "sticky top-0 z-30")} data-tour="portal-tabs">
           <Tabs items={school ? SCHOOL_TABS : TABS} active={activeTab} hrefFor={tabHref} emphasis />
         </div>
 
+        <TourOffer school={!!school} name={firstName} />
+        <GuidedTour />
+
+        {activeTab === "overview" ? (
+          <>
+          <ClientEventHeader
+            photo={heroImage}
+            uploaded={!!event.portal_hero_image_url}
+            heroSettings={heroSettings}
+            eyebrow={headline ?? ""}
+            title={displayName}
+            welcomeName={welcomeName}
+            subtitle={eventSubtitle}
+            startsAt={event.starts_at}
+            endsAt={event.ends_at ?? null}
+            timezone={event.timezone}
+            venueName={event.venues?.name ?? null}
+            stats={headerStats}
+            messageHref={tabHref("files")}
+            dateConfirmed={journey.lock.locked ? true : ["confirmed", "live", "ended"].includes(event.status) ? "held" : false}
+          />
+
+          <div className="mt-6">
+            <ClientJourneyPanel journey={journey} planning={planning} callHref={event.status === "declined" ? undefined : `/portal/events/${id}/plan?call=1`} actionHref={(a) => (a.path === "package" ? `/portal/events/${id}/package` : a.path === "plan" ? `/portal/events/${id}/plan` : tabHref(a.tab ?? "overview"))} />
+          </div>
+          </>
+        ) : (
+          <p className="mb-2 text-sm text-muted" data-testid="portal-tab-context">
+            <span className="font-display text-lg text-foreground">{eventSubtitle}</span>
+            {event.starts_at ? ` · ${new Date(event.starts_at).toLocaleDateString(undefined, { timeZone: event.timezone ?? undefined, weekday: "short", month: "short", day: "numeric", year: "numeric" })}` : ""}
+            {event.venues?.name ? ` · ${event.venues.name}` : ""}
+          </p>
+        )}
+
         {activeTab === "overview" && (
           <div className="mt-6 flex flex-col gap-6">
-            {!["confirmed", "live", "ended"].includes(event.status) && (
-              <div className="mb-6">
-                <RequestSummary
-                  submittedAt={event.created_at ?? null}
-                  statusLabel={event.status === "declined" ? "Not available" : school?.requested?.name ? `Package requested: ${school.requested.name}` : "Request received; waiting on Digital Crate DJs"}
-                  items={[
-                    { label: "Event", value: event.event_type },
-                    { label: "Date", value: event.starts_at ? new Date(event.starts_at).toLocaleDateString(undefined, { timeZone: event.timezone ?? undefined, weekday: "short", month: "short", day: "numeric", year: "numeric" }) : null },
-                    { label: "Time", value: event.starts_at ? `${new Date(event.starts_at).toLocaleTimeString(undefined, { timeZone: event.timezone ?? undefined, hour: "numeric", minute: "2-digit" })}${event.ends_at ? `–${new Date(event.ends_at).toLocaleTimeString(undefined, { timeZone: event.timezone ?? undefined, hour: "numeric", minute: "2-digit" })}` : ""}` : null },
-                    { label: "Venue", value: event.venues?.name ?? null },
-                    { label: "Room", value: event.room || "Not given yet" },
-                    { label: isSchool ? "Students" : "Guests", value: event.expected_guests != null ? String(event.expected_guests) : null },
-                    { label: "Package", value: school?.requested?.name ?? (event.package_snapshot as { name?: string } | null)?.name ?? null }
-                  ]}
-                />
-              </div>
-            )}
-            <ProjectDayCards
-              eventId={id}
-              isWedding={false}
-              venueName={event.venues?.name ?? null}
-              venueId={event.venue_id ?? null}
-              venuePhotoUrl={venueMedia?.coverUrl ?? null}
-              roomName={event.room ?? null}
-              isSchool={isSchool}
-              category={event.event_category}
-              startsAt={event.starts_at}
-              endsAt={event.ends_at ?? null}
-              timezone={event.timezone}
-              serviceType={event.service_type}
-              guests={event.expected_guests}
-              venueHref={tabHref(school ? "planner" : "music") + (school ? "" : "#music-logistics")}
-              eventHref={tabHref(school ? "planner" : "music")}
-            />
-
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]" data-tour="portal-communications">
               <div className="flex min-w-0 flex-col gap-6">
                 <ChangeOrdersPanel
                   changeOrders={changeOrders}
@@ -621,6 +598,23 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                     </p>
                   )}
                 </GlassCard>
+                {!["confirmed", "live", "ended"].includes(event.status) && (
+                  <div>
+                    <RequestSummary
+                      submittedAt={event.created_at ?? null}
+                      statusLabel={event.status === "declined" ? "Not available" : school?.requested?.name ? `Package requested: ${school.requested.name}` : "Request received; waiting on Digital Crate DJs"}
+                      items={[
+                        { label: "Event", value: event.event_type },
+                        { label: "Date", value: event.starts_at ? new Date(event.starts_at).toLocaleDateString(undefined, { timeZone: event.timezone ?? undefined, weekday: "short", month: "short", day: "numeric", year: "numeric" }) : null },
+                        { label: "Time", value: event.starts_at ? `${new Date(event.starts_at).toLocaleTimeString(undefined, { timeZone: event.timezone ?? undefined, hour: "numeric", minute: "2-digit" })}${event.ends_at ? `–${new Date(event.ends_at).toLocaleTimeString(undefined, { timeZone: event.timezone ?? undefined, hour: "numeric", minute: "2-digit" })}` : ""}` : null },
+                        { label: "Venue", value: event.venues?.name ?? null },
+                        { label: "Room", value: event.room || "Not given yet" },
+                        { label: isSchool ? "Students" : "Guests", value: event.expected_guests != null ? String(event.expected_guests) : null },
+                        { label: "Package", value: school?.requested?.name ?? (event.package_snapshot as { name?: string } | null)?.name ?? null }
+                      ]}
+                    />
+                  </div>
+                )}
               </div>
 
               <DjProfileCard
@@ -632,6 +626,25 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                 onStartConversation={() => goTo("files")}
               />
             </div>
+
+            <ProjectDayCards
+              eventId={id}
+              isWedding={false}
+              venueName={event.venues?.name ?? null}
+              venueId={event.venue_id ?? null}
+              venuePhotoUrl={venueMedia?.coverUrl ?? null}
+              roomName={event.room ?? null}
+              isSchool={isSchool}
+              category={event.event_category}
+              startsAt={event.starts_at}
+              endsAt={event.ends_at ?? null}
+              timezone={event.timezone}
+              serviceType={event.service_type}
+              guests={event.expected_guests}
+              venueHref={tabHref(school ? "planner" : "music") + (school ? "" : "#music-logistics")}
+              eventHref={tabHref(school ? "planner" : "music")}
+            />
+
           </div>
         )}
 
