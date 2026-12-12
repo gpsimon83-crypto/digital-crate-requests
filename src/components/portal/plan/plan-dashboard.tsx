@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { buildQuote, CAPABILITY_LABEL, isPriceable, money, NEED_QUESTIONS, recommend, type Answers, type Capability, type Need, type PlanPackage, type Quote } from "@/lib/plan/quote";
 import type { PlanView } from "@/lib/plan/view";
 
-type View = PlanView & { ready?: boolean; permissions: { staffPreview: boolean; canSignPay: boolean; canEdit: boolean } };
+type View = PlanView & { theme?: string; themeDark?: boolean; ready?: boolean; permissions: { staffPreview: boolean; canSignPay: boolean; canEdit: boolean } };
 
 const fmtDate = (iso: string | null, tz: string) => (iso ? new Date(iso).toLocaleDateString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Date to be confirmed");
 const fmtTime = (iso: string | null, tz: string) => (iso ? new Date(iso).toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }) : "");
@@ -57,6 +57,21 @@ export function PlanDashboard({ eventId }: { eventId: string }) {
   useEffect(() => {
     void load(true);
   }, [load]);
+
+  // Same color theme as the event page, on the whole page (top bar included).
+  const theme = view?.theme;
+  const themeDark = !!view?.themeDark;
+  useEffect(() => {
+    if (!theme) return;
+    const body = document.body;
+    body.dataset.portalTheme = theme;
+    if (themeDark) body.dataset.portalThemeDark = "";
+    else delete body.dataset.portalThemeDark;
+    return () => {
+      delete body.dataset.portalTheme;
+      delete body.dataset.portalThemeDark;
+    };
+  }, [theme, themeDark]);
 
   const locked = !!view?.plan.reservedAt || view?.state === "confirmed";
   const canEdit = !!view?.permissions.canEdit && !locked;
@@ -105,14 +120,14 @@ export function PlanDashboard({ eventId }: { eventId: string }) {
   const hoursNote = ev.hours && pkg?.hours && ev.hours > pkg.hours ? `Your booking is ${ev.hours} hours; ${pkg.name} includes ${pkg.hours}. DCDJs will confirm the extra time with your agreement, or add it below if it's listed.` : null;
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 pb-40 pt-6 md:px-8 lg:pb-12" data-tour="plan-page">
+    <div className="px-[4%] pb-32 pt-6 lg:pb-16" data-tour="plan-page" data-portal-theme={view.theme} data-portal-theme-dark={view.themeDark ? "" : undefined}>
       <Link href={`/portal/events/${eventId}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-gold">
         <ArrowLeft size={14} aria-hidden /> Your event
       </Link>
       <header className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[3px] text-gold">Plan your event</p>
-          <h1 className="mt-1 font-display text-3xl leading-tight sm:text-4xl">{ev.title}</h1>
+          <h1 className="mt-2 font-display text-4xl leading-[1.08] sm:text-[44px]">{ev.title}</h1>
         </div>
         {ev.isTest && <span className="rounded-full border border-dashed border-gold px-3 py-1 text-xs font-semibold text-gold">Test project · test data and test payments only</span>}
       </header>
@@ -247,7 +262,7 @@ export function PlanDashboard({ eventId }: { eventId: string }) {
       </div>
 
       {/* Phones: both actions stay in reach. */}
-      <div className="fixed inset-x-0 bottom-16 z-30 border-t border-black/10 bg-[var(--panel)]/95 px-4 py-3 backdrop-blur lg:hidden" data-testid="plan-mobile-bar">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-[var(--panel)]/95 px-4 py-3 backdrop-blur lg:hidden" data-testid="plan-mobile-bar">
         <div className="mx-auto flex max-w-xl items-center gap-2">
           <div className="min-w-0 flex-1">
             <p className="text-[11px] uppercase tracking-wide text-muted">{view.state === "confirmed" ? "Booked" : "Total"}</p>

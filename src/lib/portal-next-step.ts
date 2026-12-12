@@ -5,7 +5,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { clientJourney } from "@/lib/portal-journey";
+import { clientJourney, type Journey } from "@/lib/portal-journey";
 import { isSchoolEvent } from "@/lib/venue/school-server";
 import { computeBalance, type PaymentRow } from "@/lib/data/payments";
 import { listEventInvoices, withQuickBooksPaid } from "@/lib/data/invoices";
@@ -18,6 +18,9 @@ export interface NextStep {
   /** Step n of 5 (Package, Contract, Payment, Planning, Event day). */
   step: number;
   locked: boolean;
+  /** The same journey the event page shows (progress, date lock, next step). */
+  journey: Journey;
+  school: boolean;
 }
 
 type Ev = { id: string; status: string | null; starts_at: string | null; venue_id?: string | null; event_category?: string | null; package_id?: string | null; package_snapshot?: unknown; quoted_amount: number | null; final_amount: number | null; contract_status?: string | null };
@@ -42,5 +45,5 @@ export async function nextStepFor(db: SupabaseClient, ev: Ev, canSignPay = true)
   const base = `/portal/events/${ev.id}`;
   const a = j.action;
   const href = !a ? base : a.path === "plan" ? `${base}/plan` : a.path === "package" ? `${base}/package` : a.tab && a.tab !== "overview" ? `${base}?tab=${a.tab}` : base;
-  return { title: j.title, now: j.now, label: a?.label ?? null, href, step: ["package", "contract", "payment", "planning", "event"].indexOf(j.current) + 1, locked: j.lock.locked };
+  return { title: j.title, now: j.now, label: a?.label ?? null, href, step: ["package", "contract", "payment", "planning", "event"].indexOf(j.current) + 1, locked: j.lock.locked, journey: j, school };
 }

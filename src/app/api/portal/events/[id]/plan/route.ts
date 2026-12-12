@@ -7,6 +7,7 @@ import { planActor } from "@/lib/plan/actor";
 import { loadPlan, planCatalog, planSettings, savePlan } from "@/lib/plan/server";
 import { isSchoolEvent } from "@/lib/venue/school-server";
 import { buildQuote, NEED_QUESTIONS, type Answers } from "@/lib/plan/quote";
+import { PORTAL_THEMES, resolvePortalTheme } from "@/lib/portal-themes";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -19,7 +20,11 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
     const db = createAdminClient();
     const { ready } = await loadPlan(db, id);
     const view = await buildPlanView(db, access.event as PlanEvent, { finalize: true });
-    return NextResponse.json({ ...view, ready, permissions: { staffPreview: access.isStaffPreview, canSignPay: access.isStaffPreview ? access.canSignPay : access.canSignPay, canEdit: !access.isStaffPreview || !!access.actingAs } });
+    // The same color theme as the event page (event type, or the theme the office picked for this event).
+    const { data: ps } = await db.from("platform_settings").select("portal_theme_by_category").eq("id", true).maybeSingle();
+    const ev = access.event as { event_category?: string | null; portal_hero_settings?: { portalTheme?: string | null } | null };
+    const theme = resolvePortalTheme(ev.event_category as never, ev.portal_hero_settings?.portalTheme ?? null, ((ps as { portal_theme_by_category?: Record<string, string> } | null)?.portal_theme_by_category ?? {}) as never);
+    return NextResponse.json({ ...view, theme, themeDark: PORTAL_THEMES.find((t) => t.id === theme)?.dark ?? false, ready, permissions: { staffPreview: access.isStaffPreview, canSignPay: access.isStaffPreview ? access.canSignPay : access.canSignPay, canEdit: !access.isStaffPreview || !!access.actingAs } });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }

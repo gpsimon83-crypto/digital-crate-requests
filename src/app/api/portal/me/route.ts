@@ -61,7 +61,9 @@ export async function GET() {
     const db = createAdminClient();
     const events = await listClientEvents(client.id);
     const withSteps = await Promise.all((events ?? []).map(async (e) => ({ ...e, next: await nextStepFor(db, e).catch(() => null) })));
-    return NextResponse.json({ user: { email: user.email }, client, events: withSteps, staff: staff ? await staffDirectory() : null });
+    const { data: ps } = await db.from("platform_settings").select("portal_theme_by_category").eq("id", true).maybeSingle();
+    const portalThemeByCategory = ((ps as { portal_theme_by_category?: Record<string, string> } | null)?.portal_theme_by_category ?? {}) as Record<string, string>;
+    return NextResponse.json({ user: { email: user.email }, client, events: withSteps, portalThemeByCategory, staff: staff ? await staffDirectory() : null });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }

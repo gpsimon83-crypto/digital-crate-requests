@@ -1,10 +1,23 @@
 "use client";
 
-import { use as usePromise } from "react";
+import { use as usePromise, useEffect, useState } from "react";
+import { PortalTopHeader } from "@/components/portal/portal-top-header";
 import { PlanDashboard } from "@/components/portal/plan/plan-dashboard";
 
-/** Plan Your Event: choose a package, see the quote, reserve the date or book a planning call. */
+/** Plan Your Event: choose a package, see the quote, reserve the date or book a planning call. Same top bar as the event page. */
 export default function PlanYourEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = usePromise(params);
-  return <PlanDashboard eventId={id} />;
+  const [firstName, setFirstName] = useState<string | null>(null);
+  useEffect(() => {
+    fetch("/api/portal/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setFirstName(d?.client?.first_name ?? null))
+      .catch(() => undefined);
+  }, []);
+  return (
+    <div className="min-h-dvh bg-background">
+      <PortalTopHeader eventId={id} firstName={firstName} />
+      <PlanDashboard eventId={id} />
+    </div>
+  );
 }
