@@ -510,8 +510,17 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         />
 
         <div className="mt-6">
-          <ClientJourneyPanel journey={journey} actionHref={(a) => (a.path === "package" ? `/portal/events/${id}/package` : tabHref(a.tab ?? "overview"))} />
+          <ClientJourneyPanel journey={journey} actionHref={(a) => (a.path === "package" ? `/portal/events/${id}/package` : a.path === "plan" ? `/portal/events/${id}/plan` : tabHref(a.tab ?? "overview"))} />
         </div>
+        {!journey.lock.locked && event.status !== "declined" && (
+          <Link href={`/portal/events/${id}/plan`} className="mt-4 flex items-center gap-3 rounded-[16px] border border-gold/40 bg-gold/5 px-5 py-4 transition hover:border-gold" data-tour="portal-plan-link" data-testid="portal-plan-link">
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg">Plan your event</span>
+              <span className="block text-sm text-muted">Compare packages, see your quote, and reserve your date or book a planning call.</span>
+            </span>
+            <span className="text-sm font-semibold text-gold">Open</span>
+          </Link>
+        )}
 
         <div className="mt-6" data-tour="portal-tabs">
           <Tabs items={school ? SCHOOL_TABS : TABS} active={activeTab} hrefFor={tabHref} emphasis />

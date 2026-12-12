@@ -81,7 +81,7 @@ async function buildContractMergeContext(eventId: string, origin: string): Promi
   const { data: event } = await db
     .from("events")
     .select(
-      "id, event_code, title, event_type, starts_at, ends_at, quoted_amount, final_amount, djs(display_name), venues(name), clients(first_name, last_name, company_name)"
+      "id, event_code, title, event_type, starts_at, ends_at, timezone, quoted_amount, final_amount, deposit_amount, djs(display_name), venues(name), clients(first_name, last_name, company_name)"
     )
     .eq("id", eventId)
     .single();
@@ -90,7 +90,11 @@ async function buildContractMergeContext(eventId: string, origin: string): Promi
 
   const { data: payments } = await db.from("payments").select("amount_cents, kind").eq("event_id", eventId).eq("status", "succeeded");
   const totalDueCents = Math.round((e.final_amount ?? e.quoted_amount ?? 0) * 100);
-  const depositCents = (payments ?? []).filter((p) => p.kind === "deposit").reduce((s, p) => s + p.amount_cents, 0);
+  // The deposit received, else the deposit due (so an agreement issued before payment states the amount).
+  const depositPaid = (payments ?? []).filter((p) => p.kind === "deposit").reduce((s, p) => s + p.amount_cents, 0);
+  const depositCents = depositPaid || Math.round(Number((e as { deposit_amount?: number | null }).deposit_amount ?? 0) * 100);
+  // Dates and times in the event's own time zone, not the server's.
+  const timeZone = (e as { timezone?: string | null }).timezone || "America/Chicago";
   const paidCents = (payments ?? []).reduce((s, p) => s + p.amount_cents, 0);
   const balanceCents = Math.max(0, totalDueCents - paidCents);
 
@@ -102,10 +106,10 @@ async function buildContractMergeContext(eventId: string, origin: string): Promi
     clientFullName: clientName,
     eventType: e.event_type ?? undefined,
     eventDate: e.starts_at
-      ? new Date(e.starts_at).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })
+      ? new Date(e.starts_at).toLocaleDateString("en-US", { timeZone, weekday: "long", month: "long", day: "numeric", year: "numeric" })
       : undefined,
-    eventTime: e.starts_at ? new Date(e.starts_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : undefined,
-    eventEndTime: e.ends_at ? new Date(e.ends_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : undefined,
+    eventTime: e.starts_at ? new Date(e.starts_at).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" }) : undefined,
+    eventEndTime: e.ends_at ? new Date(e.ends_at).toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit" }) : undefined,
     venueName: e.venues?.name ?? undefined,
     djName: e.djs?.display_name ?? undefined,
     totalAmount: totalDueCents ? `$${(totalDueCents / 100).toFixed(2)}` : undefined,

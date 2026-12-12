@@ -1,11 +1,14 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { devMemoryDb, memoryAdminClient } from "@/lib/dev/memory-db";
 
 /**
  * Service-role client for server-only API routes. Bypasses RLS, so this
  * must never be imported into client components. Add RLS policies before
  * exposing any of this data through user-scoped clients.
  */
-export function createAdminClient() {
+export function createAdminClient(): SupabaseClient {
+  // Local previews only (never production): an in-memory database with test data.
+  if (devMemoryDb()) return memoryAdminClient() as unknown as SupabaseClient;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 

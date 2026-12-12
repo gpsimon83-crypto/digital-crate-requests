@@ -41,6 +41,13 @@ export async function POST(req: NextRequest) {
       afterPayment: async (eventId, kind, amountCents, intentId) => {
         await logActivity({ actorLabel: "Stripe", action: "payment.received", entityType: "payment", entityId: intentId, eventId, metadata: { kind, amountCents } });
         await runAutomations("payment_received", eventId, origin, { payment_kind: kind });
+        // A verified deposit confirms an online booking whose agreement is signed.
+        try {
+          const { finalizeReservation } = await import("@/lib/plan/server");
+          await finalizeReservation(createAdminClient(), eventId);
+        } catch (err) {
+          console.error("plan finalize after Stripe payment failed", eventId, err);
+        }
       }
     });
     return NextResponse.json({ received: true, result: r.result }, { status: r.status });

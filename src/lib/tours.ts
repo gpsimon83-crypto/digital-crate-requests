@@ -18,6 +18,11 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-12-plan-your-event": [
+    { path: "/admin/settings", target: '[data-tour="online-booking-settings"]', title: "Online booking", body: "What clients get when they reserve their date in Plan Your Event: the deposit due today, how many days a saved quote holds its prices, and the agreement template they sign. Without a template, you'll send the agreement by hand when someone reserves." },
+    { path: "/admin/settings", target: '[data-tour="online-booking-settings"]', title: "Deposits go through QuickBooks", body: "When a client signs, you get an alert to create the deposit invoice in QuickBooks and link it on the project as the retainer, with its pay link. Record it paid there and the booking confirms itself. Nothing is confirmed before the agreement is signed and the deposit is recorded." },
+    { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "See what the client sees", body: "Open the client portal, then Plan your event: package questions, comparison, add-ons, the quote with Reserve My Date and Schedule a Planning Call. Planning calls land in this project's meetings with the quote and the client's questions in the notes.", waitHint: "Open any project." }
+  ],
   "2026-12-11-portal-steps-need-records": [
     { path: "/admin/events/*", target: '[data-tour="project-header"]', title: "Confirmed isn't paid", body: "Setting a project to Confirmed means the date is available. The client's portal now ticks Package, Contract and Payment only when there's a package or quote, a signed contract and money received." },
     { path: "/admin/events/*", target: '[data-tour="project-tabs"]', title: "Send the pricing", body: "Until then the client sees Build your package (and \"Date available · not locked in yet\" by the date), so they can choose a package and see prices. Add a quote and send the contract from this project as usual." },

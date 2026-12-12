@@ -101,9 +101,14 @@ export async function middleware(request: NextRequest) {
     }
   );
 
+  // Local previews only (never production): the preview's test user, from its cookies.
+  const devUser =
+    process.env.NODE_ENV !== "production" && process.env.DEV_MEMORY_DB === "1" && request.cookies.get("dev_user")?.value
+      ? { id: request.cookies.get("dev_user")!.value, app_metadata: { role: request.cookies.get("dev_role")?.value } as Record<string, unknown> }
+      : null;
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = devUser ? { data: { user: devUser } } : await supabase.auth.getUser();
 
   if (!user) {
     const loginUrl = new URL(needsVenueAuth ? VENUE_LOGIN_PATH : needsPortalAuth ? PORTAL_LOGIN_PATH : LOGIN_PATH, request.url);
@@ -115,7 +120,7 @@ export async function middleware(request: NextRequest) {
   // the venue portal; every other area sends them back to it.
   // School staff (also venue logins) open their school's dances in the client
   // portal; the portal's API checks they belong to that school on every call.
-  const schoolDancePage = /^\/portal\/events\/[0-9a-f-]{36}(\/(pay|package))?\/?$/i.test(pathname);
+  const schoolDancePage = /^\/portal\/events\/[0-9a-f-]{36}(\/(pay|package|plan))?\/?$/i.test(pathname);
   if (user.app_metadata?.role === "venue" && !needsVenueAuth && !schoolDancePage) {
     return NextResponse.redirect(new URL(VENUE_PREFIX, request.url));
   }
@@ -143,7 +148,7 @@ export async function middleware(request: NextRequest) {
     // (so a stolen password alone can't open /admin); required for every
     // staff account only when ADMIN_MFA_REQUIRED=true. The two-factor page
     // itself stays reachable so nobody is locked out of setting it up.
-    if (!pathname.startsWith(MFA_PATH)) {
+    if (!pathname.startsWith(MFA_PATH) && !devUser) {
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       const hasFactor = aal?.nextLevel === "aal2";
       const verified = aal?.currentLevel === "aal2";

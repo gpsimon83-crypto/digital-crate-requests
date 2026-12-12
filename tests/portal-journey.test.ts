@@ -5,11 +5,11 @@ const base = { status: "inquiry", school: false, packageChosen: false, quoted: f
 const states = (j: ReturnType<typeof clientJourney>) => j.steps.map((s) => s.state).join(",");
 
 describe("client journey", () => {
-  it("starts at the package, with Build your package (or the school picker)", () => {
+  it("starts at the package, with Build your package (or Plan your event for schools)", () => {
     const j = clientJourney(base);
     expect(j.current).toBe("package");
     expect(j.action).toEqual({ label: "Build your package", path: "package" });
-    expect(clientJourney({ ...base, school: true }).action).toEqual({ label: "Choose a package", tab: "billing" });
+    expect(clientJourney({ ...base, school: true }).action).toEqual({ label: "Plan your event", path: "plan" });
   });
   it("waits on the quote, then asks for a signature", () => {
     expect(clientJourney({ ...base, packageChosen: true }).title).toMatch(/quote is on the way/);

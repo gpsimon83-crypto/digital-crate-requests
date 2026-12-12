@@ -19,6 +19,24 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-12-plan-your-event",
+    date: "2026-12-12",
+    area: "CRM",
+    title: "Plan Your Event: clients pick a package, see their quote and reserve their date",
+    summary: "A new page in the client portal, starting with school dances: guided package choice, side-by-side comparison, add-ons, a live quote, Reserve My Date and Schedule a Planning Call.",
+    bullets: [
+      "Pre-fills the date, venue, hours and guest count from the booking, asks about advance QR song requests, upgraded lighting and uplighting, and a separate sound area, then recommends the least expensive package that covers them",
+      "School tiers: Essentials $850, Experience $1,050, Premier $1,350 (3 hours each; migration 0084 updates School Essentials / Plus / Signature)",
+      "Add-ons use your catalog prices; anything a package already includes shows Included and is never charged twice",
+      "Choices and the quote save as the client goes; a saved quote holds its prices for the days you set",
+      "Reserve My Date checks the date, shows the total, deposit today and balance, issues your agreement, then the deposit is paid on the QuickBooks invoice you link as the retainer. The booking confirms itself only when the agreement is signed and the deposit is recorded",
+      "Schedule a Planning Call books an open time from your scheduler and puts the saved quote, add-ons and the client's questions in the meeting notes; it doesn't reserve the date",
+      "After booking: amount paid, balance, and the next planning steps (music, student requests, timeline, venue details, final review)"
+    ],
+    link: { href: "/admin/settings", label: "Set up online booking" },
+    action: "Run migration 0084, then set the deposit, quote days and agreement template in Company Settings → Online booking."
+  },
+  {
     id: "2026-12-11-portal-steps-need-records",
     date: "2026-12-11",
     area: "CRM",

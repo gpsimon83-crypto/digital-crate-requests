@@ -51,7 +51,7 @@ export interface JourneyAction {
   label: string;
   tab?: PortalTab;
   /** A page outside the tabs (Build Your Package). */
-  path?: "package";
+  path?: "package" | "plan";
 }
 
 /** What holds the date: a package, a signed contract and the deposit. */
@@ -107,7 +107,7 @@ export function clientJourney(i: JourneyInput): Journey {
   const lock: DateLock = {
     locked: ended || (signed && (deposit || done.payment)),
     items: [
-      { key: "package", label: "Choose your package", done: done.package, action: done.package ? null : i.school ? { label: "Choose", tab: "billing" } : { label: "Choose", path: "package" } },
+      { key: "package", label: "Choose your package", done: done.package, action: done.package ? null : i.school ? { label: "Choose", path: "plan" } : { label: "Choose", path: "package" } },
       { key: "contract", label: "Sign the contract", done: done.contract, action: sent && !i.cannotSignPay ? { label: "Sign", tab: "billing" } : null },
       { key: "deposit", label: "Pay the deposit", done: deposit || done.payment, action: !deposit && i.totalDueCents > 0 && !i.cannotSignPay ? { label: "Pay", tab: "billing" } : null }
     ]
@@ -123,7 +123,7 @@ export function clientJourney(i: JourneyInput): Journey {
         title: "Choose your package",
         now: i.packageChosen ? "We have your request." : "Pick the package that fits your event.",
         next: "Digital Crate DJs confirms availability and sends your quote. Your date is locked in once the contract is signed and the deposit is paid.",
-        action: i.school ? { label: "Choose a package", tab: "billing" } : { label: "Build your package", path: "package" }
+        action: i.school ? { label: "Plan your event", path: "plan" } : { label: "Build your package", path: "package" }
       });
     case "contract":
       return sent
