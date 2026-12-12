@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-12-addon-prices-per-package",
+    date: "2026-12-12",
+    area: "CRM",
+    title: "Add-on prices per package, and packages lowest to highest",
+    summary: "An add-on can now cost a different amount on each package, so a smaller package plus add-ons never undercuts a bigger one.",
+    bullets: [
+      "Services → edit a package: for each add-on, tick Included or set its price on that package (blank = its normal price)",
+      "Each add-on shows the package's total with it, next to the next package up, and flags any that would cost less than that package without including the add-on",
+      "Clients choosing their package see packages from lowest to highest price, and add-on prices for the package they picked",
+      "Migration 0085: Elite includes Ceremony, Wireless Headset Microphones, Cocktail Hour and Room Uplighting; Premium includes Cocktail Hour"
+    ],
+    link: { href: "/admin/services", label: "Open Services" },
+    action: "Run migration 0085 in Supabase, then set Ceremony (and any other add-on) prices on The Hits and Premium."
+  },
+  {
     id: "2026-12-12-plan-your-event",
     date: "2026-12-12",
     area: "CRM",

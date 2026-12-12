@@ -10,7 +10,7 @@ import { loadAdminCatalog } from "@/lib/data/catalog";
 import { categorySlugFor } from "@/lib/catalog-recommend";
 import { listEventInvoices, quickBooksRetainerPaidCents } from "@/lib/data/invoices";
 import { confirmBooking, supabaseConfirmDeps } from "@/lib/security/booking-confirmation";
-import type { Answers, Capability, DepositPolicy, PlanAddon, PlanPackage, Quote } from "./quote";
+import { byPrice, type Answers, type Capability, type DepositPolicy, type PlanAddon, type PlanPackage, type Quote } from "./quote";
 
 export interface PlanSettings {
   enabled: boolean;
@@ -88,8 +88,9 @@ export async function planCatalog(db: SupabaseClient, event: { event_category?: 
       hours: p.hours,
       features: p.features,
       entitlements: entById.get(p.id) ?? {},
-      included_addon_ids: p.included_addon_ids.filter((id) => addonIds.has(id))
-    }))
+      included_addon_ids: p.included_addon_ids.filter((id) => addonIds.has(id)),
+      addon_prices: Object.fromEntries(Object.entries(p.addon_prices ?? {}).filter(([id]) => addonIds.has(id)))
+    })).sort(byPrice)
   };
 }
 

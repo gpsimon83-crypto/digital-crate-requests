@@ -8,7 +8,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { cn } from "@/lib/utils";
-import { buildQuote, CAPABILITY_LABEL, isPriceable, money, NEED_QUESTIONS, recommend, type Answers, type Capability, type Need, type PlanPackage, type Quote } from "@/lib/plan/quote";
+import { addonPriceOn, buildQuote, CAPABILITY_LABEL, isPriceable, money, NEED_QUESTIONS, recommend, type Answers, type Capability, type Need, type PlanPackage, type Quote } from "@/lib/plan/quote";
 import type { PlanView } from "@/lib/plan/view";
 
 type View = PlanView & { theme?: string; themeDark?: boolean; ready?: boolean; permissions: { staffPreview: boolean; canSignPay: boolean; canEdit: boolean } };
@@ -238,7 +238,7 @@ export function PlanDashboard({ eventId }: { eventId: string }) {
             <GlassCard className="flex flex-col gap-3" data-tour="plan-addons">
               <div>
                 <h2 className="font-display text-xl">Add-ons</h2>
-                <p className="text-sm text-muted">Anything your package already includes is marked Included and never charged twice.</p>
+                <p className="text-sm text-muted">{pkg ? `Prices shown with ${pkg.name}. Anything it already includes is marked Included and never charged twice.` : "Choose a package to see add-on prices with it. Anything a package already includes is never charged twice."}</p>
               </div>
               <ul className="flex flex-col divide-y divide-black/10">
                 {view.catalog.addons.map((a) => {
@@ -258,7 +258,7 @@ export function PlanDashboard({ eventId }: { eventId: string }) {
                         <p className="font-medium">{a.name}</p>
                         {a.description && <p className="text-xs text-muted">{a.description}</p>}
                       </div>
-                      {included ? <span className="rounded-full bg-status-approved/15 px-2 py-0.5 text-xs font-semibold text-status-approved">Included in {pkg?.name}</span> : <span className="text-sm font-semibold">{money(Math.round(a.price * 100))}</span>}
+                      {included ? <span className="rounded-full bg-status-approved/15 px-2 py-0.5 text-xs font-semibold text-status-approved">Included in {pkg?.name}</span> : <span className="text-right text-sm font-semibold">{money(Math.round(addonPriceOn(pkg, a) * 100))}{pkg && <span className="block text-[11px] font-normal text-muted">with {pkg.name}</span>}</span>}
                     </li>
                   );
                 })}

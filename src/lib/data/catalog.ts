@@ -41,6 +41,8 @@ export type AdminPackage = {
   categories: { category_id: string; position: number }[];
   /** Add-ons it already includes. */
   included_addon_ids: string[];
+  /** Add-on prices on this package, where they differ from the add-on's normal price (migration 0085). */
+  addon_prices?: Record<string, number>;
 } & Partial<PayoutFields>;
 
 export type AdminAddon = {
@@ -73,6 +75,10 @@ export async function loadAdminCatalog(db: Db, { withPayout }: { withPayout: boo
     db.from("package_addons").select("id, name, description, price, position, is_active").order("position"),
     db.from("addon_category_links").select("addon_id, category_id")
   ]);
+  // Per-package add-on prices (migration 0085); none before it runs.
+  const pp = await db.from("package_addon_prices").select("package_id, addon_id, price");
+  const priceRows = (pp.error ? [] : (pp.data ?? [])) as { package_id: string; addon_id: string; price: number | string }[];
+  const pricesFor = (packageId: string) => Object.fromEntries(priceRows.filter((r) => r.package_id === packageId).map((r) => [r.addon_id, Number(r.price)]));
   if (missing(cats.error) || missing(pkgs.error) || missing(links.error)) {
     // Before migration 0066: show the old flat list so nothing disappears.
     const [p, a] = await Promise.all([db.from("packages").select("id, name, description, price, hours, features, is_active, position").order("position"), db.from("package_addons").select("id, name, description, price, position, is_active").order("position")]);
@@ -81,7 +87,7 @@ export async function loadAdminCatalog(db: Db, { withPayout }: { withPayout: boo
     return {
       ready: false,
       categories: [],
-      packages: (p.data ?? []).map((r) => ({ ...(r as Omit<AdminPackage, "pricing_type" | "quote_before_payment" | "categories" | "included_addon_ids">), pricing_type: "fixed", quote_before_payment: false, categories: [], included_addon_ids: [] })),
+      packages: (p.data ?? []).map((r) => ({ ...(r as Omit<AdminPackage, "pricing_type" | "quote_before_payment" | "categories" | "included_addon_ids" | "addon_prices">), pricing_type: "fixed", quote_before_payment: false, categories: [], included_addon_ids: [], addon_prices: {} })),
       addons: (a.data ?? []).map((r) => ({ ...(r as Omit<AdminAddon, "category_ids">), category_ids: [] }))
     };
   }
@@ -92,14 +98,15 @@ export async function loadAdminCatalog(db: Db, { withPayout }: { withPayout: boo
   return {
     ready: true,
     categories: (cats.data ?? []) as Category[],
-    packages: ((pkgs.data ?? []) as unknown as (Omit<AdminPackage, "categories" | "included_addon_ids"> & { features: unknown })[]).map((p) => ({
+    packages: ((pkgs.data ?? []) as unknown as (Omit<AdminPackage, "categories" | "included_addon_ids" | "addon_prices"> & { features: unknown })[]).map((p) => ({
       ...p,
       price: Number(p.price),
       hours: p.hours == null ? null : Number(p.hours),
       features: Array.isArray(p.features) ? (p.features as unknown[]).filter((f): f is string => typeof f === "string") : [],
       ...(withPayout && p.payout_percent != null ? { payout_percent: Number(p.payout_percent) } : {}),
       categories: linkRows.filter((l) => l.package_id === p.id).map((l) => ({ category_id: l.category_id, position: l.position })),
-      included_addon_ids: inclRows.filter((i) => i.package_id === p.id).map((i) => i.addon_id)
+      included_addon_ids: inclRows.filter((i) => i.package_id === p.id).map((i) => i.addon_id),
+      addon_prices: pricesFor(p.id)
     })),
     addons: ((addons.data ?? []) as AdminAddon[]).map((a) => ({ ...a, price: Number(a.price), category_ids: aLinks.filter((l) => l.addon_id === a.id).map((l) => l.category_id) }))
   };
@@ -171,7 +178,7 @@ type Ok<T> = { ok: true; value: T } | { ok: false; error: string };
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : undefined);
 
 /** Package fields an admin can edit. Only keys present in the body are returned. */
-export function parsePackageInput(b: Record<string, unknown>, { creating, canManagePayout }: { creating: boolean; canManagePayout: boolean }): Ok<{ row: Record<string, unknown>; categoryIds?: string[]; includedAddonIds?: string[] }> {
+export function parsePackageInput(b: Record<string, unknown>, { creating, canManagePayout }: { creating: boolean; canManagePayout: boolean }): Ok<{ row: Record<string, unknown>; categoryIds?: string[]; includedAddonIds?: string[]; addonPrices?: Record<string, number> }> {
   const row: Record<string, unknown> = {};
   if ("name" in b || creating) {
     const n = str(b.name, 120);
@@ -227,7 +234,32 @@ export function parsePackageInput(b: Record<string, unknown>, { creating, canMan
     }
   }
   const ids = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x)))] : undefined);
-  return { ok: true, value: { row, categoryIds: "categoryIds" in b ? ids(b.categoryIds) ?? [] : undefined, includedAddonIds: "includedAddonIds" in b ? ids(b.includedAddonIds) ?? [] : undefined } };
+  let addonPrices: Record<string, number> | undefined;
+  if ("addonPrices" in b) {
+    addonPrices = {};
+    const raw = b.addonPrices && typeof b.addonPrices === "object" ? (b.addonPrices as Record<string, unknown>) : {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (!/^[0-9a-f-]{36}$/i.test(k) || v === null || v === "") continue;
+      const n = Number(String(v).replace(/[$,]/g, ""));
+      if (!Number.isFinite(n) || n < 0 || n > 1_000_000) return { ok: false, error: "Add-on prices are dollar amounts of 0 or more." };
+      addonPrices[k] = Math.round(n * 100) / 100;
+    }
+  }
+  return { ok: true, value: { row, categoryIds: "categoryIds" in b ? ids(b.categoryIds) ?? [] : undefined, includedAddonIds: "includedAddonIds" in b ? ids(b.includedAddonIds) ?? [] : undefined, addonPrices } };
+}
+
+/** Replace a package's add-on prices (only the ones that differ from the add-on's normal price are kept). */
+export async function setAddonPrices(db: Db, packageId: string, prices: Record<string, number>) {
+  const del = await db.from("package_addon_prices").delete().eq("package_id", packageId);
+  if (del.error) {
+    if (missing(del.error)) throw new Error("Per-package add-on prices need migration 0085. Run it in Supabase, then save again.");
+    throw del.error;
+  }
+  const rows = Object.entries(prices).map(([addon_id, price]) => ({ package_id: packageId, addon_id, price }));
+  if (rows.length) {
+    const ins = await db.from("package_addon_prices").insert(rows);
+    if (ins.error) throw ins.error;
+  }
 }
 
 /** Replace a package's categories, keeping its order where it stays and putting it last where it's new. */

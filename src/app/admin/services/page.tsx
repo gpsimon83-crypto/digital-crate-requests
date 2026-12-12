@@ -289,6 +289,8 @@ function PackageDrawer({ pkg, catalog, defaultCategoryId, onClose, onSaved }: { 
   const [newFeature, setNewFeature] = useState("");
   const [categoryIds, setCategoryIds] = useState<string[]>(pkg ? pkg.categories.map((c) => c.category_id) : defaultCategoryId ? [defaultCategoryId] : []);
   const [included, setIncluded] = useState<string[]>(pkg?.included_addon_ids ?? []);
+  // Add-on prices on this package ("" = the add-on's normal price).
+  const [addonPrices, setAddonPrices] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(pkg?.addon_prices ?? {}).map(([k, v]) => [k, String(v)])));
   const [quoteFirst, setQuoteFirst] = useState(pkg?.quote_before_payment ?? false);
   const [payoutType, setPayoutType] = useState<"percent" | "flat">(pkg?.payout_type ?? "percent");
   const [percent, setPercent] = useState(String(pkg?.payout_percent ?? STANDARD_PERCENT));
@@ -325,7 +327,13 @@ function PackageDrawer({ pkg, catalog, defaultCategoryId, onClose, onSaved }: { 
       hours: hours === "" ? null : Number(hours),
       features: newFeature.trim() ? [...features, newFeature.trim()] : features,
       quoteBeforePayment: quoteFirst,
-      includedAddonIds: included
+      includedAddonIds: included,
+      // Only prices that differ from the add-on's normal price, and never on an included add-on.
+      addonPrices: Object.fromEntries(
+        Object.entries(addonPrices)
+          .filter(([id, v]) => v.trim() !== "" && !included.includes(id) && Number(v.replace(/[$,]/g, "")) !== catalog.addons.find((a) => a.id === id)?.price)
+          .map(([id, v]) => [id, Number(v.replace(/[$,]/g, ""))])
+      )
     };
     if (catalog.ready) body.categoryIds = categoryIds;
     if (catalog.money.manage) Object.assign(body, { payoutType, payoutPercent: Number(percent) || 0, payoutFlatCents: payoutType === "flat" ? parseDollars(flat) : (pkg?.payout_flat_cents ?? null), eligibleServiceCents: parseDollars(eligible), thirdPartyFeeCents: parseDollars(thirdParty) });
@@ -445,18 +453,49 @@ function PackageDrawer({ pkg, catalog, defaultCategoryId, onClose, onSaved }: { 
 
         {catalog.addons.length > 0 && (
           <fieldset>
-            <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Add-ons this package includes</legend>
-            <div className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Add-ons on this package</legend>
+            <p className="mb-2 text-xs text-muted">Tick Included if this package already covers it (never charged again). Otherwise set what it costs on this package; leave blank for its normal price. The total shows next to your other packages, so a smaller package plus add-ons doesn&apos;t undercut a bigger one.</p>
+            <div className="flex flex-col divide-y divide-border rounded-[10px] border border-border" data-tour="package-addon-prices">
               {catalog.addons
-                .filter((a) => a.is_active || included.includes(a.id))
-                .map((a) => (
-                  <label key={a.id} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" className="h-4 w-4 accent-[var(--gold)]" checked={included.includes(a.id)} onChange={(e) => setIncluded((ids) => (e.target.checked ? [...ids, a.id] : ids.filter((x) => x !== a.id)))} />
-                    {a.name} <span className="text-muted">({dollars(Math.round(a.price * 100))} on its own)</span>
-                  </label>
-                ))}
+                // Add-ons offered in this package's categories (an add-on with no categories is offered everywhere), plus any already included.
+                .filter((a) => included.includes(a.id) || (a.is_active && (a.category_ids.length === 0 || !catalog.ready || a.category_ids.some((c) => categoryIds.includes(c)))))
+                .map((a) => {
+                  const inc = included.includes(a.id);
+                  const own = addonPrices[a.id] ?? "";
+                  const addCents = parseDollars(own) ?? Math.round(a.price * 100);
+                  const totalCents = clientCents + addCents;
+                  // Other packages in the same categories, for comparison.
+                  const others = catalog.packages.filter((o) => o.id !== pkg?.id && o.is_active && o.pricing_type !== "quote" && o.categories.some((c) => categoryIds.includes(c.category_id)));
+                  // The next package up (by price): a smaller package plus this add-on shouldn't cost less than it when it doesn't even include the add-on.
+                  const nextUp = others.filter((o) => Math.round(o.price * 100) > clientCents).sort((x, y) => x.price - y.price)[0];
+                  const undercuts = !inc && pricingType !== "quote" && nextUp && totalCents < Math.round(nextUp.price * 100) && !nextUp.included_addon_ids.includes(a.id) ? [nextUp] : [];
+                  const covers = others.filter((o) => o.included_addon_ids.includes(a.id));
+                  return (
+                    <div key={a.id} className="flex flex-col gap-1.5 px-3 py-2.5">
+                      <div className="flex flex-wrap items-center gap-3 text-sm">
+                        <span className="min-w-0 flex-1 font-medium">{a.name} <span className="font-normal text-muted">({dollars(Math.round(a.price * 100))} normally)</span></span>
+                        <label className="flex items-center gap-1.5 text-xs">
+                          <input type="checkbox" className="h-4 w-4 accent-[var(--gold)]" checked={inc} onChange={(e) => setIncluded((ids) => (e.target.checked ? [...ids, a.id] : ids.filter((x) => x !== a.id)))} />
+                          Included
+                        </label>
+                        {!inc && (
+                          <label className="flex items-center gap-1.5 text-xs">
+                            On this package $
+                            <input value={own} onChange={(e) => setAddonPrices((m) => ({ ...m, [a.id]: e.target.value }))} placeholder={String(a.price)} inputMode="decimal" aria-label={`${a.name} price on this package`} className="h-8 w-20 rounded-[8px] border border-border bg-panel px-2 text-sm focus:border-gold focus:outline-none" />
+                          </label>
+                        )}
+                      </div>
+                      {!inc && pricingType !== "quote" && clientCents > 0 && (
+                        <p className={cn("text-xs", undercuts.length ? "text-status-pending" : "text-muted")}>
+                          With this package: {dollars(totalCents)}
+                          {undercuts.length > 0 && ` · less than ${undercuts.map((o) => `${o.name} (${dollars(Math.round(o.price * 100))})`).join(", ")}, which ${undercuts.length > 1 ? "don't" : "doesn't"} include it`}
+                          {covers.length > 0 && ` · included in ${covers.map((o) => `${o.name} (${dollars(Math.round(o.price * 100))})`).join(", ")}`}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
-            <p className="mt-1 text-xs text-muted">Shown to clients as Included, and never charged again on top of this package.</p>
           </fieldset>
         )}
 

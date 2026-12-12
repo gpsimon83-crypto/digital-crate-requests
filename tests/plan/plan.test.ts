@@ -198,3 +198,32 @@ describe("Reserve My Date route: expired quotes, unavailable dates, retries", as
     expect(devStore().tables.event_plans[0].reserved_at).toBeUndefined();
   });
 });
+
+describe("add-on prices per package, and package order", async () => {
+  const { addonPriceOn, byPrice } = await import("@/lib/plan/quote");
+  const { parsePackageInput } = await import("@/lib/data/catalog");
+  const hits = pkg("hits", "The Hits", 1800, {}, []);
+  const premium = pkg("prem", "Premium", 2250, {}, ["cocktail"]);
+  const elite = pkg("elite", "Elite", 2700, {}, ["cer", "cocktail"]);
+  const band = { ...pkg("band", "Live Band + DJ", 6500, {}), pricing_type: "starting_at" as const };
+  const quoted = { ...pkg("q", "Custom", 0, {}), pricing_type: "quote" as const, price: null };
+  const cer: PlanAddon = { id: "cer", name: "Ceremony", description: "", price: 250 };
+
+  it("sorts lowest price first, quote-priced last", () => {
+    expect([elite, quoted, band, premium, hits].sort(byPrice).map((p) => p.name)).toEqual(["The Hits", "Premium", "Elite", "Live Band + DJ", "Custom"]);
+  });
+  it("uses the add-on's price on that package, else its normal price", () => {
+    const hitsPriced = { ...hits, addon_prices: { cer: 650 } };
+    expect(addonPriceOn(hitsPriced, cer)).toBe(650);
+    expect(addonPriceOn(premium, cer)).toBe(250);
+    expect(buildQuote({ pkg: hitsPriced, addons: [cer], addonIds: ["cer"], policy: null, eventDepositDollars: null }).totalCents).toBe(245000);
+    // Included on Elite: never charged, whatever price is set.
+    expect(buildQuote({ pkg: { ...elite, addon_prices: { cer: 999 } }, addons: [cer], addonIds: ["cer"], policy: null, eventDepositDollars: null }).totalCents).toBe(270000);
+  });
+  it("the editor's add-on prices are validated", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const ok = parsePackageInput({ addonPrices: { [id]: "$650", bad: 5, ["22222222-2222-4222-8222-222222222222"]: "" } }, { creating: false, canManagePayout: false });
+    expect(ok.ok && ok.value.addonPrices).toEqual({ [id]: 650 });
+    expect(parsePackageInput({ addonPrices: { [id]: -5 } }, { creating: false, canManagePayout: false }).ok).toBe(false);
+  });
+});

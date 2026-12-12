@@ -32,6 +32,20 @@ export interface PlanPackage {
   entitlements: Partial<Record<Capability, boolean>>;
   /** Catalog add-ons the package already includes. */
   included_addon_ids: string[];
+  /** Add-on prices on this package where they differ from the add-on's normal price. */
+  addon_prices?: Record<string, number>;
+}
+
+/** What an add-on costs on this package: its price there, else its normal price. */
+export function addonPriceOn(pkg: PlanPackage | null, addon: PlanAddon): number {
+  return pkg?.addon_prices?.[addon.id] ?? addon.price;
+}
+
+/** Lowest price first; packages priced by quote last. */
+export function byPrice(a: PlanPackage, b: PlanPackage): number {
+  const pa = a.pricing_type !== "quote" && a.price != null ? a.price : Infinity;
+  const pb = b.pricing_type !== "quote" && b.price != null ? b.price : Infinity;
+  return pa - pb || a.name.localeCompare(b.name);
 }
 
 export interface PlanAddon {
@@ -124,7 +138,7 @@ export function buildQuote(input: { pkg: PlanPackage; addons: PlanAddon[]; addon
       dropped.push(id);
       continue;
     }
-    lines.push({ kind: "addon", id, name: a.name, cents: cents(a.price) });
+    lines.push({ kind: "addon", id, name: a.name, cents: cents(addonPriceOn(pkg, a)) });
   }
   for (const id of pkg.included_addon_ids) {
     const a = input.addons.find((x) => x.id === id);

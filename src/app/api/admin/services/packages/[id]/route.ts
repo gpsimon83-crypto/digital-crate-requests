@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parsePackageInput, setLinks, setPackageCategories } from "@/lib/data/catalog";
+import { parsePackageInput, setAddonPrices, setLinks, setPackageCategories } from "@/lib/data/catalog";
 import { moneyAccess } from "@/lib/money-access";
 import { errorMessage } from "@/lib/error-message";
 
@@ -19,8 +19,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const money = await moneyAccess();
   const parsed = parsePackageInput(b, { creating: false, canManagePayout: money.manage });
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-  const { row, categoryIds, includedAddonIds } = parsed.value;
-  if (!Object.keys(row).length && !categoryIds && !includedAddonIds) return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+  const { row, categoryIds, includedAddonIds, addonPrices } = parsed.value;
+  if (!Object.keys(row).length && !categoryIds && !includedAddonIds && !addonPrices) return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
   try {
     const db = createAdminClient();
     if (Object.keys(row).length) {
@@ -29,6 +29,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     if (categoryIds) await setPackageCategories(db, id, categoryIds);
     if (includedAddonIds) await setLinks(db, "package_included_addons", "package_id", id, "addon_id", includedAddonIds);
+    if (addonPrices) await setAddonPrices(db, id, addonPrices);
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });

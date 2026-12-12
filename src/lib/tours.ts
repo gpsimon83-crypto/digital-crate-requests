@@ -18,6 +18,10 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-12-addon-prices-per-package": [
+    { path: "/admin/services", target: '[data-tour="services-packages"], main', title: "Your packages", body: "Edit a package to set what its add-ons cost on it. Clients see packages from lowest to highest price." },
+    { path: "/admin/services", target: '[data-tour="package-addon-prices"]', title: "Add-ons on this package", body: "Tick Included if this package already covers an add-on, or set its price on this package (blank = its normal price). The line under each shows the total with it next to the next package up, and flags any that would cost less than that package without including the add-on.", waitHint: "Click Edit on a package, then scroll to Add-ons on this package." }
+  ],
   "2026-12-12-plan-your-event": [
     { path: "/admin/settings", target: '[data-tour="online-booking-settings"]', title: "Online booking", body: "What clients get when they reserve their date online (Choose your package): the deposit due today, how many days a saved quote holds its prices, and the agreement template they sign. Without a template, you'll send the agreement by hand when someone reserves." },
     { path: "/admin/settings", target: '[data-tour="online-booking-settings"]', title: "Deposits go through QuickBooks", body: "When a client signs, you get an alert to create the deposit invoice in QuickBooks and link it on the project as the retainer, with its pay link. Record it paid there and the booking confirms itself. Nothing is confirmed before the agreement is signed and the deposit is recorded." },
