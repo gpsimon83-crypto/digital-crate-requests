@@ -22,7 +22,7 @@ export const UPDATES: UpdateEntry[] = [
     id: "2026-12-12-plan-your-event",
     date: "2026-12-12",
     area: "CRM",
-    title: "Plan Your Event: clients pick a package, see their quote and reserve their date",
+    title: "Choose your package: clients pick a package, see their quote and reserve their date",
     summary: "A new page in the client portal, starting with school dances: guided package choice, side-by-side comparison, add-ons, a live quote, Reserve My Date and Schedule a Planning Call.",
     bullets: [
       "Pre-fills the date, venue, hours and guest count from the booking, asks about advance QR song requests, upgraded lighting and uplighting, and a separate sound area, then recommends the least expensive package that covers them",
@@ -32,7 +32,9 @@ export const UPDATES: UpdateEntry[] = [
       "Reserve My Date checks the date, shows the total, deposit today and balance, issues your agreement, then the deposit is paid on the QuickBooks invoice you link as the retainer. The booking confirms itself only when the agreement is signed and the deposit is recorded",
       "Schedule a Planning Call books an open time from your scheduler and puts the saved quote, add-ons and the client's questions in the meeting notes; it doesn't reserve the date",
       "After booking: amount paid, balance, and the next planning steps (music, student requests, timeline, venue details, final review)",
-      "The portal's opening page (Your events) now matches the event pages: same top bar, look and colors, with each event's booking progress and next step; staff opening the portal get a list of client portals with Client view and Plan Your Event"
+      "The portal's opening page (Your events) now matches the event pages: same top bar, look and colors, with each event's booking progress and next step; staff opening the portal get a list of client portals",
+      "Event page: \"Welcome, Andrea\" with the type of event underneath; one section with the next step, \"Reserve your date\" (Choose your package → Sign your agreement → Secure your date) and \"Plan your event\" (music, timeline, venue details, planning meeting, final review), which opens once the date is secured",
+      "Schedule a planning call sits under the next step until the date is secured, noting that a call doesn't hold the date; after booking it's the planning meeting step"
     ],
     link: { href: "/admin/settings", label: "Set up online booking" },
     action: "Run migration 0084, then set the deposit, quote days and agreement template in Company Settings → Online booking."

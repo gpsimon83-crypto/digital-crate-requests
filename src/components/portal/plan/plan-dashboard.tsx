@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CalendarCheck, CalendarDays, Check, CheckCircle2, Clock, ExternalLink, Loader2, MapPin, MessageSquare, Phone, QrCode, Sparkles, Users } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,17 @@ export function PlanDashboard({ eventId }: { eventId: string }) {
   useEffect(() => {
     void load(true);
   }, [load]);
+  // "Schedule a planning call" links elsewhere in the portal open the call booking here.
+  const searchParams = useSearchParams();
+  const callFromLink = searchParams.get("call") === "1";
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!callFromLink || !view || opened.current) return;
+    opened.current = true;
+    // Opened from a "Schedule a planning call" link: show the booking straight away.
+    const t = setTimeout(() => setCallOpen(true), 0);
+    return () => clearTimeout(t);
+  }, [callFromLink, view]);
 
   // Same color theme as the event page, on the whole page (top bar included).
   const theme = view?.theme;
@@ -126,7 +138,7 @@ export function PlanDashboard({ eventId }: { eventId: string }) {
       </Link>
       <header className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[3px] text-gold">Plan your event</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[3px] text-gold">Choose your package</p>
           <h1 className="mt-2 font-display text-4xl leading-[1.08] sm:text-[44px]">{ev.title}</h1>
         </div>
         {ev.isTest && <span className="rounded-full border border-dashed border-gold px-3 py-1 text-xs font-semibold text-gold">Test project · test data and test payments only</span>}
@@ -268,7 +280,7 @@ export function PlanDashboard({ eventId }: { eventId: string }) {
             <p className="text-[11px] uppercase tracking-wide text-muted">{view.state === "confirmed" ? "Booked" : "Total"}</p>
             <p className="font-display text-lg leading-none">{liveQuote ? money(liveQuote.totalCents) : "—"}</p>
           </div>
-          <Button size="sm" variant="secondary" onClick={() => setCallOpen(true)} disabled={!view.savedQuote || view.state === "confirmed"}>
+          <Button size="sm" variant="secondary" onClick={() => setCallOpen(true)}>
             <Phone size={14} aria-hidden /> Call
           </Button>
           <Button size="sm" variant="primary" onClick={() => setReserveOpen(true)} disabled={!view.savedQuote || view.state === "confirmed"}>
@@ -383,10 +395,10 @@ function QuoteSummary({ view, quote, pkg, saving, saveError, onReserve, onCall }
           <Button variant="cta" className="w-full justify-center" onClick={onReserve} disabled={!view.savedQuote || saving === "saving"} data-tour="plan-reserve" data-testid="plan-reserve">
             {inProgress ? "Continue booking" : "Reserve My Date"}
           </Button>
-          <Button variant="secondary" className="w-full justify-center" onClick={onCall} disabled={!view.savedQuote || saving === "saving"} data-tour="plan-call" data-testid="plan-call">
+          <Button variant="secondary" className="w-full justify-center" onClick={onCall} disabled={saving === "saving"} data-tour="plan-call" data-testid="plan-call">
             <Phone size={15} aria-hidden /> Schedule a Planning Call
           </Button>
-          <p className="text-xs text-muted">A planning call is a chance to talk it through. It doesn&apos;t reserve your date; reserving takes the agreement and deposit.</p>
+          <p className="text-xs text-muted">A planning call is a chance to talk it through. It doesn&apos;t hold your date; your agreement and deposit do.</p>
           {!view.permissions.canSignPay && !view.permissions.staffPreview && <p className="text-xs text-muted">Reserving needs a school staff member allowed to sign and pay. You can save this quote and book a call.</p>}
         </div>
       )}
@@ -670,7 +682,7 @@ function CallDrawer({ view, eventId, onClose, onView }: { view: View; eventId: s
   return (
     <SideDrawer open onClose={onClose} title="Schedule a planning call" subtitle="Talk through your quote with Digital Crate DJs">
       <div className="flex flex-col gap-4" data-testid="call-drawer">
-        <p className="rounded-[12px] border border-black/10 p-3 text-sm text-muted">A planning call doesn&apos;t reserve your date. We&apos;ll have your saved quote ({view.savedQuote?.packageName}, {view.savedQuote ? money(view.savedQuote.totalCents) : ""}) and your questions in front of us, and you can come back to this same quote after the call.</p>
+        <p className="rounded-[12px] border border-black/10 p-3 text-sm text-muted">{view.state === "confirmed" ? "Walk through your plan with us: music, timeline and the details of the day." : <>A planning call doesn&apos;t hold your date; your agreement and deposit do. {view.savedQuote ? <>We&apos;ll have your saved quote ({view.savedQuote.packageName}, {money(view.savedQuote.totalCents)}) and your questions in front of us, and you can come back to this same quote after the call.</> : "Choose a package first if you can, so we can talk through your price."}</>}</p>
         {view.call ? (
           <div className="flex flex-col gap-3 text-sm" data-testid="call-done">
             <p className="flex items-center gap-2 font-semibold text-status-approved"><CheckCircle2 size={18} aria-hidden /> Call booked</p>

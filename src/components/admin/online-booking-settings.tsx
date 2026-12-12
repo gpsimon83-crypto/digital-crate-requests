@@ -41,7 +41,7 @@ export function OnlineBookingSettings() {
         <CalendarCheck size={18} className="mt-0.5 shrink-0 text-gold" />
         <div className="flex-1">
           <p className="text-sm font-semibold">Online booking</p>
-          <p className="text-xs text-muted">What Plan Your Event uses when a client reserves their date: the deposit due today, how long a saved quote holds its prices, and the agreement they sign. A booking is confirmed only after the agreement is signed and the deposit is recorded.</p>
+          <p className="text-xs text-muted">What clients get when they reserve their date online (Choose your package in the portal): the deposit due today, how long a saved quote holds its prices, and the agreement they sign. A booking is confirmed only after the agreement is signed and the deposit is recorded.</p>
         </div>
         <ToggleSwitch checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} label="Allow online booking" />
       </div>

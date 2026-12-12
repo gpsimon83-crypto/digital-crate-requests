@@ -39,7 +39,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   try {
     const db = createAdminClient();
     const { plan, ready } = await loadPlan(db, id);
-    if (!ready) return NextResponse.json({ error: "Plan Your Event needs migration 0084. Ask Digital Crate DJs to finish setting it up." }, { status: 503 });
+    if (!ready) return NextResponse.json({ error: "Online booking needs migration 0084. Ask Digital Crate DJs to finish setting it up." }, { status: 503 });
     if (plan?.reserved_at) return NextResponse.json({ error: "Your booking is already in progress, so the package can't change here. Message Digital Crate DJs to change it." }, { status: 409 });
     const school = await isSchoolEvent(db, who.event);
     const [catalog, settings] = await Promise.all([planCatalog(db, who.event, school), planSettings(db)]);

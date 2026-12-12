@@ -28,11 +28,10 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   try {
     const db = createAdminClient();
     const { plan, ready } = await loadPlan(db, id);
-    if (!ready) return NextResponse.json({ error: "Plan Your Event needs migration 0084. Ask Digital Crate DJs to finish setting it up." }, { status: 503 });
-    if (!plan?.quote) return NextResponse.json({ error: "Save your quote first, so DCDJs can review it before the call." }, { status: 400 });
+    if (!ready) return NextResponse.json({ error: "Online booking needs migration 0084. Ask Digital Crate DJs to finish setting it up." }, { status: 503 });
 
     // One upcoming planning call at a time: a repeat (double-click) returns it.
-    if (plan.call_meeting_id) {
+    if (plan?.call_meeting_id) {
       const { data: m } = await db.from("event_meetings").select("id, status, ends_at").eq("id", plan.call_meeting_id).maybeSingle();
       const cur = m as { status: string; ends_at: string } | null;
       if (cur && cur.status === "scheduled" && Date.parse(cur.ends_at) > Date.now()) return NextResponse.json({ repeated: true, view: await buildPlanView(db, who.event) });
@@ -41,28 +40,28 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const slot = await slotAvailable(b.date, b.time);
     if (!slot.ok) return NextResponse.json({ error: slot.error }, { status: slot.status });
 
-    const q = plan.quote;
-    const lines = q.lines.map((l) => `• ${l.name}: ${l.kind === "included" ? "included" : money(l.cents)}`).join("\n");
+    const q = plan?.quote ?? null;
+    const lines = q ? q.lines.map((l) => `• ${l.name}: ${l.kind === "included" ? "included" : money(l.cents)}`).join("\n") : "";
     const notes = [
-      `Planning call booked from Plan Your Event by ${who.clientName}${who.email ? ` (${who.email})` : ""}.`,
+      `Planning call booked from the client portal by ${who.clientName}${who.email ? ` (${who.email})` : ""}.`,
       `This call does not reserve the date.`,
       ``,
-      `Saved quote (${q.packageName}):`,
-      lines,
-      `Total ${money(q.totalCents)} · deposit ${money(q.depositCents)} · balance ${money(q.balanceCents)}${plan.quote_expires_at ? ` · quote valid until ${plan.quote_expires_at.slice(0, 10)}` : ""}`,
+      ...(q
+        ? [`Saved quote (${q.packageName}):`, lines, `Total ${money(q.totalCents)} · deposit ${money(q.depositCents)} · balance ${money(q.balanceCents)}${plan?.quote_expires_at ? ` · quote valid until ${plan.quote_expires_at.slice(0, 10)}` : ""}`]
+        : ["No package chosen yet."]),
       ``,
       `Questions from the client:`,
-      questions || plan.answers?.questions || "(none)",
+      questions || plan?.answers?.questions || "(none)",
       ``,
       `Client's quote: /portal/events/${id}/plan`
     ].join("\n");
 
     const meeting = await createMeeting(id, { startsAt: slot.start.toISOString(), endsAt: slot.end.toISOString(), location: "Phone or video call", notes, createdBy: who.userId });
-    await savePlan(db, id, { call_meeting_id: meeting.id, answers: { ...plan.answers, questions: questions || plan.answers?.questions } }, who.userId);
-    await logActivity({ actorUserId: who.userId, actorLabel: who.email, action: "plan.call_booked", entityType: "event", entityId: id, eventId: id, metadata: { meetingId: meeting.id, startsAt: meeting.starts_at, totalCents: q.totalCents } });
+    await savePlan(db, id, { call_meeting_id: meeting.id, answers: { ...(plan?.answers ?? {}), questions: questions || plan?.answers?.questions } }, who.userId);
+    await logActivity({ actorUserId: who.userId, actorLabel: who.email, action: "plan.call_booked", entityType: "event", entityId: id, eventId: id, metadata: { meetingId: meeting.id, startsAt: meeting.starts_at, totalCents: q?.totalCents ?? null } });
     await alertStaffOfSubmission({
       title: `Planning call booked: ${who.event.title ?? "an event"}`,
-      body: `${who.clientName} booked a planning call for ${b.date} at ${b.time} about ${q.packageName} (${money(q.totalCents)}). Their quote and questions are in the meeting notes. The date isn't reserved yet.`,
+      body: `${who.clientName} booked a planning call for ${b.date} at ${b.time}${q ? ` about ${q.packageName} (${money(q.totalCents)})` : ""}. Their ${q ? "quote and " : ""}questions are in the meeting notes.${q ? " The date isn't reserved yet." : ""}`,
       eventId: id,
       origin: req.nextUrl.origin
     });

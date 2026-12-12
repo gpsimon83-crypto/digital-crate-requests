@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlanItem } from "@/lib/portal-planning";
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, CalendarDays, Check, Clock, Hourglass, Lock, MapPin, MessageCircle } from "lucide-react";
 import { mergeHeroSettings, type HeroSettings } from "@/lib/hero-settings";
@@ -32,6 +33,8 @@ export function ClientEventHeader({
   venueName,
   stats,
   messageHref,
+  welcomeName,
+  subtitle,
   dateConfirmed
 }: {
   photo: string;
@@ -46,6 +49,10 @@ export function ClientEventHeader({
   venueName: string | null;
   stats: { label: string; value: string }[];
   messageHref: string;
+  /** Who we're welcoming ("Andrea"); the headline becomes "Welcome, Andrea". */
+  welcomeName?: string | null;
+  /** The type of event under the headline ("Your wedding", "Winter Formal · School dance"). */
+  subtitle?: string | null;
   /** The date stays "Requested" until the booking is confirmed. */
   /** true = locked in (contract signed and deposit in); "held" = the office confirmed the date but it isn't locked in yet. */
   dateConfirmed?: boolean | "held";
@@ -63,8 +70,9 @@ export function ClientEventHeader({
         aria-label=""
       />
       <div className="flex flex-col justify-center lg:px-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[3px] text-gold">{eyebrow}</p>
-        <h1 className="mt-2 font-display text-4xl leading-[1.08] sm:text-[44px]">{title}</h1>
+        {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[3px] text-gold">{eyebrow}</p>}
+        <h1 className={cn("font-display text-4xl leading-[1.08] sm:text-[44px]", eyebrow && "mt-2")} data-testid="portal-welcome">{welcomeName ? `Welcome, ${welcomeName}` : title}</h1>
+        {(subtitle || welcomeName) && <p className="mt-1.5 font-display text-xl italic text-gold sm:text-2xl" data-testid="portal-subtitle">{subtitle ?? title}</p>}
         <Link href={messageHref} className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-gold/60 px-3 py-1 text-xs font-semibold text-gold hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
           <MessageCircle size={13} aria-hidden /> Message your DJ
         </Link>
@@ -116,109 +124,106 @@ export function ClientEventHeader({
 }
 
 /**
- * The client's progress, laid out like the admin Booking panel but read-only:
- * the steps on a rail, then where things stand and the one next action.
+ * The client's one place to look: the next step (with a planning call as
+ * the quieter option before the date is secured), then "Reserve your date"
+ * (package, agreement, deposit) and "Plan your event", which opens once the
+ * date is secured.
  */
-export function ClientJourneyPanel({ journey, actionHref }: { journey: Journey; actionHref: (a: NonNullable<Journey["action"]>) => string }) {
+export function ClientJourneyPanel({ journey, actionHref, planning, callHref }: { journey: Journey; actionHref: (a: NonNullable<Journey["action"]>) => string; planning?: PlanItem[]; callHref?: string }) {
   const index = journey.steps.findIndex((s) => s.key === journey.current);
   const a = journey.action;
+  const secured = journey.lock.locked;
+  const doneCount = journey.lock.items.filter((x) => x.done).length;
   return (
     <section className="rounded-[16px] border border-border bg-panel/95 shadow-[var(--shadow-card)] backdrop-blur-sm" aria-label="Your booking" data-tour="portal-journey">
-      <div className="flex flex-col gap-3 px-5 pb-3 pt-4 md:flex-row md:items-start md:gap-6 md:px-6">
-        <h2 className="shrink-0 pt-0.5 font-display text-2xl leading-none">Your booking</h2>
-        <ol className="relative grid min-w-0 flex-1 pt-1" style={{ gridTemplateColumns: `repeat(${journey.steps.length}, minmax(0, 1fr))` }} aria-label="Booking progress">
-          <span aria-hidden className="pointer-events-none absolute top-[13px] h-px bg-[var(--taupe)]" style={{ left: `${50 / journey.steps.length}%`, right: `${50 / journey.steps.length}%` }} />
-          {journey.steps.map((s) => (
-            <li key={s.key} className="relative flex flex-col items-center gap-2" aria-current={s.state === "current" ? "step" : undefined}>
-              <span
-                aria-hidden
-                className={cn(
-                  "flex h-[19px] w-[19px] items-center justify-center rounded-full border text-[10px]",
-                  s.state === "done" ? "border-gold bg-gold text-[var(--on-gold,#1a140a)]" : s.state === "current" ? "border-2 border-gold bg-[var(--panel)]" : "border-[var(--taupe)] bg-[var(--panel)]"
-                )}
-              >
-                {s.state === "done" && <Check size={11} strokeWidth={3} />}
-              </span>
-              <span className={cn("text-center text-[12px] leading-tight sm:text-[13px]", s.state === "current" ? "font-bold text-gold" : s.state === "done" ? "text-foreground" : "text-foreground/60")}>
-                {s.label}
-                <span className="sr-only">{s.state === "done" ? " (done)" : s.state === "current" ? " (current)" : ""}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
+      <div className="flex flex-col gap-4 px-5 py-5 md:flex-row md:items-center md:gap-6 md:px-6" aria-live="polite">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-semibold uppercase tracking-[2.5px] text-gold">Your next step{index >= 0 && <span className="ml-2 font-normal normal-case tracking-normal text-muted">Step {index + 1} of {journey.steps.length}</span>}</p>
+          <p className="mt-1 font-display text-[28px] leading-tight" data-testid="journey-title">{journey.title}</p>
+          <p className="mt-1 text-sm leading-relaxed text-foreground/90 sm:text-[15px]">{journey.now}</p>
+          {journey.next && <p className="text-sm text-muted">{journey.next}</p>}
+        </div>
+        <div className="flex shrink-0 flex-col items-stretch gap-2 md:items-end">
+          {a && (
+            <Link
+              href={actionHref(a)}
+              className="inline-flex items-center justify-center gap-2.5 rounded-[12px] px-6 py-3 text-[15px] font-semibold text-[var(--on-gold)] shadow-[0_8px_24px_-10px_var(--gold)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] sm:text-base"
+              style={{ background: "linear-gradient(160deg, var(--gold-light), var(--gold) 60%)" }}
+              data-tour="portal-next-action"
+            >
+              {a.label} <ArrowRight size={17} aria-hidden />
+            </Link>
+          )}
+          {!secured && callHref && (
+            <Link href={callHref} className="text-center text-sm font-medium text-gold underline-offset-2 hover:underline md:text-right" data-testid="journey-call">
+              Questions first? Schedule a planning call
+            </Link>
+          )}
+        </div>
       </div>
+      {!secured && callHref && <p className="-mt-2 px-5 pb-4 text-xs text-muted md:px-6 md:text-right">A planning call doesn&apos;t hold your date. Your deposit does.</p>}
       <div className="mx-5 h-px bg-border md:mx-6" aria-hidden />
-      <DateLockRow lock={journey.lock} actionHref={actionHref} />
-      <div className="mx-5 h-px bg-border md:mx-6" aria-hidden />
-      <div className="flex flex-col gap-4 px-5 py-4 md:flex-row md:items-center md:gap-6 md:px-6" aria-live="polite">
-        <div className="shrink-0 md:min-w-[220px]">
-          <p className="text-[10px] font-semibold uppercase tracking-[2.5px] text-muted">Next step</p>
-          <p className="mt-1 font-display text-[26px] leading-tight">
-            {journey.title}
-            {index >= 0 && <span className="ml-2 align-middle font-sans text-xs font-normal text-muted">Step {index + 1} of {journey.steps.length}</span>}
-          </p>
+      <div className="grid grid-cols-1 gap-0 md:grid-cols-2">
+        <div className="px-5 py-4 md:px-6" data-tour="portal-date-lock">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="font-display text-xl">Reserve your date</h3>
+            <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", secured ? "bg-status-approved/15 text-status-approved" : "bg-gold/10 text-gold")}>{secured ? "Secured" : `${doneCount} of 3 done`}</span>
+          </div>
+          <ol className="flex flex-col gap-2">
+            {journey.lock.items.map((it, n) => {
+              const current = !secured && !it.done && journey.lock.items.findIndex((x) => !x.done) === n;
+              const body = (
+                <>
+                  <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", it.done ? "border-gold bg-gold text-[var(--on-gold)]" : current ? "border-2 border-gold text-gold" : "border-[var(--taupe)] text-muted")} aria-hidden>
+                    {it.done ? <Check size={13} strokeWidth={3} /> : n + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block text-sm font-semibold", !it.done && !current && "text-foreground/70")}>{it.label}</span>
+                    <span className="block text-xs text-muted">{it.done ? "Done" : it.detail}</span>
+                  </span>
+                  {current && it.action && <ArrowRight size={15} className="shrink-0 text-gold" aria-hidden />}
+                  <span className="sr-only">{it.done ? " (done)" : current ? " (next)" : " (not yet)"}</span>
+                </>
+              );
+              const cls = cn("flex items-center gap-3 rounded-[12px] border px-3 py-2.5", current ? "border-gold bg-gold/5" : "border-transparent");
+              return <li key={it.key}>{current && it.action ? <Link href={actionHref(it.action)} className={cn(cls, "hover:bg-gold/10")}>{body}</Link> : <div className={cls}>{body}</div>}</li>;
+            })}
+          </ol>
+          {secured && <p className="mt-2 flex items-center gap-2 text-sm font-medium text-status-approved"><CalendarCheck size={16} aria-hidden /> Your date is secured. We can&apos;t wait!</p>}
         </div>
-        <div className="hidden w-px self-stretch bg-border md:block" aria-hidden />
-        <div className="min-w-0 flex-1 text-sm leading-relaxed text-foreground/90 sm:text-[15px]">
-          <p>{journey.now}</p>
-          {journey.next && <p className="text-muted">{journey.next}</p>}
+        <div className="border-t border-border px-5 py-4 md:border-l md:border-t-0 md:px-6" data-tour="portal-planning" data-testid="journey-planning">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="font-display text-xl">Plan your event</h3>
+            {!secured && <span className="flex items-center gap-1 rounded-full bg-black/5 px-2.5 py-0.5 text-[11px] font-semibold text-muted"><Lock size={11} aria-hidden /> Opens once your date is secured</span>}
+          </div>
+          {planning && planning.length > 0 ? (
+            <ul className="flex flex-col gap-1">
+              {planning.map((p) => {
+                const open = p.available;
+                const body = (
+                  <>
+                    <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs", p.done ? "bg-status-approved/15 text-status-approved" : open ? "bg-gold/10 text-gold" : "bg-black/5 text-muted")} aria-hidden>
+                      {p.done ? <Check size={13} strokeWidth={3} /> : open ? <ArrowRight size={13} /> : <Lock size={12} />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block text-sm font-medium", !open && "text-foreground/60")}>{p.label}</span>
+                      <span className="block text-xs text-muted">{p.done ? "Done" : open ? p.detail : p.lockedNote}</span>
+                    </span>
+                  </>
+                );
+                const cls = "flex items-center gap-3 rounded-[10px] px-2 py-2";
+                return <li key={p.key}>{open ? <Link href={p.href} className={cn(cls, "hover:bg-gold/5")}>{body}</Link> : <div className={cls} aria-disabled>{body}</div>}</li>;
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">Music, timeline, venue details and your planning meeting open here once your date is secured.</p>
+          )}
         </div>
-        {a && (
-          <Link
-            href={actionHref(a)}
-            className="inline-flex shrink-0 items-center justify-center gap-2.5 rounded-[12px] px-5 py-3 text-[15px] font-semibold text-[var(--on-gold)] shadow-[0_8px_24px_-10px_var(--gold)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] sm:text-base"
-            style={{ background: "linear-gradient(160deg, var(--gold-light), var(--gold) 60%)" }}
-            data-tour="portal-next-action"
-          >
-            {a.label} <ArrowRight size={17} aria-hidden />
-          </Link>
-        )}
       </div>
     </section>
   );
 }
 
-/** "Lock in your date": the three things that hold the date, each linked to where it's done. */
-function DateLockRow({ lock, actionHref }: { lock: Journey["lock"]; actionHref: (a: NonNullable<Journey["action"]>) => string }) {
-  if (lock.locked)
-    return (
-      <p className="flex items-center gap-2 px-5 py-3 text-sm font-medium text-status-approved md:px-6" data-tour="portal-date-lock">
-        <CalendarCheck size={17} aria-hidden /> Your date is locked in.
-      </p>
-    );
-  return (
-    <div className="flex flex-col gap-2 px-5 py-3 md:flex-row md:items-center md:gap-4 md:px-6" data-tour="portal-date-lock">
-      <p className="flex shrink-0 items-center gap-2 text-sm font-semibold">
-        <Lock size={15} className="text-gold" aria-hidden /> To lock in your date:
-      </p>
-      <ol className="flex flex-wrap gap-2">
-        {lock.items.map((it, n) => (
-          <li key={it.key}>
-            {it.action && !it.done ? (
-              <Link
-                href={actionHref(it.action)}
-                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-gold bg-gold/10 px-3 text-sm font-medium hover:bg-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-              >
-                <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gold text-[11px]" aria-hidden>{n + 1}</span>
-                {it.label} <ArrowRight size={14} aria-hidden />
-              </Link>
-            ) : (
-              <span className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-sm", it.done ? "border-transparent text-foreground" : "border-border text-muted")}>
-                <span className={cn("flex h-5 w-5 items-center justify-center rounded-full border text-[11px]", it.done ? "border-gold bg-gold text-[var(--on-gold)]" : "border-[var(--taupe)]")} aria-hidden>
-                  {it.done ? <Check size={11} strokeWidth={3} /> : n + 1}
-                </span>
-                {it.label}
-                <span className="sr-only">{it.done ? " (done)" : " (not yet)"}</span>
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-/** What the school (or client) asked for, as submitted, with where the request stands. */
 export function RequestSummary({ items, submittedAt, statusLabel }: { items: { label: string; value: string | null }[]; submittedAt: string | null; statusLabel: string }) {
   const shown = items.filter((i) => i.value);
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { use as usePromise, useEffect, useState } from "react";
+import { Suspense, use as usePromise, useEffect, useState } from "react";
 import { PortalTopHeader } from "@/components/portal/portal-top-header";
 import { PlanDashboard } from "@/components/portal/plan/plan-dashboard";
 
@@ -17,7 +17,9 @@ export default function PlanYourEventPage({ params }: { params: Promise<{ id: st
   return (
     <div className="min-h-dvh bg-background">
       <PortalTopHeader eventId={id} firstName={firstName} />
-      <PlanDashboard eventId={id} />
+      <Suspense fallback={<p className="px-[4%] pt-6 text-sm text-muted">Loading…</p>}>
+        <PlanDashboard eventId={id} />
+      </Suspense>
     </div>
   );
 }

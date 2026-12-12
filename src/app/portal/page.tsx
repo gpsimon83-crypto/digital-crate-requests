@@ -7,6 +7,7 @@ import { CalendarDays, MapPin, Music } from "lucide-react";
 import { PortalTopHeader } from "@/components/portal/portal-top-header";
 import { ClientJourneyPanel } from "@/components/portal/client-event-layout";
 import { eventTypePhoto } from "@/lib/project-photos";
+import { planningItems } from "@/lib/portal-planning";
 import type { EventCategory } from "@/lib/event-category";
 import type { Journey } from "@/lib/portal-journey";
 import { PORTAL_THEMES, resolvePortalTheme } from "@/lib/portal-themes";
@@ -173,7 +174,7 @@ function EventCard({ e }: { e: EventRow }) {
           <span className="text-sm font-semibold text-gold">Open your event →</span>
         </div>
       </Link>
-      {e.next && <ClientJourneyPanel journey={e.next.journey} actionHref={hrefFor(e.id)} />}
+      {e.next && <ClientJourneyPanel journey={e.next.journey} actionHref={hrefFor(e.id)} callHref={`/portal/events/${e.id}/plan?call=1`} planning={planningItems({ eventId: e.id, school: e.next.school, wedding: e.event_category === "wedding", secured: e.next.journey.lock.locked, startsAt: e.starts_at })} />}
     </article>
   );
 }
@@ -182,7 +183,7 @@ function EventCard({ e }: { e: EventRow }) {
 function StaffPortals({ rows }: { rows: StaffRow[] }) {
   return (
     <section className="mt-6 flex flex-col gap-3" data-tour="portal-staff-directory" data-testid="portal-staff-directory">
-      <p className="max-w-3xl text-sm text-muted">You&apos;re signed in as staff. Open any client&apos;s portal to see exactly what they see, including Plan Your Event. Previews are read-only; on test projects you can act as the advisor or billing contact. <Link href="/admin" className="font-semibold text-gold underline-offset-2 hover:underline">Back to the office</Link></p>
+      <p className="max-w-3xl text-sm text-muted">You&apos;re signed in as staff. Open any client&apos;s portal to see exactly what they see, including Choose your package. Previews are read-only; on test projects you can act as the advisor or billing contact. <Link href="/admin" className="font-semibold text-gold underline-offset-2 hover:underline">Back to the office</Link></p>
       {!rows.length && <p className="text-sm text-muted">No upcoming projects.</p>}
       <ul className="flex flex-col divide-y divide-border rounded-[16px] border border-border bg-panel/95 shadow-[var(--shadow-card)]">
         {rows.map((r) => (
@@ -199,7 +200,7 @@ function StaffPortals({ rows }: { rows: StaffRow[] }) {
               {r.next && <p className="mt-1 text-sm">Next step: <b>{r.next.title}</b> <span className="text-muted">(step {r.next.step} of 5)</span></p>}
             </div>
             <Link href={`/portal/events/${r.id}`} className="rounded-[12px] border border-border px-4 py-2 text-sm font-semibold hover:border-gold">Client view</Link>
-            <Link href={`/portal/events/${r.id}/plan`} className="rounded-[12px] px-4 py-2 text-sm font-semibold text-[var(--on-gold)]" style={{ background: "linear-gradient(160deg, var(--gold-light), var(--gold) 60%)" }}>Plan Your Event</Link>
+            <Link href={`/portal/events/${r.id}/plan`} className="rounded-[12px] px-4 py-2 text-sm font-semibold text-[var(--on-gold)]" style={{ background: "linear-gradient(160deg, var(--gold-light), var(--gold) 60%)" }}>Package &amp; quote</Link>
           </li>
         ))}
       </ul>
