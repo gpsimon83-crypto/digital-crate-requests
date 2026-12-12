@@ -639,7 +639,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
 
       {school && activeTab === "billing" && (
         <div className="mt-6">
-          <SchoolPackagePicker eventId={id} info={school} booked={["confirmed", "live", "ended"].includes(event.status)} onRequested={() => void load()} />
+          <SchoolPackagePicker eventId={id} info={school} booked={journey.lock.locked} onRequested={() => void load()} />
           <div className="mt-6">
             <PortalBillingPanel
               eventId={id}

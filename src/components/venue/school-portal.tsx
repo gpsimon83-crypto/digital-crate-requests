@@ -173,9 +173,11 @@ export function SchoolPortal({ data, onReload }: { data: SchoolData; onReload: (
   }, [data.upcoming]);
   const visible = showAll ? data.upcoming : data.upcoming.slice(0, 4);
   const month = Number(data.today.slice(5, 7));
-  const kindsWith = (inquiry: boolean) => new Set(data.upcoming.filter((d) => (d.status === "inquiry") === inquiry).map((d) => danceKind(d).toLowerCase()));
-  const bookedKinds = kindsWith(false);
-  const requestedKinds = kindsWith(true);
+  // "Booked" only once the contract is signed and money is in (or it's paid in full), not because of the status alone.
+  const lockedIn = (d: SchoolDance) => d.contractStatus === "signed" && (d.paidCents > 0 || (d.totalCents > 0 && d.balanceCents <= 0));
+  const kindsWith = (booked: boolean) => new Set(data.upcoming.filter((d) => lockedIn(d) === booked).map((d) => danceKind(d).toLowerCase()));
+  const bookedKinds = kindsWith(true);
+  const requestedKinds = kindsWith(false);
 
   const accentText = { color: accent };
   const accentBtn = { background: accent, color: onAccent };

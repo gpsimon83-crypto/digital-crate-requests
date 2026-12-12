@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
         dj: dj ? { name: dj.display_name, photoUrl: dj.photo_url, bio: dj.bio ?? null } : null,
         packageName: ((r.package_snapshot as { name?: string } | null)?.name as string | undefined) ?? null,
         liveRequests: ent.error ? true : liveRequestsEligible({ status: r.status, entitlements: entById.get(r.id) }),
-        nextAction: nextAction({ status: r.status, package_id: r.package_id, package_snapshot: r.package_snapshot, contract_status: r.contract_status, balanceCents: bal.balanceCents, startsAt: r.starts_at }),
+        nextAction: nextAction({ status: r.status, package_id: r.package_id, package_snapshot: r.package_snapshot, contract_status: r.contract_status, balanceCents: bal.balanceCents, startsAt: r.starts_at, quoted: r.quoted_amount != null || r.final_amount != null }),
         upcoming: !r.starts_at || new Date(r.ends_at ?? r.starts_at).getTime() >= now - 6 * 3600_000
       };
     });

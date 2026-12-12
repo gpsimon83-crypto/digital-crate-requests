@@ -115,7 +115,9 @@ describe("booking progress and next step come from the event's records", () => {
     expect(bookingProgress({ status: "inquiry" }).map((s) => s.state)).toEqual(["current", "todo", "todo"]);
     expect(bookingProgress({ status: "inquiry", package_id: PLUS }).map((s) => s.state)).toEqual(["done", "current", "todo"]);
     expect(bookingProgress({ status: "inquiry", package_id: PLUS, quoted_amount: 1050, contract_status: "sent" }).map((s) => s.state)).toEqual(["done", "current", "current"]);
-    expect(bookingProgress({ status: "confirmed" }).map((s) => s.state)).toEqual(["done", "done", "done"]);
+    // Marked Confirmed with no package, price or contract: still asks for a package.
+    expect(bookingProgress({ status: "confirmed" }).map((s) => s.state)).toEqual(["current", "todo", "todo"]);
+    expect(bookingProgress({ status: "confirmed", package_id: PLUS, quoted_amount: 1050, contract_status: "signed" }).map((s) => s.state)).toEqual(["done", "done", "done"]);
   });
   it("names one next action", () => {
     expect(nextAction({ status: "inquiry" }).key).toBe("package");
@@ -123,6 +125,9 @@ describe("booking progress and next step come from the event's records", () => {
     expect(nextAction({ status: "inquiry", package_id: PLUS, contract_status: "sent" }).key).toBe("sign");
     expect(nextAction({ status: "confirmed", contract_status: "signed", balanceCents: 500 }).key).toBe("pay");
     expect(nextAction({ status: "confirmed", contract_status: "signed", balanceCents: 0 }).key).toBe("plan");
+    // Marked Confirmed with nothing behind it: choose a package, then wait on the quote.
+    expect(nextAction({ status: "confirmed" }).key).toBe("package");
+    expect(nextAction({ status: "confirmed", quoted: true }).key).toBe("wait_quote");
   });
   it("live requests need a confirmed booking that includes them", () => {
     expect(liveRequestsEligible({ status: "inquiry", entitlements: { live_requests: true } })).toBe(false);

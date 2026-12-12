@@ -23,12 +23,13 @@ export const UPDATES: UpdateEntry[] = [
     date: "2026-12-11",
     area: "CRM",
     title: "Client portal: steps only tick when they're really done",
-    summary: "Marking a project Confirmed no longer tells the client their contract, payment and date are done.",
+    summary: "Marking a project or school dance Confirmed no longer tells the client their contract, payment and date are done.",
     bullets: [
       "Package ticks when they've chosen a package or have a quote; Contract when it's signed; Payment when money is received",
       "\"Your date is locked in\" and the green Confirmed badge appear only once the contract is signed and the deposit is in",
       "A project you've confirmed but not priced shows the client \"Date available · not locked in yet\" and Build your package, so they can see pricing",
-      "Past events still show every step done"
+      "Past events still show every step done",
+      "School dances too: the school's next step, progress steps and \"Booked\" label follow the same rule, and the package picker stays open until the dance is locked in"
     ]
   },
   {

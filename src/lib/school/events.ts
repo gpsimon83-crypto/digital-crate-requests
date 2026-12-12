@@ -89,21 +89,24 @@ export function bookingProgress(ev: { status: string | null; package_id?: string
   const quoted = ev.final_amount != null || ev.quoted_amount != null || ["sent", "signed"].includes(ev.contract_status ?? "");
   const booked = BOOKED.includes(ev.status ?? "");
   const steps: { key: "choose" | "quote" | "confirm"; label: string; state: StepState }[] = [
-    { key: "choose", label: "Choose package", state: chosen || booked ? "done" : "current" },
-    { key: "quote", label: "Review quote", state: booked || (quoted && ev.contract_status === "signed") ? "done" : chosen || quoted ? "current" : "todo" },
-    { key: "confirm", label: "Confirm booking", state: booked ? "done" : quoted ? "current" : "todo" }
+    // Ticked by real records only: the status alone (a dance marked Confirmed with no price or contract) doesn't count.
+    { key: "choose", label: "Choose package", state: chosen || quoted ? "done" : "current" },
+    { key: "quote", label: "Review quote", state: quoted && ev.contract_status === "signed" ? "done" : chosen || quoted ? "current" : "todo" },
+    { key: "confirm", label: "Confirm booking", state: booked && ev.contract_status === "signed" ? "done" : quoted ? "current" : "todo" }
   ];
   if (steps[1].state === "done" && steps[2].state === "todo") steps[2].state = "current";
   return steps;
 }
 
 /** The single most useful next thing for school staff on this event. */
-export function nextAction(ev: { status: string | null; package_id?: string | null; package_snapshot?: unknown; contract_status?: string | null; balanceCents?: number; startsAt?: string | null }): { key: "package" | "wait_quote" | "sign" | "pay" | "plan" | "done"; label: string; tab: "billing" | "planner" | "music" | "overview" } {
-  const booked = BOOKED.includes(ev.status ?? "");
+export function nextAction(ev: { status: string | null; package_id?: string | null; package_snapshot?: unknown; contract_status?: string | null; balanceCents?: number; startsAt?: string | null; quoted?: boolean }): { key: "package" | "wait_quote" | "sign" | "pay" | "plan" | "done"; label: string; tab: "billing" | "planner" | "music" | "overview" } {
+  // Goes by real records (package or quote, signed contract, balance), never by
+  // the project's status alone: a dance marked Confirmed with no price still
+  // asks the school to choose a package.
   if (ev.status === "ended") return { key: "done", label: "This dance is over. Thanks for dancing with us!", tab: "overview" };
-  if (!ev.package_id && !ev.package_snapshot && !booked) return { key: "package", label: "Choose a package", tab: "billing" };
+  if (!ev.package_id && !ev.package_snapshot && !ev.quoted && ev.contract_status !== "sent" && ev.contract_status !== "signed") return { key: "package", label: "Choose a package", tab: "billing" };
   if (ev.contract_status === "sent") return { key: "sign", label: "Sign your contract", tab: "billing" };
-  if (!booked && ev.contract_status !== "signed") return { key: "wait_quote", label: "DCDJs is reviewing your request", tab: "billing" };
+  if (ev.contract_status !== "signed") return { key: "wait_quote", label: "DCDJs is reviewing your request", tab: "billing" };
   if ((ev.balanceCents ?? 0) > 0) return { key: "pay", label: "Pay the balance", tab: "billing" };
   return { key: "plan", label: "Plan the music and timeline", tab: "music" };
 }
