@@ -73,11 +73,11 @@ export function SchoolEventCard({ eventId, eventCode }: { eventId: string; event
               ? "Needs migration 0074."
               : d.liveRequests
                 ? d.liveOpen
-                  ? "On. Students can request; the DJ approves, skips or queues each one."
-                  : "Included. The school gets the QR code once the booking is confirmed."
+                  ? "On. Students can request; the DJ approves, skips or queues each one. The school can switch requests on and off from its Music & Requests tab."
+                  : "Included. The school gets its link, code and QR code, and the on/off switch, once the booking is confirmed."
                 : d.packageIncludesLive
                   ? "Off, though the requested package includes it."
-                  : "Off. Comes with School Plus and School Signature; turn on to include it anyway."}
+                  : "Off. Comes with the packages that include live requests; turn on to include it anyway."}
           </p>
         </div>
       </div>

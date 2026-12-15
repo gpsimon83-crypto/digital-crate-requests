@@ -98,7 +98,12 @@ const DEMO_EVENT: DanceEvent = {
   guest_request_settings: {}
 };
 
-export function StudentRequests({ initialCode, demo = false }: { initialCode: string; demo?: boolean }) {
+/**
+ * preview: the school (or staff) looking at their own dance's page from the
+ * client portal ("See what students see"). Songs can be browsed and searched
+ * even before requests are on; nothing is ever sent from a preview.
+ */
+export function StudentRequests({ initialCode, demo = false, preview = false }: { initialCode: string; demo?: boolean; preview?: boolean }) {
   const [code, setCode] = useState(initialCode.toUpperCase());
   const [checking, setChecking] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -258,10 +263,15 @@ export function StudentRequests({ initialCode, demo = false }: { initialCode: st
 
   const requestedIds = useMemo(() => new Set(mine.map((m) => m.spotifyId).filter(Boolean)), [mine]);
   const rules = event?.schoolRules ?? null;
-  const closed = !!event && (event.requestsClosed || event.guest_request_settings?.requestsPaused);
+  const reallyClosed = !!event && (event.requestsClosed || event.guest_request_settings?.requestsPaused);
+  const closed = reallyClosed && !preview;
 
   async function send(song: { title: string; artist: string | null; track?: Track }) {
     if (!event) return;
+    if (preview && event.id !== "demo") {
+      setNotice({ kind: "ok", text: `Preview: students would request "${song.title}" here. Nothing was sent.` });
+      return;
+    }
     const key = song.track?.id ?? "manual";
     setSending(key);
     setNotice(null);
@@ -357,6 +367,11 @@ export function StudentRequests({ initialCode, demo = false }: { initialCode: st
         aria-hidden
         className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_55%_45%_at_18%_20%,rgba(20,130,140,0.5),transparent_70%),radial-gradient(ellipse_45%_40%_at_70%_55%,rgba(24,90,110,0.28),transparent_70%),radial-gradient(ellipse_40%_50%_at_98%_12%,rgba(130,40,130,0.45),transparent_70%),radial-gradient(ellipse_50%_40%_at_10%_95%,rgba(60,40,110,0.25),transparent_70%)]"
       />
+      {preview && (
+        <p className="mx-auto mt-3 w-fit max-w-[92vw] rounded-full border border-[#ffc928]/50 bg-[#ffc928]/10 px-4 py-1.5 text-center text-xs text-[#ffd966]" data-tour="dance-preview-banner">
+          Preview of your students&apos; page{event ? (reallyClosed ? ": requests are off right now, so students can't send yet" : ": requests are on") : ""}. Nothing is sent from this preview.
+        </p>
+      )}
       {demo && (
         <p className="mx-auto mt-3 w-fit rounded-full border border-[#ffc928]/50 bg-[#ffc928]/10 px-4 py-1.5 text-center text-xs text-[#ffd966]">
           Demo mode: use code <b className="font-mono tracking-[0.1em]">DEMO</b>. Search and the gallery are real Spotify; requests aren&apos;t sent or saved.

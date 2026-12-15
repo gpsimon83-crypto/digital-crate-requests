@@ -49,7 +49,13 @@ export async function schoolBlock(
       included: normalizeEntitlements(row.entitlements).live_requests === true,
       eligible,
       open: eligible && !settings.requestsPaused,
-      link: eligible && event.event_code ? `/dance?code=${encodeURIComponent(event.event_code)}` : null
+      paused: settings.requestsPaused === true,
+      link: eligible && event.event_code ? `/dance?code=${encodeURIComponent(event.event_code)}` : null,
+      // The code students type, and a look at their page before requests open (nothing is sent from it).
+      code: event.event_code ?? null,
+      previewLink: event.event_code ? `/dance?code=${encodeURIComponent(event.event_code)}&preview=1` : null,
+      // The school's own login can switch requests on and off; a staff preview only looks.
+      canManage: !viewer.staffPreview || viewer.viaSchool
     }
   };
 }

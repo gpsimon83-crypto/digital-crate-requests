@@ -19,6 +19,21 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-15-student-requests-client-switch",
+    date: "2026-12-15",
+    area: "CRM",
+    title: "Schools switch student song requests on and off, with their link and code",
+    summary: "A school's Music & Requests tab now has the student link, the dance code and an On/Off switch, plus a preview of the song selection students see.",
+    bullets: [
+      "Client portal → Music & Requests → Student song requests: On/Off switch for the school's own login (same pause the DJ uses on the night)",
+      "The dance code, with Copy code; the student link, with Copy link; and the QR code to download",
+      "See what students see: the real request page with DJ Picks, Popular, Top 40, TikTok and search. Works before requests are on; nothing is sent from it",
+      "Packages without live requests say which packages include it, with a Choose your package button",
+      "The planning step \"Student song requests\" now jumps straight to this card"
+    ],
+    link: { href: "/admin/events", label: "Open a school dance project" }
+  },
+  {
     id: "2026-12-12-addon-prices-per-package",
     date: "2026-12-12",
     area: "CRM",

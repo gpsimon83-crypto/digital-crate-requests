@@ -28,7 +28,7 @@ export interface SchoolInfo {
   viaSchool: boolean;
   music: { cleanEdits: "clean_only" | "radio_edits" | "dj_judgement"; cleanNotes: string; cues: { time: string; label: string; note?: string }[] };
   rules: { cleanOnly: boolean; blockedArtists: string[]; blockedSongs: string[]; note: string } | null;
-  liveRequests: { included: boolean; eligible: boolean; open: boolean; link: string | null };
+  liveRequests: { included: boolean; eligible: boolean; open: boolean; paused?: boolean; link: string | null; code?: string | null; previewLink?: string | null; canManage?: boolean };
 }
 
 export const priceText = (p: { pricing_type?: string; price?: number | null }) =>

@@ -18,6 +18,13 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-15-student-requests-client-switch": [
+    { path: "/admin/events/*", target: '[data-tour="project-school-live"], [data-tour="project-school-card"], [data-tour="project-header"]', title: "Live song requests", body: "Turn live requests on here if the package doesn't include them. Once the booking is confirmed, the school controls them from its own portal.", waitHint: "Open a school dance project, then Details." },
+    { path: "/admin/events/*", target: '[data-tour="project-school-client-view"], [data-tour="project-school-card"], [data-tour="project-header"]', title: "See the school's view", body: "Open the school's portal, then its Music & Requests tab.", waitHint: "Open a school dance project, then Details." },
+    { path: "/portal/events/*?tab=music", target: '[data-tour="school-live-requests"]', title: "Student song requests", body: "The school sees whether requests are on, with the switch to turn them on or off. It's the same pause the DJ uses on the night, so both always see the same state.", waitHint: "Open the school's portal, then Music & Requests." },
+    { path: "/portal/events/*?tab=music", target: '[data-tour="school-live-code"], [data-tour="school-live-requests"]', title: "Link and dance code", body: "The dance code students type, the student link and the QR code, each with a copy or download button. They appear once the date is secured with a package that includes requests." },
+    { path: "/portal/events/*?tab=music", target: '[data-tour="school-live-preview"], [data-tour="school-live-requests"]', title: "See what students see", body: "Opens the real student page in preview: DJ Picks, Popular, Top 40, TikTok and search. It works even while requests are off, and nothing is sent from it." }
+  ],
   "2026-12-12-addon-prices-per-package": [
     { path: "/admin/services", target: '[data-tour="services-packages"], main', title: "Your packages", body: "Edit a package to set what its add-ons cost on it. Clients see packages from lowest to highest price." },
     { path: "/admin/services", target: '[data-tour="package-addon-prices"]', title: "Add-ons on this package", body: "Tick Included if this package already covers an add-on, or set its price on this package (blank = its normal price). The line under each shows the total with it next to the next package up, and flags any that would cost less than that package without including the add-on.", waitHint: "Click Edit on a package, then scroll to Add-ons on this package." }

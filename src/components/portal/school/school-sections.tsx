@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import QRCode from "qrcode";
-import { ArrowRight, Ban, CalendarClock, ChevronDown, Contact, Download, Megaphone, Music2, Radio, ShieldCheck, Truck, X } from "lucide-react";
+import { ArrowRight, Ban, CalendarClock, Check, ChevronDown, Contact, Copy, Download, ExternalLink, Megaphone, Music2, Radio, ShieldCheck, Truck, X } from "lucide-react";
 import Link from "next/link";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
+import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { FieldGroup, INPUT } from "@/components/layout/grid";
 import { cn } from "@/lib/utils";
 import { CLEAN_EDIT_OPTIONS, SCHOOL_TIMELINE_STARTERS, nextAction, type CleanEdits, type MusicCue } from "@/lib/school/events";
@@ -202,13 +203,17 @@ export function SchoolMusicTab({ eventId, info, initialMust, initialSkip, eventC
 
       <SaveBar s={s} label="Save music plan" note="Saves songs, clean edits and cues." onSave={() => void s.save({ mustPlay: must, doNotPlay: skip, schoolMusic: { cleanEdits: clean, cleanNotes, cues } })} />
 
-      <LiveRequestsCard info={info} eventCode={eventCode} />
+      <LiveRequestsCard eventId={eventId} info={info} eventCode={eventCode} />
     </div>
   );
 }
 
-function LiveRequestsCard({ info, eventCode }: { info: SchoolInfo; eventCode: string }) {
+function LiveRequestsCard({ eventId, info, eventCode }: { eventId: string; info: SchoolInfo; eventCode: string }) {
   const lr = info.liveRequests;
+  const [open, setOpen] = useState(lr.open);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   // The site's own address, read after hydration so server and browser render the same.
   const origin = useSyncExternalStore(
@@ -216,7 +221,11 @@ function LiveRequestsCard({ info, eventCode }: { info: SchoolInfo; eventCode: st
     () => window.location.origin,
     () => ""
   );
+  const code = lr.code ?? eventCode;
   const url = lr.link && origin ? `${origin}${lr.link}` : null;
+  const preview = lr.previewLink ?? (code ? `/dance?code=${encodeURIComponent(code)}&preview=1` : null);
+  const booked = info.progress.find((p) => p.key === "confirm")?.state === "done";
+  const withIt = info.packages.filter((p) => p.entitlements?.live_requests).map((p) => p.name);
   useEffect(() => {
     if (!url) return;
     let live = true;
@@ -226,43 +235,135 @@ function LiveRequestsCard({ info, eventCode }: { info: SchoolInfo; eventCode: st
     };
   }, [url]);
 
+  async function toggle(next: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await fetch(`/api/portal/events/${eventId}/student-requests`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ open: next }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Couldn't change that. Try again.");
+      setOpen(j.open === true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't change that. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function copy(what: "code" | "link", text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(what);
+      setTimeout(() => setCopied(null), 1800);
+    } catch {
+      setError("Couldn't copy. Select it and copy it yourself.");
+    }
+  }
+
+  const status = !lr.eligible
+    ? lr.included
+      ? "Included in your package. You can turn it on once your date is secured."
+      : withIt.length
+        ? `Comes with ${withIt.join(" and ")}.`
+        : "Not part of your package."
+    : open
+      ? "On. Students can request songs with your link or code."
+      : "Off. Students see the page, but can't send requests until you turn it on.";
+
   return (
-    <GlassCard className="flex flex-col gap-3" data-tour="school-live-requests">
-      <div className="flex items-start gap-3">
+    <GlassCard id="live-requests" className="flex scroll-mt-24 flex-col gap-4" data-tour="school-live-requests">
+      <div className="flex flex-wrap items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/12 text-gold-dim">
           <Radio size={17} aria-hidden />
         </span>
-        <div>
-          <p className="text-base font-semibold">Live song requests</p>
-          {lr.eligible ? (
-            <p className="text-sm text-muted">
-              Students scan this code (or enter your dance code) and search for a song to request. No Spotify account needed. Your DJ reviews every request against your rules before anything plays.{" "}
-              <span className="font-medium text-foreground">{lr.open ? "Requests are open." : "Your DJ has requests paused right now."}</span>
-            </p>
-          ) : lr.included ? (
-            <p className="text-sm text-muted">Included in your package. The QR code appears here once your booking is confirmed.</p>
-          ) : (
-            <p className="text-sm text-muted">Live QR requests come with School Plus and School Signature. Change packages in Booking &amp; Billing if you&apos;d like them.</p>
-          )}
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold">Student song requests</p>
+          <p className="text-sm text-muted">
+            Students open your link (or go to the request page and type your dance code), browse DJ Picks, Popular, Top 40 and TikTok tracks or search any song, and request it. No Spotify account needed. Your DJ checks every request against your rules before anything plays.
+          </p>
         </div>
-      </div>
-      {lr.eligible && url && (
-        <div className="flex flex-wrap items-center gap-4">
-          {qr ? (
-            // eslint-disable-next-line @next/next/no-img-element -- generated data URL
-            <img src={qr} alt={`QR code that opens ${url}`} className="h-36 w-36 rounded-[10px] bg-white p-2" />
-          ) : (
-            <div className="h-36 w-36 animate-pulse rounded-[10px] bg-panel" aria-hidden />
-          )}
-          <div className="flex flex-col gap-2 text-sm">
-            <p className="break-all text-muted">{url}</p>
-            {qr && (
-              <a href={qr} download={`${eventCode}-song-requests-qr.png`} className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-gold px-5 font-semibold text-[#1a140b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2">
-                <Download size={15} aria-hidden /> Download QR code
-              </a>
-            )}
-            <p className="text-xs text-muted">Print it on posters or table cards. Your DJ opens and closes requests during the dance.</p>
+        {lr.eligible && (
+          <div className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5" data-tour="school-live-switch">
+            <ToggleSwitch checked={open} onChange={(v) => void toggle(v)} disabled={busy || !lr.canManage} label="Student song requests" />
+            <span className="text-sm font-semibold">{open ? "On" : "Off"}</span>
           </div>
+        )}
+      </div>
+      <p className={cn("rounded-[10px] px-3 py-2 text-sm", lr.eligible && open ? "bg-status-confirmed/10 text-foreground" : "bg-panel text-muted")} role="status">
+        {status}
+        {lr.eligible && !lr.canManage && " Only the school's own login can switch this; the DJ can pause it from the DJ dashboard."}
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-status-declined">
+          {error}
+        </p>
+      )}
+
+      {code && (lr.included || lr.eligible) && (
+        <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)]" data-tour="school-live-code">
+          {lr.eligible && url ? (
+            qr ? (
+              // eslint-disable-next-line @next/next/no-img-element -- generated data URL
+              <img src={qr} alt={`QR code that opens ${url}`} className={cn("h-36 w-36 rounded-[10px] bg-white p-2", !open && "opacity-60")} />
+            ) : (
+              <div className="h-36 w-36 animate-pulse rounded-[10px] bg-panel" aria-hidden />
+            )
+          ) : null}
+          <div className="flex min-w-0 flex-col gap-3 text-sm">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Dance code</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="rounded-[10px] border border-border bg-panel px-3 py-1.5 font-mono text-xl font-bold tracking-[0.18em]">{code}</span>
+                <Button variant="secondary" size="sm" onClick={() => void copy("code", code)}>
+                  {copied === "code" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied === "code" ? "Copied" : "Copy code"}
+                </Button>
+              </div>
+            </div>
+            {url && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Student link</p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 break-all text-muted">{url}</span>
+                  <Button variant="secondary" size="sm" onClick={() => void copy("link", url)}>
+                    {copied === "link" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied === "link" ? "Copied" : "Copy link"}
+                  </Button>
+                </div>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {preview && (
+                <a href={preview} target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-border px-5 font-semibold hover:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold" data-tour="school-live-preview">
+                  <ExternalLink size={15} aria-hidden /> See what students see
+                </a>
+              )}
+              {qr && (
+                <a href={qr} download={`${code}-song-requests-qr.png`} className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-gold px-5 font-semibold text-[#1a140b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2">
+                  <Download size={15} aria-hidden /> Download QR code
+                </a>
+              )}
+            </div>
+            <p className="text-xs text-muted">
+              {lr.eligible
+                ? "Print the QR code on posters or table cards, or share the link and code in announcements. Turn requests off any time; your DJ can pause them during the dance too."
+                : "The link and QR code appear here once your date is secured. The preview shows the song selection; nothing is sent from it."}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!lr.included && !lr.eligible && (
+        <div className="flex flex-wrap items-center gap-3">
+          {preview && (
+            <a href={preview} target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-border px-5 font-semibold hover:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold" data-tour="school-live-preview">
+              <ExternalLink size={15} aria-hidden /> See what students see
+            </a>
+          )}
+          {!booked ? (
+            <Link href={`/portal/events/${eventId}/plan`} className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-gold px-5 font-semibold text-[#1a140b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2">
+              Choose your package <ArrowRight size={15} aria-hidden />
+            </Link>
+          ) : (
+            <p className="text-sm text-muted">Want to add it? Message Digital Crate DJs from Files &amp; Messages.</p>
+          )}
         </div>
       )}
     </GlassCard>
