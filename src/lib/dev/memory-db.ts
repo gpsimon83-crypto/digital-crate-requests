@@ -201,7 +201,7 @@ function builder(store: Store, table: string) {
           continue;
         }
         // Unique keys this app relies on (payment intents, webhook ledger, invoice numbers).
-        const uniq: Record<string, string[][]> = { payments: [["stripe_payment_intent_id"]], webhook_events: [["provider", "event_id"]], event_invoices: [["event_id", "invoice_number"]], event_plans: [["event_id"]] };
+        const uniq: Record<string, string[][]> = { payments: [["stripe_payment_intent_id"]], webhook_events: [["provider", "event_id"]], event_invoices: [["event_id", "invoice_number"]], event_plans: [["event_id"]], client_invoices: [["event_id"], ["number"]] };
         for (const cols of uniq[table] ?? []) {
           if (cols.every((c) => p[c] != null) && rows().some((r) => cols.every((c) => String(r[c]) === String(p[c])))) {
             return { data: null, error: { message: `duplicate key value violates unique constraint (${cols.join(", ")})`, code: "23505" } };
@@ -214,9 +214,10 @@ function builder(store: Store, table: string) {
           payments: { status: "succeeded" },
           event_plans: { state: "draft", answers: {}, addon_ids: [] },
           notifications: { read_at: null },
-          event_invoices: { provider: "quickbooks", paid_cents: 0, purpose: "invoice" }
+          event_invoices: { provider: "quickbooks", paid_cents: 0, purpose: "invoice" },
+          client_invoices: { revision: 1, status: "draft", lines: [], includes: [], total_cents: 0, deposit_cents: 0, balance_rule: null, contract_id: null, issued_at: null }
         };
-        const row: Row = { id: p.id ?? (table === "event_plans" ? undefined : randomUUID()), created_at: now, updated_at: now, ...(DEFAULTS[table] ?? {}), ...p };
+        const row: Row = { id: p.id ?? (table === "event_plans" || table === "client_invoices" ? undefined : randomUUID()), created_at: now, updated_at: now, ...(DEFAULTS[table] ?? {}), ...p };
         if (row.id === undefined) delete row.id;
         rows().push(row);
         affected.push(row);

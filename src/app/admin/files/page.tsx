@@ -12,6 +12,7 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { Field } from "@/components/ui/field";
 import { Mail, FileText, FileSignature, BookOpen, FolderOpen, ListChecks, Plus, X, Download, Trash2, Pencil } from "lucide-react";
 import Link from "next/link";
+import { AgreementFieldPicker, insertAtCursor, useTextareaRef } from "@/components/admin/agreement-field-picker";
 
 type Category = "email_template" | "contract" | "brochure" | "contract_template";
 const TEXT_CATEGORIES: Category[] = ["email_template", "contract_template"];
@@ -73,6 +74,8 @@ function AdminLibraryPageInner() {
   const [editSubject, setEditSubject] = useState("");
   const [editBody, setEditBody] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const addBodyRef = useTextareaRef();
+  const editBodyRef = useTextareaRef();
 
   async function load() {
     try {
@@ -241,6 +244,7 @@ function AdminLibraryPageInner() {
                 <label className="block">
                   <span className="mb-1.5 block text-xs uppercase tracking-wide text-muted">Body</span>
                   <textarea
+                    ref={addBodyRef}
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                     placeholder={
@@ -250,6 +254,11 @@ function AdminLibraryPageInner() {
                     }
                     className="min-h-[140px] w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none"
                   />
+                  {addCategory === "contract_template" && (
+                    <div className="mt-2">
+                      <AgreementFieldPicker onInsert={(t) => insertAtCursor(addBodyRef, body, setBody, t)} />
+                    </div>
+                  )}
                   {addCategory === "email_template" && (
                     <span className="mt-1 block text-[11px] text-muted">
                       Links show as a name in the email: write <code>[Your portal]({"{{portal_link}}"})</code> or <code>Open your portal: {"{{portal_link}}"}</code>.
@@ -328,11 +337,13 @@ function AdminLibraryPageInner() {
                       <label className="block">
                         <span className="mb-1.5 block text-xs uppercase tracking-wide text-muted">Body</span>
                         <textarea
+                          ref={editBodyRef}
                           value={editBody}
                           onChange={(e) => setEditBody(e.target.value)}
-                          className="min-h-[120px] w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none"
+                          className={`w-full rounded-[10px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none ${item.category === "contract_template" ? "min-h-[320px]" : "min-h-[120px]"}`}
                         />
                       </label>
+                      {item.category === "contract_template" && <AgreementFieldPicker onInsert={(t) => insertAtCursor(editBodyRef, editBody, setEditBody, t)} />}
                       <div className="flex gap-2">
                         <Button variant="primary" size="sm" onClick={handleSaveEdit} disabled={savingEdit}>
                           {savingEdit ? "Saving…" : "Save"}

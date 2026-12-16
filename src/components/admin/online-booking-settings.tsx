@@ -5,8 +5,10 @@ import { CalendarCheck } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
+import { BalanceRulePicker } from "@/components/invoices/balance-rule-picker";
+import { DEFAULT_BALANCE_RULE, type BalanceRule } from "@/lib/invoices/build";
 
-type S = { enabled: boolean; policy: { type: "percent" | "flat"; value: number } | null; quoteValidDays: number; agreementTemplateId: string | null; ready: boolean };
+type S = { enabled: boolean; policy: { type: "percent" | "flat"; value: number } | null; quoteValidDays: number; agreementTemplateId: string | null; balanceDueRule?: BalanceRule; ready: boolean };
 
 const field = "h-9 rounded-[10px] border border-border bg-panel px-3 text-sm focus:border-gold focus:outline-none";
 
@@ -16,19 +18,21 @@ export function OnlineBookingSettings() {
   const [templates, setTemplates] = useState<{ id: string; title: string }[]>([]);
   const [form, setForm] = useState({ enabled: true, depositType: "percent", depositValue: "", quoteValidDays: "14", agreementTemplateId: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [rule, setRule] = useState<BalanceRule>(DEFAULT_BALANCE_RULE);
   useEffect(() => {
     fetch("/api/admin/settings/plan")
       .then((r) => r.json())
       .then((j: { settings: S; templates: { id: string; title: string }[] }) => {
         setS(j.settings);
         setTemplates(j.templates ?? []);
+        setRule(j.settings.balanceDueRule ?? DEFAULT_BALANCE_RULE);
         setForm({ enabled: j.settings.enabled, depositType: j.settings.policy?.type ?? "percent", depositValue: j.settings.policy ? String(j.settings.policy.value) : "", quoteValidDays: String(j.settings.quoteValidDays), agreementTemplateId: j.settings.agreementTemplateId ?? "" });
       })
       .catch(() => setMsg({ ok: false, text: "Couldn't load online booking settings." }));
   }, []);
   async function save() {
     setMsg(null);
-    const r = await fetch("/api/admin/settings/plan", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...form, depositValue: Number(form.depositValue), quoteValidDays: Number(form.quoteValidDays) }) });
+    const r = await fetch("/api/admin/settings/plan", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...form, depositValue: Number(form.depositValue), quoteValidDays: Number(form.quoteValidDays), balanceDueRule: rule }) });
     const j = await r.json();
     if (!r.ok) return setMsg({ ok: false, text: j.error ?? "Couldn't save." });
     setS(j.settings);
@@ -72,11 +76,15 @@ export function OnlineBookingSettings() {
             ))}
           </select>
         </label>
-        <Button variant="primary" onClick={() => void save()}>
-          Save
-        </Button>
       </div>
-      <p className="text-xs text-muted">Deposits are paid on a QuickBooks invoice you link on the project as the retainer (with its pay link). When you record it paid there, a booking with a signed agreement confirms itself.</p>
+      <div className="flex flex-col gap-1 text-xs" data-tour="settings-balance-due">
+        <span className="text-muted">Balance due (every invoice, unless the office or the DJ sets a different date on the project)</span>
+        {s && <BalanceRulePicker idPrefix="settings-balance" value={rule} onChange={(r) => r && setRule(r)} />}
+      </div>
+      <Button variant="primary" className="w-fit" onClick={() => void save()}>
+        Save
+      </Button>
+      <p className="text-xs text-muted">Every project with a price gets an invoice (package, add-ons, total, deposit, balance due). Sending the agreement locks it, and the client pays the deposit and balance by card from their portal. A booking with a signed agreement confirms itself when the deposit is paid.</p>
       {msg && <p role={msg.ok ? "status" : "alert"} className="text-sm">{msg.text}</p>}
     </GlassCard>
   );

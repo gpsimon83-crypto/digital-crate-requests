@@ -288,7 +288,7 @@ function LiveRequestsCard({ eventId, info, eventCode }: { eventId: string; info:
           </div>
         )}
       </div>
-      <p className={cn("rounded-[10px] px-3 py-2 text-sm", lr.eligible && open ? "bg-status-confirmed/10 text-foreground" : "bg-panel text-muted")} role="status">
+      <p className={cn("rounded-[10px] px-3 py-2 text-sm", lr.eligible && open ? "bg-status-approved/12 text-foreground" : "bg-panel text-muted")} role="status">
         {status}
         {lr.eligible && !lr.canManage && " Only the school's own login can switch this; the DJ can pause it from the DJ dashboard."}
       </p>

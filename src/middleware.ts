@@ -122,7 +122,7 @@ export async function middleware(request: NextRequest) {
   // the venue portal; every other area sends them back to it.
   // School staff (also venue logins) open their school's dances in the client
   // portal; the portal's API checks they belong to that school on every call.
-  const schoolDancePage = /^\/portal\/events\/[0-9a-f-]{36}(\/(pay|package|plan))?\/?$/i.test(pathname);
+  const schoolDancePage = /^\/portal\/events\/[0-9a-f-]{36}(\/(pay|package|plan|invoice))?\/?$/i.test(pathname);
   if (user.app_metadata?.role === "venue" && !needsVenueAuth && !schoolDancePage) {
     return NextResponse.redirect(new URL(VENUE_PREFIX, request.url));
   }

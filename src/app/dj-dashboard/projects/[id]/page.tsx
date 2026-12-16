@@ -8,6 +8,7 @@ import { ArrowLeft, CalendarDays, ClipboardList, MapPin } from "lucide-react";
 import { EmailThreadPanel } from "@/components/project/email-thread-panel";
 import { ChangeOrdersPanel, type ChangeOrderData } from "@/components/project/change-orders-panel";
 import { PlaybookPanel } from "@/components/project/playbook-panel";
+import { ProjectInvoiceCard } from "@/components/invoices/project-invoice-card";
 import { FilesPanel } from "@/components/project/files-panel";
 import { QuestionnaireSummary } from "@/components/project/questionnaire-summary";
 import { PackageTemplatePicker } from "@/components/project/package-template-picker";
@@ -143,6 +144,9 @@ export default function DjProjectPage({ params }: { params: Promise<{ id: string
         />
 
         <PlaybookPanel eventId={id} />
+
+        {/* The client's invoice, and when the balance is due: the DJ on the gig can agree that with the client. */}
+        <ProjectInvoiceCard eventId={id} />
 
         {balance && (
           <GlassCard className="flex flex-col gap-3">

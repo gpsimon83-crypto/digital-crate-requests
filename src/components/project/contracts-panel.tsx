@@ -60,6 +60,37 @@ export function ContractsPanel({ eventId, contracts, onChange }: { eventId: stri
 
   const current = contracts.find((c) => c.status !== "void") ?? null;
   const history = contracts.filter((c) => c.id !== current?.id);
+  // A draft filled from a template, checked against the project's invoice.
+  const [stale, setStale] = useState<{ id: string; text: string | null } | null>(null);
+  const staleFor = current?.status === "draft" && current.template_id ? current.id : null;
+  useEffect(() => {
+    if (!staleFor) return;
+    let live = true;
+    fetch(`/api/admin/contracts/${staleFor}`)
+      .then((r) => r.json())
+      .then((d) => live && setStale({ id: staleFor, text: d.outOfDate ?? null }))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [staleFor, contracts]);
+  const outOfDate = stale && stale.id === staleFor ? stale.text : null;
+
+  async function regenerate() {
+    if (!current?.template_id) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/events/${eventId}/contracts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ templateId: current.template_id }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Couldn't regenerate the agreement");
+      onChange();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setCreating(false);
+    }
+  }
 
   async function handleCreateDraft() {
     if (!templateId) return;
@@ -123,6 +154,15 @@ export function ContractsPanel({ eventId, contracts, onChange }: { eventId: stri
         <p className="text-sm font-medium">Contract</p>
       </div>
       {error && <p className="text-xs text-status-declined">{error}</p>}
+      {outOfDate && (
+        <div className="flex flex-col gap-2 rounded-[10px] border border-status-pending/50 bg-status-pending/10 p-3 text-xs" role="alert" data-tour="contract-out-of-date">
+          <p>{outOfDate}</p>
+          <Button variant="primary" size="sm" className="w-fit" onClick={() => void regenerate()} disabled={creating}>
+            {creating ? "Regenerating…" : "Regenerate from template"}
+          </Button>
+          <p className="text-muted">This replaces the draft. Hand edits to it aren&apos;t kept.</p>
+        </div>
+      )}
 
       {!current && (
         <div className="flex flex-col gap-2">
@@ -205,11 +245,12 @@ export function ContractsPanel({ eventId, contracts, onChange }: { eventId: stri
                   >
                     Edit text
                   </Button>
-                  <Button variant="primary" size="sm" onClick={() => patchContract(current.id, { action: "send" })}>
+                  <Button variant="primary" size="sm" onClick={() => patchContract(current.id, { action: "send" })} data-tour="contract-send">
                     Send to client
                   </Button>
                 </div>
               )}
+              {!isEditing && <p className="text-[11px] text-muted">Sending locks the invoice with this agreement: the package, price and deposit can&apos;t change unless you void it and send a new one.</p>}
             </>
           )}
 

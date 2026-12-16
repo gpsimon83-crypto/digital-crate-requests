@@ -1,8 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireWork } from "@/lib/require-work";
-import { sendContract, voidContract, updateDraftBody } from "@/lib/data/contracts";
+import { sendContract, voidContract, updateDraftBody, agreementOutOfDate, type ContractRow, type InvoiceSnapshot } from "@/lib/data/contracts";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { logActivity } from "@/lib/activity";
 import { errorMessage } from "@/lib/error-message";
+
+/** Does this draft still match the project's invoice? (Contracts card warning.) */
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireWork();
+  if (denied) return denied;
+  const { id } = await params;
+  try {
+    const { data } = await createAdminClient().from("contracts").select("*").eq("id", id).maybeSingle();
+    if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return NextResponse.json({ outOfDate: await agreementOutOfDate(data as ContractRow & { invoice_snapshot?: InvoiceSnapshot | null }) });
+  } catch (err) {
+    return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
+  }
+}
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireWork();

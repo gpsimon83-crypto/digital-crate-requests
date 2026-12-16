@@ -19,6 +19,22 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-15-invoices-and-agreements",
+    date: "2026-12-15",
+    area: "CRM",
+    title: "Every project gets an invoice, and agreements lock it in",
+    summary: "As soon as a project has a package or price it has a numbered invoice. Agreement templates fill in the package, add-ons, price lines, deposit and balance due date, and sending the agreement locks the invoice. Clients pay it by card.",
+    bullets: [
+      "Invoice DC-<year>-0001 on every priced project: package and hours, what's included, add-ons, total, deposit and balance due",
+      "Draft while you work; sending the agreement issues and locks it. Changing the price then means voiding the agreement and sending a new one",
+      "Agreement templates: Library → Contract Templates → Insert a field (package, add-ons, line items, deposit, balance due date and more)",
+      "A draft agreement that no longer matches the invoice is flagged, with Regenerate from template",
+      "When the balance is due: company default in Settings → Online booking; the office or the DJ on the gig can change it per project (e.g. 1 month before, 1 week after signing)",
+      "Client portal → Payments: the invoice with Pay deposit and Pay in full (Stripe), and Print or save as PDF"
+    ],
+    link: { href: "/admin/events", label: "Open a project" }
+  },
+  {
     id: "2026-12-15-student-requests-client-switch",
     date: "2026-12-15",
     area: "CRM",

@@ -24,6 +24,19 @@ export interface MergeContext {
   schedulerLink?: string;
   eventCode?: string;
   reviewLink?: string;
+  eventTitle?: string;
+  // From the project's invoice (agreements): what the client is buying and when it's paid.
+  invoiceNumber?: string;
+  packageName?: string;
+  packageHours?: string;
+  packageIncludes?: string;
+  addonsList?: string;
+  lineItems?: string;
+  invoiceTotal?: string;
+  depositDue?: string;
+  balanceAmount?: string;
+  balanceDueDate?: string;
+  balanceDueTerms?: string;
 }
 
 export const COMPANY_NAME = "Digital Crate DJs";
@@ -47,8 +60,22 @@ export const MERGE_TOKENS: { token: string; label: string }[] = [
   { token: "portal_signup_link", label: "Create portal account link" },
   { token: "scheduler_link", label: "Booking/scheduler link" },
   { token: "event_code", label: "Event code" },
-  { token: "review_link", label: "Review link (Google/The Knot/etc.)" }
+  { token: "review_link", label: "Review link (Google/The Knot/etc.)" },
+  { token: "event_title", label: "Event name" },
+  { token: "invoice_number", label: "Invoice number (agreements)" },
+  { token: "package_name", label: "Package name (agreements)" },
+  { token: "package_hours", label: "Package hours (agreements)" },
+  { token: "package_includes", label: "What the package includes, one per line (agreements)" },
+  { token: "addons_list", label: "Add-ons with prices, one per line (agreements)" },
+  { token: "line_items", label: "Price lines and total, from the invoice (agreements)" },
+  { token: "deposit_due", label: "Deposit and when it's due (agreements)" },
+  { token: "balance_amount", label: "Balance after the deposit (agreements)" },
+  { token: "balance_due_date", label: "Balance due date (agreements)" },
+  { token: "balance_due_terms", label: "Balance due rule, e.g. 14 days before the event (agreements)" }
 ];
+
+/** Tokens only agreements fill in (from the invoice). Listed so the template editor can offer them. */
+export const AGREEMENT_TOKENS = MERGE_TOKENS.filter((t) => t.label.endsWith("(agreements)") || t.token === "event_title");
 
 /** The portal page where this event's client chooses a package. */
 export function packageLinkFor(origin: string, eventId: string, school: boolean): string {
@@ -76,7 +103,18 @@ export function fillMergeFields(text: string, ctx: MergeContext): string {
     portal_signup_link: ctx.signupLink || signupFrom(ctx.portalLink),
     scheduler_link: ctx.schedulerLink || "",
     event_code: ctx.eventCode || "",
-    review_link: ctx.reviewLink || ""
+    review_link: ctx.reviewLink || "",
+    event_title: ctx.eventTitle || "your event",
+    invoice_number: ctx.invoiceNumber || "TBD",
+    package_name: ctx.packageName || "TBD",
+    package_hours: ctx.packageHours || "TBD",
+    package_includes: ctx.packageIncludes || "TBD",
+    addons_list: ctx.addonsList || "None",
+    line_items: ctx.lineItems || "TBD",
+    deposit_due: ctx.depositDue || "TBD",
+    balance_amount: ctx.balanceAmount || "TBD",
+    balance_due_date: ctx.balanceDueDate || "TBD",
+    balance_due_terms: ctx.balanceDueTerms || "TBD"
   };
 
   let result = text;

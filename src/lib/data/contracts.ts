@@ -4,6 +4,7 @@ import { getLibraryItem } from "@/lib/data/library";
 import { fillMergeFields, type MergeContext } from "@/lib/merge-fields";
 import { maybeAdvancePipelineStage } from "@/lib/pipeline-stage";
 import { createSignWellDocument, SIGNWELL_SIGNATURE_TAGS } from "@/lib/signwell";
+import { invoiceMergeFields, issueInvoice, reopenInvoice, syncInvoice } from "@/lib/invoices/server";
 
 export interface ContractRow {
   id: string;
@@ -98,6 +99,8 @@ async function buildContractMergeContext(eventId: string, origin: string): Promi
   const paidCents = (payments ?? []).reduce((s, p) => s + p.amount_cents, 0);
   const balanceCents = Math.max(0, totalDueCents - paidCents);
 
+  const { snapshot: _snapshot, ...invoiceFields } = await invoiceMergeFields(db, eventId);
+  void _snapshot;
   const client = e.clients;
   const clientName = client ? client.company_name || [client.first_name, client.last_name].filter(Boolean).join(" ") : undefined;
 
@@ -116,7 +119,13 @@ async function buildContractMergeContext(eventId: string, origin: string): Promi
     depositAmount: depositCents ? `$${(depositCents / 100).toFixed(2)}` : undefined,
     balanceDue: `$${(balanceCents / 100).toFixed(2)}`,
     portalLink: `${origin}/portal/events/${eventId}`,
-    eventCode: e.event_code
+    eventCode: e.event_code,
+    eventTitle: e.title ?? undefined,
+    // Invoice: the package, add-ons and price lines, deposit and balance terms the agreement locks in.
+    ...invoiceFields,
+    // The invoice's total and deposit are the agreement's numbers once there is an invoice.
+    ...(invoiceFields.invoiceTotal ? { totalAmount: invoiceFields.invoiceTotal } : {}),
+    ...(invoiceFields.depositDue && invoiceFields.depositDue !== "No deposit" && !depositPaid ? { depositAmount: invoiceFields.depositDue.split(",")[0] } : {})
   };
 }
 
@@ -149,6 +158,30 @@ async function supersedePendingContracts(eventId: string) {
     .update({ status: "void", voided_at: new Date().toISOString(), void_reason: "Superseded by a new contract" })
     .eq("event_id", eventId)
     .in("status", ["draft", "sent"]);
+  await reopenInvoice(db, eventId).catch(() => {});
+}
+
+export interface InvoiceSnapshot {
+  number: string;
+  revision: number;
+  total_cents: number;
+  deposit_cents: number;
+  lines: unknown[];
+}
+
+/**
+ * A draft made from a template carries the invoice it was filled from. If
+ * the price, deposit or lines have changed since, the text no longer matches
+ * the bill: say so (null when it still matches, or it isn't from a template).
+ */
+export async function agreementOutOfDate(c: { event_id: string; template_id: string | null; status: string; invoice_snapshot?: InvoiceSnapshot | null }): Promise<string | null> {
+  if (c.status !== "draft" || !c.template_id) return null;
+  const inv = await syncInvoice(createAdminClient(), c.event_id);
+  if (!inv) return null;
+  const snap = c.invoice_snapshot;
+  if (snap && snap.total_cents === inv.total_cents && snap.deposit_cents === inv.deposit_cents && JSON.stringify(snap.lines) === JSON.stringify(inv.lines)) return null;
+  const was = snap ? `$${(snap.total_cents / 100).toFixed(2)}` : "no invoice";
+  return `The price changed since this agreement was drafted (invoice ${inv.number} is now $${(inv.total_cents / 100).toFixed(2)}; the agreement says ${was}). Regenerate the agreement from its template so it matches, then send it.`;
 }
 
 export async function listContractsForEvent(eventId: string) {
@@ -180,16 +213,19 @@ export async function createDraftFromTemplate(eventId: string, templateId: strin
     throw new Error("Contract template not found");
   }
 
+  // Replace what wasn't finished first, so the invoice is back to a draft that follows the current price.
+  await supersedePendingContracts(eventId);
   const ctx = await buildContractMergeContext(eventId, origin);
   const body = fillMergeFields(template.body, ctx);
-
-  await supersedePendingContracts(eventId);
   const db = createAdminClient();
-  const { data, error } = await db
+  const snapshot = (await invoiceMergeFields(db, eventId)).snapshot ?? null;
+  let { data, error } = await db
     .from("contracts")
-    .insert({ event_id: eventId, template_id: templateId, status: "draft", title: template.title, body })
+    .insert({ event_id: eventId, template_id: templateId, status: "draft", title: template.title, body, invoice_snapshot: snapshot })
     .select()
     .single();
+  // Before migration 0086 there's no invoice_snapshot column.
+  if (error && /invoice_snapshot/.test(error.message ?? "")) ({ data, error } = await db.from("contracts").insert({ event_id: eventId, template_id: templateId, status: "draft", title: template.title, body }).select().single());
   if (error) throw error;
   await syncEventContractStatus(eventId);
   return data as ContractRow;
@@ -301,8 +337,10 @@ async function trySendViaSignWell(eventId: string, contractId: string, title: st
 
 export async function sendContract(id: string, force = false) {
   const db = createAdminClient();
-  const { data: existing } = await db.from("contracts").select("event_id, status, title, body").eq("id", id).maybeSingle();
+  const { data: existing } = await db.from("contracts").select("*").eq("id", id).maybeSingle();
   if (!existing || existing.status !== "draft") throw new Error("Only a draft contract can be sent");
+  const stale = await agreementOutOfDate(existing as ContractRow & { invoice_snapshot?: InvoiceSnapshot | null });
+  if (stale) throw new Error(stale);
 
   if (!force) {
     const mismatch = await checkPriceAgainstPackageSelection(existing.event_id);
@@ -322,6 +360,8 @@ export async function sendContract(id: string, force = false) {
   if (error) throw error;
 
   await recordIssuedTerms(existing.event_id, id);
+  // The invoice is issued with the agreement: its lines, total and deposit are now fixed.
+  await issueInvoice(db, existing.event_id, id).catch((err) => console.error("issue invoice failed", existing.event_id, err));
 
   try {
     // Test projects sign in the portal only (SignWell would email the fictional signer).
@@ -392,6 +432,7 @@ export async function voidContract(id: string, reason?: string) {
     .select()
     .single();
   if (error) throw error;
+  await reopenInvoice(db, existing.event_id).catch(() => {});
   await syncEventContractStatus(existing.event_id);
   return data as ContractRow;
 }

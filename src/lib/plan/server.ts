@@ -6,6 +6,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { DEFAULT_BALANCE_RULE, parseBalanceRule, type BalanceRule } from "@/lib/invoices/build";
 import { loadAdminCatalog } from "@/lib/data/catalog";
 import { categorySlugFor } from "@/lib/catalog-recommend";
 import { listEventInvoices, quickBooksRetainerPaidCents } from "@/lib/data/invoices";
@@ -17,6 +18,8 @@ export interface PlanSettings {
   policy: DepositPolicy | null;
   quoteValidDays: number;
   agreementTemplateId: string | null;
+  /** When the remaining balance is due unless a project sets its own (invoice). */
+  balanceDueRule: BalanceRule;
 }
 
 export type PlanState = "draft" | "saved" | "awaiting_agreement" | "awaiting_deposit" | "payment_pending" | "confirmed" | "conflict";
@@ -49,7 +52,8 @@ export async function planSettings(db: SupabaseClient): Promise<PlanSettings & {
     enabled: raw.enabled !== false,
     policy: type && value > 0 ? { type, value } : null,
     quoteValidDays: Number(raw.quoteValidDays) > 0 ? Math.min(90, Number(raw.quoteValidDays)) : DEFAULT_QUOTE_DAYS,
-    agreementTemplateId: typeof raw.agreementTemplateId === "string" && raw.agreementTemplateId ? raw.agreementTemplateId : null
+    agreementTemplateId: typeof raw.agreementTemplateId === "string" && raw.agreementTemplateId ? raw.agreementTemplateId : null,
+    balanceDueRule: parseBalanceRule(raw.balanceDueRule) ?? DEFAULT_BALANCE_RULE
   };
 }
 
@@ -149,8 +153,8 @@ export async function depositPaidCents(db: SupabaseClient, eventId: string): Pro
 }
 
 export async function latestContract(db: SupabaseClient, eventId: string) {
-  const { data } = await db.from("contracts").select("id, status, title, body, esign_document_id, sent_at, signed_at").eq("event_id", eventId).neq("status", "void").order("created_at", { ascending: false }).limit(1);
-  return ((data ?? []) as { id: string; status: string; title: string | null; body: string | null; esign_document_id: string | null; sent_at: string | null; signed_at: string | null }[])[0] ?? null;
+  const { data } = await db.from("contracts").select("id, status, title, body, template_id, esign_document_id, sent_at, signed_at").eq("event_id", eventId).neq("status", "void").order("created_at", { ascending: false }).limit(1);
+  return ((data ?? []) as { id: string; status: string; title: string | null; body: string | null; template_id: string | null; esign_document_id: string | null; sent_at: string | null; signed_at: string | null }[])[0] ?? null;
 }
 
 /** Where an online booking stands, from the records (never from the event status alone). */

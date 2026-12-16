@@ -108,7 +108,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (startsAt !== undefined) updates.starts_at = startsAt;
     if (endsAt !== undefined) updates.ends_at = endsAt;
     if (venueId !== undefined) updates.venue_id = venueId || null;
-    if (finalAmount !== undefined) updates.final_amount = finalAmount;
+    if (finalAmount !== undefined) {
+      // The agreement that's out for signature fixed the price on its invoice.
+      const { priceLockedBySentAgreement } = await import("@/lib/invoices/server");
+      const locked = await priceLockedBySentAgreement(createAdminClient(), id);
+      const before = locked ? Math.round(Number(finalAmount ?? 0) * 100) : null;
+      if (locked && before !== locked.totalCents) {
+        return NextResponse.json({ error: `The agreement out for signature locked the price at $${(locked.totalCents / 100).toFixed(2)} (invoice ${locked.number}). Void that agreement in Contracts, change the price, then send a new one.` }, { status: 409 });
+      }
+      updates.final_amount = finalAmount;
+    }
     if (djId !== undefined) updates.dj_id = djId || null;
     // Project name, type and guest count (renaming a project).
     const b = body as { title?: unknown; eventType?: unknown; expectedGuests?: unknown };

@@ -82,7 +82,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       const existing = await latestContract(db, id);
       if (!existing || existing.status === "draft") {
         if (settings.agreementTemplateId) {
-          const draft = existing ?? (await createDraftFromTemplate(id, settings.agreementTemplateId, req.nextUrl.origin));
+          // Always fill the agreement now, so it carries this package, these add-ons and this price (invoice).
+          const draft = await createDraftFromTemplate(id, existing?.status === "draft" && existing.template_id ? existing.template_id : settings.agreementTemplateId, req.nextUrl.origin);
           await sendContract(draft.id, true);
           agreement = "issued";
         } else agreement = "office";
@@ -91,7 +92,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       await logActivity({ actorUserId: who.userId, actorLabel: who.email, action: "plan.reserve_started", entityType: "event", entityId: id, eventId: id, metadata: { packageId: pkg.id, totalCents: quote.totalCents, depositCents: quote.depositCents, agreement } });
       await alertStaffOfSubmission({
         title: `Online booking started: ${who.event.title ?? "an event"}`,
-        body: `${who.clientName} is reserving ${pkg.name}${addonText} (${money(quote.totalCents)}, deposit ${money(quote.depositCents)}).${agreement === "office" ? " No agreement template is set for online booking: send the agreement from the project." : " The agreement was issued for signature."} Link the QuickBooks deposit invoice on the project when it's ready.`,
+        body: `${who.clientName} is reserving ${pkg.name}${addonText} (${money(quote.totalCents)}, deposit ${money(quote.depositCents)}).${agreement === "office" ? " No agreement template is set for online booking: send the agreement from the project." : " The agreement was issued for signature."} The invoice is on the project; the client can pay the deposit by card from their portal.`,
         eventId: id,
         origin: req.nextUrl.origin
       });

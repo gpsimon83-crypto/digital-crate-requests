@@ -11,6 +11,7 @@ import { SongSlotField } from "@/components/portal/song-slot-field";
 import { PortalFilesList } from "@/components/portal/portal-files-list";
 import { ClientEventHeader, ClientJourneyPanel, RequestSummary } from "@/components/portal/client-event-layout";
 import { PortalBillingPanel } from "@/components/portal/billing-panel";
+import { PortalInvoiceCard } from "@/components/invoices/portal-invoice-card";
 import type { IssuedQuote, LinkedInvoice } from "@/components/project/billing-records";
 import type { ConversationState } from "@/lib/conversation-state";
 import { GuidedTour } from "@/components/admin/guided-tour";
@@ -195,6 +196,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   const [planSaved, setPlanSaved] = useState(false);
   const [firstName, setFirstName] = useState<string | null>(null);
   const [staffPreview, setStaffPreview] = useState(false);
+  const [hasInvoice, setHasInvoice] = useState<boolean | null>(null);
   const [branding, setBranding] = useState<Branding | null>(null);
   const [questionnaireCompleted, setQuestionnaireCompleted] = useState(false);
   const [lastMessage, setLastMessage] = useState<{ body: string; created_at: string; direction: "inbound" | "outbound"; from_name: string | null } | null>(null);
@@ -1193,7 +1195,9 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
       {activeTab === "billing" && (
         <div className="mt-8 max-w-2xl">
           <h2 className="mb-3 font-display text-[26px] leading-tight">Payments</h2>
-          {balance && balance.totalDueCents > 0 ? (
+          {/* The app's invoice is the bill; the plain totals below show only for projects without one. */}
+          <PortalInvoiceCard eventId={id} canPay={!school || !!school.canSignPay} onLoaded={setHasInvoice} />
+          {hasInvoice !== false ? null : balance && balance.totalDueCents > 0 ? (
             <GlassCard neon className="flex flex-col gap-3">
               <p className="text-sm font-semibold">Payment</p>
               <div className="flex flex-col gap-1 text-sm">

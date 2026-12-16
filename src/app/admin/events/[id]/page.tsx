@@ -41,6 +41,7 @@ import { CLASSIC_TABS, MakeRecurringCard, RESIDENCY_TABS, ResidencyBody, Residen
 import type { ResidencyData } from "@/components/residency/types";
 import { FilesPanel } from "@/components/project/files-panel";
 import { ContractsPanel, type ContractRow } from "@/components/project/contracts-panel";
+import { ProjectInvoiceCard } from "@/components/invoices/project-invoice-card";
 import { type ChangeOrderData } from "@/components/project/change-orders-panel";
 import { QuestionnaireSummary } from "@/components/project/questionnaire-summary";
 import { PackageTemplatePicker } from "@/components/project/package-template-picker";
@@ -1459,6 +1460,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                   <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
                     <div id="project-contracts" className="scroll-mt-6 flex flex-col gap-4">
                       <ContractsPanel eventId={id} contracts={contracts} onChange={load} />
+                      {!noMoney && <ProjectInvoiceCard eventId={id} reloadKey={contracts} printHref={`/admin/events/${id}/invoice`} />}
                       {!noMoney && (quotes.length > 0 || invoicesReady) && <ProjectBillingRecords eventId={id} quotes={quotes} invoices={invoices} ready={invoicesReady} onChanged={load} />}
                     </div>
                     <GlassCard className="flex flex-col gap-2">

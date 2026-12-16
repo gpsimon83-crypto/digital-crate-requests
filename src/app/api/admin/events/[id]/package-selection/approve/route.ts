@@ -14,6 +14,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
   try {
     const selection = await getCurrentSelection(eventId);
     if (!selection) return NextResponse.json({ error: "No package selection for this event" }, { status: 404 });
+    const { priceLockedBySentAgreement } = await import("@/lib/invoices/server");
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    const locked = await priceLockedBySentAgreement(createAdminClient(), eventId);
+    if (locked) return NextResponse.json({ error: `The agreement out for signature locked the price (invoice ${locked.number}). Void it in Contracts first, then approve the new package.` }, { status: 409 });
     await approveSelectionForPayment(selection.id);
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -18,6 +18,14 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-15-invoices-and-agreements": [
+    { path: "/admin/files", target: '[data-tour="agreement-field-picker"], [data-tour="files-add"], main h1', title: "Agreement templates", body: "Edit a contract template (Contract Templates tab, then Edit). Insert a field puts package, add-ons, price lines, deposit and balance due date into the text. They fill in from the project's invoice.", waitHint: "Open Library, then Contract Templates and Edit on a template." },
+    { path: "/admin/settings", target: '[data-tour="settings-balance-due"], [data-tour="online-booking-settings"]', title: "When balances are due", body: "The company default for every invoice: for example 2 weeks before the event, or 1 month after signing. A project can set its own.", waitHint: "Open Settings and find Online booking." },
+    { path: "/admin/events/*", target: '[data-tour="project-invoice"], [data-tour="project-header"]', title: "The project's invoice", body: "It appears once the project has a package or price, and follows it while it's a draft. Sending the agreement locks it.", waitHint: "Open a project with a price, then the Details tab." },
+    { path: "/admin/events/*", target: '[data-tour="invoice-balance-rule"], [data-tour="project-invoice"]', title: "Due date for this project", body: "You or the DJ on the gig can agree a different balance due date with the client here." },
+    { path: "/admin/events/*", target: '[data-tour="contract-send"], [data-tour="project-invoice"]', title: "Send locks it in", body: "When you send the agreement, the invoice is issued with it. To change the price after that, void the agreement and send a new one." },
+    { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "What the client sees", body: "In the client's portal, Payments shows this invoice with Pay deposit and Pay in full buttons, and a printable copy." }
+  ],
   "2026-12-15-student-requests-client-switch": [
     { path: "/admin/events/*", target: '[data-tour="project-school-live"], [data-tour="project-school-card"], [data-tour="project-header"]', title: "Live song requests", body: "Turn live requests on here if the package doesn't include them. Once the booking is confirmed, the school controls them from its own portal.", waitHint: "Open a school dance project, then Details." },
     { path: "/admin/events/*", target: '[data-tour="project-school-client-view"], [data-tour="project-school-card"], [data-tour="project-header"]', title: "See the school's view", body: "Open the school's portal, then its Music & Requests tab.", waitHint: "Open a school dance project, then Details." },
