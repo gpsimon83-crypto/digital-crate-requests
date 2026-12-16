@@ -12,6 +12,12 @@ describe("client journey", () => {
     expect(clientJourney({ ...base, school: true }).action).toEqual({ label: "Choose your package", path: "plan" });
     expect(j.lock.items.map((x) => x.label)).toEqual(["Choose your package", "Sign your agreement", "Secure your date"]);
   });
+  it("an office quote with no package chosen says the price is set, not that the client chose", () => {
+    const j = clientJourney({ ...base, quoted: true, totalDueCents: 100, balanceCents: 100 });
+    expect(j.lock.items[0]).toMatchObject({ label: "Your price is set", done: true, action: null });
+    expect(j.steps[0].label).toBe("Quote");
+    expect(clientJourney({ ...base, packageChosen: true }).lock.items[0]).toMatchObject({ label: "Package chosen", done: true });
+  });
   it("waits on the quote, then asks for a signature", () => {
     expect(clientJourney({ ...base, packageChosen: true }).title).toMatch(/agreement is on the way/);
     const sign = clientJourney({ ...base, packageChosen: true, contractStatus: "sent" });
