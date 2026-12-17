@@ -22,7 +22,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   try {
     const actor = await getPortalActor(user.id, id);
-    if (!actor) return NextResponse.json({ error: "No client record linked to this account" }, { status: 403 });
+    if (!actor) {
+      const { accountRole, isStaffRole } = await import("@/lib/roles");
+      if (isStaffRole(accountRole(user))) {
+        return NextResponse.json({ error: `You're signed in as staff (${user.email}), so you can't pay as the client. To test a payment, open the portal in a private window and sign in with the client's email.` }, { status: 403 });
+      }
+      return NextResponse.json({ error: `This login (${user.email}) isn't linked to the client on this event. Sign in with the email the office has for the client, or ask the office to update the client's email.` }, { status: 403 });
+    }
     // School staff: only those the office marked "Can sign & pay".
     if (!actor.canSignPay) return NextResponse.json({ error: "Only school staff allowed to sign and pay can make payments. Ask Digital Crate DJs to give you access, or ask your business office." }, { status: 403 });
     const client = actor.client;

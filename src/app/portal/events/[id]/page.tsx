@@ -1207,7 +1207,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         <div className="mt-8 max-w-2xl">
           <h2 className="mb-3 font-display text-[26px] leading-tight">Payments</h2>
           {/* The app's invoice is the bill; the plain totals below show only for projects without one. */}
-          <PortalInvoiceCard eventId={id} canPay={!school || !!school.canSignPay} onLoaded={setHasInvoice} />
+          <PortalInvoiceCard eventId={id} canPay={!staffPreview && (!school || !!school.canSignPay)} staffPreview={staffPreview} onLoaded={setHasInvoice} />
           {hasInvoice !== false ? null : balance && balance.totalDueCents > 0 ? (
             <GlassCard neon className="flex flex-col gap-3">
               <p className="text-sm font-semibold">Payment</p>
@@ -1219,7 +1219,10 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
               {balance.balanceCents > 0 && school && !school.canSignPay && (
                 <p className="text-sm text-muted">Payments are made by school staff allowed to sign and pay.</p>
               )}
-              {balance.balanceCents > 0 && (!school || school.canSignPay) && (
+              {balance.balanceCents > 0 && staffPreview && (
+                <p className="text-sm text-muted">The client sees Pay buttons here. You&apos;re viewing as staff: to test a payment, open the portal in a private window and sign in with the client&apos;s email.</p>
+              )}
+              {balance.balanceCents > 0 && !staffPreview && (!school || school.canSignPay) && (
                 <div className="flex flex-wrap gap-2">
                   {event.deposit_amount && balance.paidCents === 0 && (
                     <Link href={`/portal/events/${id}/pay?kind=deposit&amount=${Math.min(Math.round(event.deposit_amount * 100), balance.balanceCents)}`}>

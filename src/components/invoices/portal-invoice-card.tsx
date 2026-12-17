@@ -12,7 +12,7 @@ import { dollars } from "@/lib/invoices/build";
  * buttons for the deposit and the balance (Stripe). Returns null when there's
  * no invoice yet, so the page can show what it showed before.
  */
-export function PortalInvoiceCard({ eventId, canPay, onLoaded }: { eventId: string; canPay: boolean; onLoaded?: (has: boolean) => void }) {
+export function PortalInvoiceCard({ eventId, canPay, staffPreview = false, onLoaded }: { eventId: string; canPay: boolean; staffPreview?: boolean; onLoaded?: (has: boolean) => void }) {
   const [d, setD] = useState<InvoiceData | null>(null);
   useEffect(() => {
     let live = true;
@@ -37,7 +37,8 @@ export function PortalInvoiceCard({ eventId, canPay, onLoaded }: { eventId: stri
     <GlassCard neon className="flex flex-col gap-4" data-tour="portal-invoice">
       <InvoiceDocument d={d} />
       {!issued && <p className="rounded-[10px] bg-panel px-3 py-2 text-xs text-muted">This invoice follows your package until your agreement is sent. Then it&apos;s locked in with the agreement and you can pay online.</p>}
-      {issued && d.balanceCents > 0 && !canPay && <p className="text-sm text-muted">Payments are made by school staff allowed to sign and pay.</p>}
+      {issued && d.balanceCents > 0 && staffPreview && <p className="rounded-[10px] bg-panel px-3 py-2 text-sm text-muted">The client sees Pay buttons here. You&apos;re viewing as staff, so they&apos;re hidden: to test a payment, open the portal in a private window and sign in with the client&apos;s email.</p>}
+      {issued && d.balanceCents > 0 && !canPay && !staffPreview && <p className="text-sm text-muted">Payments are made by school staff allowed to sign and pay.</p>}
       {issued && d.balanceCents > 0 && canPay && (
         <div className="flex flex-wrap gap-2" data-tour="portal-invoice-pay">
           {payDeposit && (

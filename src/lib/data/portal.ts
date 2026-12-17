@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { accountRole, isStaffRole } from "@/lib/roles";
 
 /**
  * Links the authenticated user to their existing `clients` row, matched by
@@ -17,10 +18,12 @@ export async function linkClientToAuthUser(userId: string, email: string) {
   const { data: existing } = await db.from("clients").select("id, auth_user_id").eq("auth_user_id", userId).maybeSingle();
   if (existing) return existing.id;
 
+  // Emails are matched without regard to letter case (Gpsimon@Yahoo.com = gpsimon@yahoo.com).
+  const exact = email.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
   const { data: match } = await db
     .from("clients")
     .select("id, auth_user_id")
-    .eq("email", email)
+    .ilike("email", exact)
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -59,7 +62,16 @@ export async function getPortalActor(
 ): Promise<{ client: NonNullable<Awaited<ReturnType<typeof getClientForAuthUser>>>; viaSchool: boolean; canSignPay: boolean; actingAs?: { role: TestRole; label: string } } | null> {
   const acting = await staffActingOnTest(userId, eventId);
   if (acting) return acting;
-  const own = await getClientForAuthUser(userId);
+  let own = await getClientForAuthUser(userId);
+  if (!own) {
+    // A client who came straight to an event link (email) without opening /portal first:
+    // link their verified email to their client record now, as /api/portal/me would.
+    const { data } = await createAdminClient().auth.admin.getUserById(userId);
+    const u = data?.user;
+    if (u?.email && u.email_confirmed_at && !isStaffRole(accountRole(u))) {
+      if (await linkClientToAuthUser(userId, u.email)) own = await getClientForAuthUser(userId);
+    }
+  }
   if (own) {
     const mine = await getClientEvent(own.id, eventId);
     if (mine) return { client: own, viaSchool: false, canSignPay: true };
