@@ -66,10 +66,14 @@ export async function getPortalActor(
   if (!own) {
     // A client who came straight to an event link (email) without opening /portal first:
     // link their verified email to their client record now, as /api/portal/me would.
-    const { data } = await createAdminClient().auth.admin.getUserById(userId);
-    const u = data?.user;
-    if (u?.email && u.email_confirmed_at && !isStaffRole(accountRole(u))) {
-      if (await linkClientToAuthUser(userId, u.email)) own = await getClientForAuthUser(userId);
+    try {
+      const admin = createAdminClient().auth?.admin;
+      const u = admin ? (await admin.getUserById(userId)).data?.user : null;
+      if (u?.email && u.email_confirmed_at && !isStaffRole(accountRole(u))) {
+        if (await linkClientToAuthUser(userId, u.email)) own = await getClientForAuthUser(userId);
+      }
+    } catch {
+      // Couldn't look the login up: carry on as not linked.
     }
   }
   if (own) {
