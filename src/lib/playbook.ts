@@ -120,7 +120,7 @@ export const TEMPLATES: Template[] = [
     objective: (f) => f.contractSigned,
     title: "Sign the contract",
     nextMove: "Review and sign your contract to lock in the date.",
-    link: { label: "Open contract", staff: `${ADMIN}?tab=Details#project-contracts`, client: `${PORTAL}?tab=contracts` },
+    link: { label: "Open contract", staff: `${ADMIN}?tab=Agreement#project-contracts`, client: `${PORTAL}?tab=contracts` },
     tip: "Completes itself when the contract is signed.",
     readyWhen: ["Contract signed"]
   },

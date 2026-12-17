@@ -164,7 +164,7 @@ interface ClientOption {
   label: string;
 }
 
-const TABS = ["Activity", "Files", "Tasks", "Financials", "Notes", "Details"] as const;
+const TABS = ["Activity", "Agreement", "Files", "Tasks", "Financials", "Notes", "Details"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_ITEMS = TABS.map((t) => ({ key: t, label: t }));
 
@@ -1133,6 +1133,23 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                 </div>
               )}
 
+              {activeTab === "Agreement" && (
+                <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+                  <div id="project-contracts" className="scroll-mt-6 flex min-w-0 flex-col gap-4">
+                    <ContractsPanel eventId={id} contracts={contracts} onChange={load} />
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-4">
+                    {!noMoney && <ProjectInvoiceCard eventId={id} reloadKey={contracts} printHref={`/admin/events/${id}/invoice`} />}
+                    {!noMoney && (quotes.length > 0 || invoicesReady) && <ProjectBillingRecords eventId={id} quotes={quotes} invoices={invoices} ready={invoicesReady} onChanged={load} />}
+                    {event.clients && (
+                      <Link href={`/portal/events/${id}?tab=billing`} className="text-sm font-medium text-gold-dim underline" data-tour="agreement-client-view">
+                        See it as the client does (Contract &amp; Payments)
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {activeTab === "Notes" && (
                 <div className="mt-6 flex flex-col gap-2">
                   <p className="text-xs text-muted">Internal only — never visible to the client.</p>
@@ -1458,11 +1475,15 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                   <EquipmentPlanCard eventId={id} />
 
                   <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-                    <div id="project-contracts" className="scroll-mt-6 flex flex-col gap-4">
-                      <ContractsPanel eventId={id} contracts={contracts} onChange={load} />
-                      {!noMoney && <ProjectInvoiceCard eventId={id} reloadKey={contracts} printHref={`/admin/events/${id}/invoice`} />}
-                      {!noMoney && (quotes.length > 0 || invoicesReady) && <ProjectBillingRecords eventId={id} quotes={quotes} invoices={invoices} ready={invoicesReady} onChanged={load} />}
-                    </div>
+                    <GlassCard className="flex flex-col gap-2">
+                      <p className="text-xs uppercase tracking-[1.5px] text-muted">Agreement</p>
+                      <p className="text-sm">
+                        {contracts.find((c) => c.status !== "void") ? `${contracts.find((c) => c.status !== "void")!.title}: ${contracts.find((c) => c.status !== "void")!.status}` : "No agreement yet."}{" "}
+                        <Link href={`/admin/events/${id}?tab=Agreement`} className="text-gold-dim underline">
+                          Open the Agreement tab
+                        </Link>
+                      </p>
+                    </GlassCard>
                     <GlassCard className="flex flex-col gap-2">
                       <p className="text-xs uppercase tracking-[1.5px] text-muted">Client notes</p>
                       {event.special_requests ? <p className="whitespace-pre-wrap text-sm">{event.special_requests}</p> : <p className="text-sm text-muted">No notes from the client yet.</p>}

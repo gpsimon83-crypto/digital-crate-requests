@@ -18,12 +18,22 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-16-agreement-tab": [
+    { path: "/admin/events/*", target: '[role="tablist"], [data-tour="project-header"]', title: "The Agreement tab", body: "Every project now has an Agreement tab, next to Activity, with the agreement and the invoice side by side.", waitHint: "Open any project." },
+    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="contract-start"], [data-tour="contract-panel"]', title: "Start the agreement", body: "Pick one of your Library templates, or Draft the standard agreement: every section, filled in from this project's package, price and due dates. Then check it, edit if needed, and send.", waitHint: "Open the project's Agreement tab." },
+    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="project-invoice"], [data-tour="contract-panel"]', title: "The invoice beside it", body: "Sending the agreement locks this invoice with it." },
+    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="agreement-client-view"], [data-tour="contract-panel"]', title: "From the client's portal too", body: "In the client's portal, Contract & Payments has an Office tools box (only staff see it) with these same controls, above exactly what the client sees." }
+  ],
+  "2026-12-16-dj-agreement": [
+    { path: "/dj-dashboard/projects/*", target: '[data-tour="dj-project-agreement"], main', title: "Agreement & invoice", body: "On a booking you're the DJ for: draft the client's agreement from a template or the standard agreement, check it and send it. The client signs in their portal.", waitHint: "Open one of your bookings in My Gigs." },
+    { path: "/dj-dashboard/projects/*", target: '[data-tour="invoice-balance-rule"], [data-tour="dj-project-agreement"]', title: "When the balance is due", body: "Agree the due date with the client, then set it here. They see it on their invoice." }
+  ],
   "2026-12-15-invoices-and-agreements": [
     { path: "/admin/files", target: '[data-tour="agreement-field-picker"], [data-tour="files-add"], main h1', title: "Agreement templates", body: "Edit a contract template (Contract Templates tab, then Edit). Insert a field puts package, add-ons, price lines, deposit and balance due date into the text. They fill in from the project's invoice.", waitHint: "Open Library, then Contract Templates and Edit on a template." },
     { path: "/admin/settings", target: '[data-tour="settings-balance-due"], [data-tour="online-booking-settings"]', title: "When balances are due", body: "The company default for every invoice: for example 2 weeks before the event, or 1 month after signing. A project can set its own.", waitHint: "Open Settings and find Online booking." },
-    { path: "/admin/events/*", target: '[data-tour="project-invoice"], [data-tour="project-header"]', title: "The project's invoice", body: "It appears once the project has a package or price, and follows it while it's a draft. Sending the agreement locks it.", waitHint: "Open a project with a price, then the Details tab." },
-    { path: "/admin/events/*", target: '[data-tour="invoice-balance-rule"], [data-tour="project-invoice"]', title: "Due date for this project", body: "You or the DJ on the gig can agree a different balance due date with the client here." },
-    { path: "/admin/events/*", target: '[data-tour="contract-send"], [data-tour="project-invoice"]', title: "Send locks it in", body: "When you send the agreement, the invoice is issued with it. To change the price after that, void the agreement and send a new one." },
+    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="project-invoice"], [data-tour="project-header"]', title: "The project's invoice", body: "It appears once the project has a package or price, and follows it while it's a draft. Sending the agreement locks it.", waitHint: "Open a project with a price, then the Agreement tab." },
+    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="invoice-balance-rule"], [data-tour="project-invoice"]', title: "Due date for this project", body: "You or the DJ on the gig can agree a different balance due date with the client here." },
+    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="contract-send"], [data-tour="project-invoice"]', title: "Send locks it in", body: "When you send the agreement, the invoice is issued with it. To change the price after that, void the agreement and send a new one." },
     { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "What the client sees", body: "In the client's portal, Payments shows this invoice with Pay deposit and Pay in full buttons, and a printable copy." }
   ],
   "2026-12-15-student-requests-client-switch": [

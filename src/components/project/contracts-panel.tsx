@@ -5,6 +5,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { StatusChip, type StatusTone } from "@/components/ui/status-chip";
 import { FileText, Download } from "lucide-react";
+import { STANDARD_AGREEMENT_TITLE } from "@/lib/contracts/standard-agreement";
 
 export interface ContractRow {
   id: string;
@@ -75,6 +76,21 @@ export function ContractsPanel({ eventId, contracts, onChange }: { eventId: stri
     };
   }, [staleFor, contracts]);
   const outOfDate = stale && stale.id === staleFor ? stale.text : null;
+
+  async function createStandard() {
+    setCreating(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/events/${eventId}/contracts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ standard: true }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Couldn't create the agreement");
+      onChange();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setCreating(false);
+    }
+  }
 
   async function regenerate() {
     if (!current?.template_id) return;
@@ -148,10 +164,10 @@ export function ContractsPanel({ eventId, contracts, onChange }: { eventId: stri
   }
 
   return (
-    <GlassCard className="flex flex-col gap-4">
+    <GlassCard className="flex flex-col gap-4" data-tour="contract-panel">
       <div className="flex items-center gap-2">
         <FileText size={16} className="text-gold" />
-        <p className="text-sm font-medium">Contract</p>
+        <p className="text-sm font-medium">Agreement</p>
       </div>
       {error && <p className="text-xs text-status-declined">{error}</p>}
       {outOfDate && (
@@ -165,16 +181,11 @@ export function ContractsPanel({ eventId, contracts, onChange }: { eventId: stri
       )}
 
       {!current && (
-        <div className="flex flex-col gap-2">
-          <p className="text-xs text-muted">No contract in flight for this project yet.</p>
+        <div className="flex flex-col gap-3" data-tour="contract-start">
+          <p className="text-xs text-muted">No agreement for this project yet. Make a draft, check it, then send it: the client reads and signs it in their portal.</p>
           {templates === null ? (
             <p className="text-xs text-muted">Loading templates…</p>
-          ) : templates.length === 0 ? (
-            <p className="text-xs text-muted">
-              No contract templates yet — add one in the Library (category: Contract Template), or upload a signed-off PDF from the Files
-              tab instead.
-            </p>
-          ) : (
+          ) : templates.length === 0 ? null : (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <select
                 value={templateId}
@@ -193,6 +204,16 @@ export function ContractsPanel({ eventId, contracts, onChange }: { eventId: stri
               </Button>
             </div>
           )}
+          {templates !== null && !templates.some((t) => t.title === STANDARD_AGREEMENT_TITLE) && (
+            <div className="flex flex-col gap-1.5 rounded-[10px] border border-border p-3">
+              <p className="text-xs font-semibold">{templates.length ? "Or start with the standard agreement" : "Start with the standard agreement"}</p>
+              <p className="text-xs text-muted">Event details, package and add-ons, price lines, deposit and balance due, overtime, cancellation, venue and setup, music, safety, liability and signatures, filled in from this project. It&apos;s saved to Library so you can edit the wording.</p>
+              <Button variant={templates.length ? "secondary" : "primary"} size="sm" className="w-fit" onClick={() => void createStandard()} disabled={creating} data-tour="contract-standard">
+                {creating ? "Creating…" : "Draft the standard agreement"}
+              </Button>
+            </div>
+          )}
+          <p className="text-[11px] text-muted">Have a signed PDF instead? Upload it in the project&apos;s Files.</p>
         </div>
       )}
 

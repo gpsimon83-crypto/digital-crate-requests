@@ -22,7 +22,7 @@ export function stageGuide(
     case "Meeting":
       return { now: "Meeting booked or held.", next: "Next: send a proposal and contract.", action: { label: "Build proposal", icon: "package", tab: "Details", anchor: "project-packages" } };
     case "Proposal Sent":
-      return { now: "Proposal sent.", next: "Next: waiting on their signature.", action: { label: "View contract", icon: "contract", tab: "Details", anchor: "project-contracts" } };
+      return { now: "Proposal sent.", next: "Next: waiting on their signature.", action: { label: "View contract", icon: "contract", tab: "Agreement", anchor: "project-contracts" } };
     case "Proposal Signed":
       return { now: `Proposal accepted${day(ctx.signedAt) ? ` on ${day(ctx.signedAt)}` : ""}.`, next: "Next: collect retainer to confirm booking.", action: { label: "Collect retainer", icon: "money", tab: "Financials" } };
     case "Retainer Paid":

@@ -12,6 +12,7 @@ import { PortalFilesList } from "@/components/portal/portal-files-list";
 import { ClientEventHeader, ClientJourneyPanel, RequestSummary } from "@/components/portal/client-event-layout";
 import { PortalBillingPanel } from "@/components/portal/billing-panel";
 import { PortalInvoiceCard } from "@/components/invoices/portal-invoice-card";
+import { EventAgreementSection } from "@/components/project/event-agreement-section";
 import type { IssuedQuote, LinkedInvoice } from "@/components/project/billing-records";
 import type { ConversationState } from "@/lib/conversation-state";
 import { GuidedTour } from "@/components/admin/guided-tour";
@@ -707,6 +708,16 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
 
       {activeTab === "billing" && (
         <div className="mt-6" data-tour="portal-billing">
+          {staffPreview && (
+            // Staff looking at this client's portal: make, edit and send the agreement right here. Clients never see this box.
+            <section className="mb-8 rounded-[14px] border-2 border-dashed border-gold/60 bg-gold/5 p-4" aria-labelledby="office-agreement-tools" data-tour="portal-office-agreement">
+              <h2 id="office-agreement-tools" className="text-sm font-semibold">
+                Office tools: agreement &amp; invoice <span className="font-normal text-muted">(only staff see this box)</span>
+              </h2>
+              <p className="mb-3 text-xs text-muted">Draft the agreement from a template or the standard agreement, edit it, and send it. Below this box is exactly what the client sees.</p>
+              <EventAgreementSection eventId={id} onChanged={() => void load()} printHref={`/admin/events/${id}/invoice`} />
+            </section>
+          )}
           <h2 className="mb-3 font-display text-[26px] leading-tight">Contract</h2>
           {contract ? (
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">

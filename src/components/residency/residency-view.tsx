@@ -17,7 +17,7 @@ import { FinancialsTab } from "./financials-tab";
 import type { ResGig, ResidencyData } from "./types";
 
 export const RESIDENCY_TABS = ["Coverage", "Brief", "Recaps", "Financials"] as const;
-export const CLASSIC_TABS = ["Activity", "Files", "Tasks", "Notes", "Details"] as const;
+export const CLASSIC_TABS = ["Activity", "Agreement", "Files", "Tasks", "Notes", "Details"] as const;
 const LABEL: Record<string, string> = { Brief: "Venue Brief" };
 
 /** Header, next-gig strip and tab row for a recurring Bar / Club project. */

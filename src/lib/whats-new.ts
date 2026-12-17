@@ -19,6 +19,28 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-16-agreement-tab",
+    date: "2026-12-16",
+    area: "CRM",
+    title: "Agreements: their own tab, a standard agreement, and office tools in the client's portal",
+    summary: "Each project has an Agreement tab with the agreement and invoice side by side. If you haven't written a template, Draft the standard agreement fills every section from the project. Staff previewing a client's portal can draft and send it from Contract & Payments.",
+    bullets: [
+      "Project → Agreement tab: draft from a template or the standard agreement, edit, send; invoice and QuickBooks records beside it",
+      "Standard DJ Services Agreement: event details, package and add-ons, price lines, deposit and balance due, overtime, cancellation, venue and setup, music, safety, liability, photos, signatures. Saved to Library so you can edit it; have it reviewed for your state",
+      "Client portal (staff preview) → Contract & Payments: an Office tools box with the same agreement controls, above exactly what the client sees",
+      "DJs on the gig can draft and send the agreement from their project page too"
+    ],
+    link: { href: "/admin/events", label: "Open a project" }
+  },
+  {
+    id: "2026-12-16-dj-agreement",
+    date: "2026-12-16",
+    area: "Members area",
+    title: "Send the client's agreement from your gig",
+    summary: "On a booking you're the DJ for, Agreement & invoice lets you draft the agreement (from a template or the standard agreement), check it, send it, and see the client's invoice and when the balance is due.",
+    bullets: ["My Gigs → open a booking → Agreement & invoice", "Draft the standard agreement fills in the package, price, deposit and due dates", "Set when the balance is due after agreeing it with the client"]
+  },
+  {
     id: "2026-12-15-invoices-and-agreements",
     date: "2026-12-15",
     area: "CRM",

@@ -8,7 +8,7 @@ import { ArrowLeft, CalendarDays, ClipboardList, MapPin } from "lucide-react";
 import { EmailThreadPanel } from "@/components/project/email-thread-panel";
 import { ChangeOrdersPanel, type ChangeOrderData } from "@/components/project/change-orders-panel";
 import { PlaybookPanel } from "@/components/project/playbook-panel";
-import { ProjectInvoiceCard } from "@/components/invoices/project-invoice-card";
+import { EventAgreementSection } from "@/components/project/event-agreement-section";
 import { FilesPanel } from "@/components/project/files-panel";
 import { QuestionnaireSummary } from "@/components/project/questionnaire-summary";
 import { PackageTemplatePicker } from "@/components/project/package-template-picker";
@@ -145,8 +145,11 @@ export default function DjProjectPage({ params }: { params: Promise<{ id: string
 
         <PlaybookPanel eventId={id} />
 
-        {/* The client's invoice, and when the balance is due: the DJ on the gig can agree that with the client. */}
-        <ProjectInvoiceCard eventId={id} />
+        {/* The agreement (draft, send, track signing) and the client's invoice, incl. when the balance is due. */}
+        <section id="dj-project-agreement" className="scroll-mt-6 flex flex-col gap-2" data-tour="dj-project-agreement">
+          <h2 className="font-display text-xl">Agreement &amp; invoice</h2>
+          <EventAgreementSection eventId={id} printHref={`/dj-dashboard/projects/${id}/invoice`} />
+        </section>
 
         {balance && (
           <GlassCard className="flex flex-col gap-3">
