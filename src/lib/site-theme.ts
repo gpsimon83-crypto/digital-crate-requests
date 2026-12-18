@@ -9,11 +9,12 @@ import { SITE_THEME_KEY } from "@/lib/site-theme-boot";
  * same themes as project pages and remembered in this browser. It sits on
  * <html>; an open project page puts its own look on <body>, which wins while
  * that project is open, then the site look comes back. "classic" is the
- * original cream look (no attribute at all).
+ * original cream look (no attribute at all); the default is "digital-crate".
  */
 export { SITE_THEME_KEY };
 const EVENT = "dcdj-site-theme-change";
-export const DEFAULT_SITE_THEME: ProjectThemeId = "classic";
+// The website's look unless this browser picked another (Settings → Site look). "classic" = the original cream.
+export const DEFAULT_SITE_THEME: ProjectThemeId = "digital-crate";
 
 export function readSiteTheme(): ProjectThemeId {
   try {

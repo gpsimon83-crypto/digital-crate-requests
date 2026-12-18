@@ -19,6 +19,28 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-17-crm-website-look",
+    date: "2026-12-17",
+    area: "CRM",
+    title: "The whole CRM now has the website's look",
+    summary: "Admin, the DJ dashboard, project pages and the rest of the client portal (sign-in, sign-up, forms, payment) now open in Digital Crate: near-black, copper and light serif headlines, like digitalcratedjs.com.",
+    bullets: [
+      "New default site look: Digital Crate. Anyone who already picked a look on their computer keeps it; switch with Theme in the sidebar",
+      "Project pages open in Digital Crate for every event type; the Theme menu on a project still switches it",
+      "Client sign-in, sign-up, forms, the payment page and the card form match the portal",
+      "The printable invoice stays white for printing"
+    ],
+    link: { href: "/admin", label: "Open the dashboard" }
+  },
+  {
+    id: "2026-12-17-dj-website-look",
+    date: "2026-12-17",
+    area: "Members area",
+    title: "The DJ dashboard has the website's look",
+    summary: "Your dashboard, gigs and project pages now open in Digital Crate: near-black, copper and light serif headlines, like digitalcratedjs.com. Prefer another look? Theme in the sidebar switches it on this computer.",
+    bullets: ["Theme (sidebar) → pick any look; your choice is remembered on this computer"]
+  },
+  {
     id: "2026-12-17-portal-website-look",
     date: "2026-12-17",
     area: "CRM",

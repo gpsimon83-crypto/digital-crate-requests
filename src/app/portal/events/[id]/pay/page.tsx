@@ -58,7 +58,7 @@ export default function PortalPayPage({
   }, [id, kind, amountCents]);
 
   const options = useMemo(
-    () => (clientSecret ? { clientSecret, appearance: { theme: "stripe" as const, variables: { colorPrimary: "#BA8B4B" } } } : null),
+    () => (clientSecret ? { clientSecret, appearance: { theme: "night" as const, variables: { colorPrimary: "#B8763C", colorBackground: "#141414", colorText: "#F5F0E8", colorDanger: "#EF8B82", borderRadius: "2px", fontFamily: "Inter, system-ui, sans-serif" } } } : null),
     [clientSecret]
   );
 

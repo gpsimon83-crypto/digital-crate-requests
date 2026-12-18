@@ -557,7 +557,8 @@ body {
 /* Client portal looks (src/lib/portal-themes.ts). Same tokens as above. */
 /* Digital Crate: the website's look (digitalcratedjs.com). Near-black, copper,
    light serif headlines with an italic copper name, square CTAs in small capitals. */
-[data-portal-theme="digital-crate"] {
+[data-portal-theme="digital-crate"],
+[data-project-theme="digital-crate"] {
   --header-accent: #d9a066;
   --background: #070707;
   --panel: #101010;
@@ -579,14 +580,22 @@ body {
   --header-muted: #b5ada3;
   --radius-card: 2px;
 }
-[data-portal-theme="digital-crate"] :is(h1, h2, h3).font-display { font-weight: 300; letter-spacing: -0.015em; }
-[data-portal-theme="digital-crate"] .welcome-name { font-style: italic; color: var(--gold-light); }
-[data-portal-theme="digital-crate"] .btn-glow { border-radius: 0; text-transform: uppercase; letter-spacing: 0.2em; font-size: 12px; font-weight: 500; }
-[data-portal-theme="digital-crate"] .btn-glow.text-black { background: var(--gold) !important; }
-[data-portal-theme="digital-crate"] .btn-glow.text-black:hover { background: var(--gold-light) !important; filter: none; }
-[data-portal-theme="digital-crate"] .neon-border { background: var(--gold); }
-[data-portal-theme="digital-crate"] .portal-cta { border-radius: 0; background: var(--gold) !important; box-shadow: none; text-transform: uppercase; letter-spacing: 0.2em; font-size: 12px; font-weight: 500; min-height: 50px; padding-inline: 32px; }
-[data-portal-theme="digital-crate"] .portal-cta:hover { background: var(--gold-light) !important; filter: none; }
+[data-portal-theme="digital-crate"] :is(h1, h2, h3).font-display,
+[data-project-theme="digital-crate"] :is(h1, h2, h3).font-display { font-weight: 300; letter-spacing: -0.015em; }
+[data-portal-theme="digital-crate"] .welcome-name,
+[data-project-theme="digital-crate"] .welcome-name { font-style: italic; color: var(--gold-light); }
+[data-portal-theme="digital-crate"] .btn-glow,
+[data-project-theme="digital-crate"] .btn-glow { border-radius: 0; text-transform: uppercase; letter-spacing: 0.2em; font-size: 12px; font-weight: 500; }
+[data-portal-theme="digital-crate"] .btn-glow.text-black,
+[data-project-theme="digital-crate"] .btn-glow.text-black { background: var(--gold) !important; }
+[data-portal-theme="digital-crate"] .btn-glow.text-black:hover,
+[data-project-theme="digital-crate"] .btn-glow.text-black:hover { background: var(--gold-light) !important; filter: none; }
+[data-portal-theme="digital-crate"] .neon-border,
+[data-project-theme="digital-crate"] .neon-border { background: var(--gold); }
+[data-portal-theme="digital-crate"] .portal-cta,
+[data-project-theme="digital-crate"] .portal-cta { border-radius: 0; background: var(--gold) !important; box-shadow: none; text-transform: uppercase; letter-spacing: 0.2em; font-size: 12px; font-weight: 500; min-height: 50px; padding-inline: 32px; }
+[data-portal-theme="digital-crate"] .portal-cta:hover,
+[data-project-theme="digital-crate"] .portal-cta:hover { background: var(--gold-light) !important; filter: none; }
 
 [data-portal-theme="ink-brass"] {
   --header-accent: #c9944a;

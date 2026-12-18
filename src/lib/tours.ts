@@ -18,6 +18,13 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-17-crm-website-look": [
+    { path: "/admin", target: '[data-tour="site-theme"]', title: "Theme", body: "The CRM now opens in Digital Crate, the website's look. Pick another here; it's remembered on this computer." },
+    { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "Clients see it too", body: "Open the client's portal from any project: sign-in, forms and payment now match it.", waitHint: "Open any project." }
+  ],
+  "2026-12-17-dj-website-look": [
+    { path: "/dj-dashboard", target: '[data-tour="site-theme"]', title: "Theme", body: "Your dashboard now opens in Digital Crate, the website's look. Pick another here; it's remembered on this computer." }
+  ],
   "2026-12-17-portal-website-look": [
     { path: "/admin/settings", target: '[data-tour="settings-portal-looks"]', title: "Client portal looks", body: "Digital Crate (website) is now the default for every event type: near-black and copper, like digitalcratedjs.com. Change it per category here, or per event in Customize Portal.", waitHint: "Open Settings and scroll to Client portal looks." },
     { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "See it as the client does", body: "Open the client's portal from any project: the welcome shows their name in italic copper, and on Contract & Payments they press and hold to sign.", waitHint: "Open any project." }

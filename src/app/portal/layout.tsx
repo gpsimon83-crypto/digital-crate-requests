@@ -28,10 +28,16 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     })();
   }, [showChrome]);
 
-  if (!showChrome) return <>{children}</>;
+  // Pages that don't pick the event's own look (sign-in, sign-up, forms, pay, package) use the
+  // website's look. The event home, Choose your package and /portal set theirs; the printable
+  // invoice stays white.
+  const ownLook = EVENT_HOME_PATTERN.test(pathname);
+  const look = ownLook ? {} : { "data-portal-theme": "digital-crate", "data-portal-theme-dark": "" };
+
+  if (!showChrome) return ownLook ? <>{children}</> : <div className="min-h-dvh bg-background text-foreground" {...look}>{children}</div>;
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh bg-background text-foreground" {...look}>
       <Suspense fallback={null}>
         <PortalSidebarNav primaryEventId={primaryEventId} />
       </Suspense>
