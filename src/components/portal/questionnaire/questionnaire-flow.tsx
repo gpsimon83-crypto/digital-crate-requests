@@ -284,7 +284,7 @@ export function QuestionnaireFlow({ load, save, submit, onSaveExit, backLink = n
         <h1 className="mt-3 font-display text-4xl font-light leading-tight">Welcome back</h1>
         <p className="mt-4 text-sm text-muted">You&rsquo;re {progress}% complete. Pick up right where you left off.</p>
         <div className="mt-4 h-1.5 w-64 overflow-hidden rounded-full bg-black/10">
-          <div className="h-full bg-gold transition-all" style={{ width: `${progress}%` }} />
+          <div className="h-full w-full origin-left bg-gold transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]" style={{ transform: `scaleX(${progress / 100})` }} />
         </div>
         <Button variant="cta" onClick={handleResume} className="mt-8">
           Continue <ArrowRight size={16} />
@@ -459,7 +459,7 @@ function TopBar({
         </button>
       </div>
       <div className="h-1 w-full bg-black/10">
-        <div className="h-full bg-gold transition-all" style={{ width: `${progress}%` }} />
+        <div className="h-full w-full origin-left bg-gold transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]" style={{ transform: `scaleX(${progress / 100})` }} />
       </div>
     </div>
   );

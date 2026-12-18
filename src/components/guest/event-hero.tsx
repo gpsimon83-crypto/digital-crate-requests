@@ -66,7 +66,7 @@ export function EventHero({
     <>
       {/* Sticky collapsed header */}
       <div
-        className={`fixed left-1/2 top-0 z-40 w-full max-w-md -translate-x-1/2 border-b border-white/8 bg-black/85 backdrop-blur-lg transition-all duration-300 ${
+        className={`fixed left-1/2 top-0 z-40 w-full max-w-md -translate-x-1/2 border-b border-white/8 bg-black/95 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
           collapsed ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"
         }`}
       >

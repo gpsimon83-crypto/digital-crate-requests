@@ -16,7 +16,14 @@ const HOLD_MS = 1000;
 export function HoldToSign({ onConfirm, disabled, label = "Hold to sign", className }: { onConfirm: () => Promise<boolean | void>; disabled?: boolean; label?: string; className?: string }) {
   const [state, setState] = useState<"idle" | "holding" | "saving" | "done">("idle");
   const [hint, setHint] = useState<string | null>(null);
-  const [progress, setProgress] = useState(0);
+  const meter = useRef<HTMLSpanElement>(null);
+  // The bar moves through its own style, not React state: no re-render on every frame.
+  const setProgress = (p: number, animate = false) => {
+    const el = meter.current;
+    if (!el) return;
+    el.style.transition = animate ? "transform .2s cubic-bezier(0.23,1,0.32,1)" : "none";
+    el.style.transform = `scaleX(${p})`;
+  };
   const t0 = useRef(0);
   const raf = useRef(0);
   const reduce = useRef(false);
@@ -33,7 +40,7 @@ export function HoldToSign({ onConfirm, disabled, label = "Hold to sign", classN
     const ok = await onConfirm().catch(() => false);
     if (ok === false) {
       setState("idle");
-      setProgress(0);
+      setProgress(0, true);
       return;
     }
     setState("done");
@@ -50,7 +57,7 @@ export function HoldToSign({ onConfirm, disabled, label = "Hold to sign", classN
     if (state !== "holding") return;
     cancelAnimationFrame(raf.current);
     setState("idle");
-    setProgress(0);
+    setProgress(0, true);
     setHint("Let go early, so nothing was signed. Hold until the bar fills.");
   }
 
@@ -84,7 +91,7 @@ export function HoldToSign({ onConfirm, disabled, label = "Hold to sign", classN
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <span aria-hidden="true" className="absolute inset-0 origin-left bg-black/25" style={{ transform: `scaleX(${progress})`, transition: state === "idle" ? "transform .25s" : "none" }} />
+        <span ref={meter} aria-hidden="true" className="absolute inset-0 origin-left bg-black/25" style={{ transform: "scaleX(0)" }} />
         <span className="relative inline-flex items-center gap-2">
           {state === "done" && <Check size={16} aria-hidden />}
           {state === "holding" ? "Keep holding…" : state === "saving" ? "Signing…" : state === "done" ? "Signed" : label}

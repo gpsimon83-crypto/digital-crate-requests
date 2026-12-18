@@ -204,7 +204,7 @@ export function PhotoBanner({
                     <button
                       key={p.path}
                       onClick={() => goTo(i)}
-                      className={`h-1.5 rounded-full transition-all ${i === activeIndex ? "w-5 bg-gold" : "w-1.5 bg-white/40"}`}
+                      className={`h-1.5 rounded-full transition-[width,background-color] duration-200 ${i === activeIndex ? "w-5 bg-gold" : "w-1.5 bg-white/40"}`}
                     />
                   ))}
                 </div>

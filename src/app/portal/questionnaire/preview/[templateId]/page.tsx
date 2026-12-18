@@ -257,7 +257,7 @@ function TopBar({ template, progress }: { template: Template; progress: number }
         <span className="rounded-full border border-gold/40 bg-gold/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-gold">Preview</span>
       </div>
       <div className="h-1 w-full bg-black/10">
-        <div className="h-full bg-gold transition-all" style={{ width: `${progress}%` }} />
+        <div className="h-full w-full origin-left bg-gold transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]" style={{ transform: `scaleX(${progress / 100})` }} />
       </div>
     </div>
   );

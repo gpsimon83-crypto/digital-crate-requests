@@ -34,7 +34,7 @@ const ICON_SIZE_CLASSES: Record<Size, string> = {
 };
 
 // Press feedback: a quick squeeze on the compositor (transform only), off with reduced motion.
-const PRESS = "btn-press transition-[color,background-color,border-color,box-shadow,transform,filter] duration-150 ease-out";
+const PRESS = "btn-press transition-[color,background-color,border-color,transform] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)]";
 
 const CTA_CLASSES = cn("relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold tracking-wide min-h-[50px] disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50", PRESS);
 

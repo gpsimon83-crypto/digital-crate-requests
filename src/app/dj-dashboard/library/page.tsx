@@ -563,7 +563,7 @@ export default function LibraryDashboardPage() {
                     Folder Breakdown
                     <span className="text-xs font-normal normal-case text-muted/70">{scan.folders.length} folders</span>
                   </p>
-                  <div className={`grid grid-cols-1 gap-1.5 overflow-y-auto pr-1 transition-all sm:grid-cols-2 xl:grid-cols-3 ${openFolder ? "max-h-[36rem]" : "max-h-80"}`}>
+                  <div className={`grid grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3 ${openFolder ? "max-h-[36rem]" : "max-h-80"}`}>
                     {scan.folders.map((f) => (
                       <ExpandableChip
                         key={f.name}

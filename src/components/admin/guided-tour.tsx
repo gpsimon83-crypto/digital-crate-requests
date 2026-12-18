@@ -224,10 +224,9 @@ export function GuidedTour() {
     <div className="pointer-events-none fixed inset-0 z-[70]" aria-live="polite">
       {rect ? (
         <div
-          className="absolute rounded-[12px] border-2 border-gold transition-all duration-200"
+          className="absolute left-0 top-0 rounded-[12px] border-2 border-gold transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
           style={{
-            top: rect.top - pad,
-            left: rect.left - pad,
+            transform: `translate(${rect.left - pad}px, ${rect.top - pad}px)`,
             width: rect.width + pad * 2,
             height: rect.height + pad * 2,
             boxShadow: "0 0 0 9999px rgba(12,10,6,0.55)"
@@ -258,7 +257,7 @@ export function GuidedTour() {
         {missing && <p className="mt-2 text-xs text-status-pending">This part isn&apos;t on the screen right now (the list may be empty). You can still continue.</p>}
         <div className="mt-3 flex items-center gap-1">
           {steps.map((_, i) => (
-            <span key={i} className={cn("h-1.5 rounded-full transition-all", i === state.step ? "w-4 bg-gold" : "w-1.5 bg-black/15")} />
+            <span key={i} className={cn("h-1.5 rounded-full transition-[width,background-color] duration-200", i === state.step ? "w-4 bg-gold" : "w-1.5 bg-black/15")} />
           ))}
           <span className="flex-1" />
           {state.step > 0 && (

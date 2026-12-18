@@ -27,7 +27,7 @@ export function ExpandableChip({
 }) {
   return (
     <div
-      className={`flex flex-col rounded-lg border transition-all duration-300 ${
+      className={`flex flex-col rounded-lg border transition-[border-color,background-color,opacity] duration-200 ${
         isOpen
           ? "col-span-full border-gold/40 bg-panel/70 shadow-lg shadow-black/30"
           : "border-black/8 bg-panel/40 hover:bg-black/5"

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   /* Site-wide modernization palette (2026-08) — premium cream/gold SaaS
      system, replacing the old flat WordPress-matched tokens. Applies
      uniformly across Admin, DJ Dashboard, and Client Portal. */
@@ -130,7 +131,8 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  /* Border colour only: an animated box-shadow repaints the card every frame. */
+  transition: border-color 0.2s ease;
 }
 .glass-card:hover {
   border-color: var(--gold);
@@ -736,9 +738,11 @@ html[data-project-theme-dark] {
 }
 
 /* Switches give a small squash as they flip (ToggleSwitch); off with reduced motion. */
-@keyframes switch-squash { 35% { width: 24px; } }
-[role="switch"][aria-checked] > .switch-thumb.squash { animation: switch-squash 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-@media (prefers-reduced-motion: reduce) { [role="switch"] > .switch-thumb.squash { animation: none; } }
+/* Switch knob squashes while pressed and springs back on release: a transition on scale (composited,
+   interruptible), separate from the translate that moves it. */
+.switch-thumb { transition: translate 0.2s var(--ease-out-strong), scale 0.16s var(--ease-out-strong); }
+[role="switch"]:active:not(:disabled) > .switch-thumb { scale: 1.22 1; }
+@media (prefers-reduced-motion: reduce) { [role="switch"]:active > .switch-thumb { scale: 1; } }
 
 /* ---- Motion from the booking sandbox (buttons, pages, tabs). Transform/opacity only. ---- */
 .btn-press:active:not(:disabled):not([data-busy]) { transform: scale(0.97); }
@@ -746,10 +750,13 @@ html[data-project-theme-dark] {
 .btn-fill { position: absolute; left: 0; bottom: 0; height: 2px; width: 40%; background: currentColor; opacity: 0.4; animation: btn-fill 1.1s ease-in-out infinite; }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
 @keyframes btn-fill { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
-.page-enter { animation: page-enter 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-@keyframes page-enter { from { opacity: 0; transform: translateY(6px); } }
-.tab-glide { position: absolute; bottom: 0; left: 0; height: 2px; background: var(--gold); transform-origin: 0 0; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: none; }
-.tab-glide.pill { top: 0; height: auto; border-radius: 9999px; z-index: 0; }
+/* Used on every navigation, so short and opacity only (no movement). */
+.page-enter { animation: page-enter 0.12s ease-out backwards; }
+@keyframes page-enter { from { opacity: 0; } }
+/* Tab highlight: a 100px bar moved and stretched with transform only (no width animation), 200ms,
+   strong ease-out, no overshoot. It plays while the next page loads, so it must stay composited. */
+.tab-glide { position: absolute; bottom: 0; left: 0; width: 100px; height: 2px; background: var(--gold); transform-origin: 0 0; transition: transform 0.2s var(--ease-out-strong); pointer-events: none; }
+.tab-glide.pill { top: 0; border-radius: 9999px; z-index: 0; transition: transform 0.2s var(--ease-out-strong); }
 .magnetic { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) {
   .btn-press:active { transform: none; }
@@ -764,7 +771,8 @@ html[data-project-theme-dark] {
    rate instead of re-laying out the menu every frame as a width change did. */
 .rail-clip {
   clip-path: inset(0 calc(100% - 4rem) 0 0);
-  transition: clip-path 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.28s ease;
+  /* 200ms, strong ease-out; the shadow switches on with it instead of animating (a shadow repaints). */
+  transition: clip-path 0.2s var(--ease-out-strong);
   scrollbar-width: none;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
@@ -777,18 +785,9 @@ html[data-project-theme-dark] {
 }
 .rail-clip:hover::-webkit-scrollbar, .rail-clip:has(:focus-visible)::-webkit-scrollbar { width: 6px; }
 .rail-clip .rail-label:not(.flex) { display: inline-block; }
-.rail-clip .rail-label { opacity: 0; transform: translateX(-8px); transition: opacity 0.16s ease, transform 0.16s ease; }
-.rail-clip:hover .rail-label, .rail-clip:has(:focus-visible) .rail-label {
-  opacity: 1; transform: none;
-  transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  transition-delay: calc(60ms + var(--menu-fade-delay, 0ms) / 3);
-}
-/* Each option pops toward you as you point at it. */
-.rail-clip .rail-item svg { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.rail-clip .rail-item:hover svg { transform: scale(1.12); }
-.rail-clip .rail-item:hover:not(.sidebar-active) { transform: translateX(2px); }
-.rail-clip .rail-item { transition: background-color 0.15s, color 0.15s, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+/* Labels fade in together, quickly: the menu opens dozens of times a day. */
+.rail-clip .rail-label { opacity: 0; transition: opacity 0.12s ease-out; }
+.rail-clip:hover .rail-label, .rail-clip:has(:focus-visible) .rail-label { opacity: 1; transition: opacity 0.15s ease-out 0.04s; }
 @media (prefers-reduced-motion: reduce) {
-  .rail-clip, .rail-clip .rail-label, .rail-clip .rail-item, .rail-clip .rail-item svg { transition: none; }
-  .rail-clip .rail-item:hover svg, .rail-clip .rail-item:hover { transform: none; }
+  .rail-clip { transition: none; }
 }

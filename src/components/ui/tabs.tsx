@@ -67,7 +67,12 @@ export function Tabs({
       <span
         aria-hidden="true"
         className={cn("tab-glide", pill && "pill bg-gold")}
-        style={{ width: pos.w, transform: `translate(${pos.x}px, ${pill ? pos.y : 0}px)`, height: pill ? pos.h : undefined, transition: pos.ready ? undefined : "none" }}
+        style={
+          pill
+            ? // A pill keeps its rounded ends: it moves with transform and takes its new width at once.
+              { width: pos.w, height: pos.h, transform: `translate(${pos.x}px, ${pos.y}px)`, transition: pos.ready ? undefined : "none" }
+            : { transform: `translateX(${pos.x}px) scaleX(${pos.w / 100})`, transition: pos.ready ? undefined : "none" }
+        }
       />
     ) : null;
   if (variant === "pill")
