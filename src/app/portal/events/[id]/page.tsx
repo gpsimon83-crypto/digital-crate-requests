@@ -13,6 +13,7 @@ import { ClientEventHeader, ClientJourneyPanel, RequestSummary } from "@/compone
 import { PortalBillingPanel } from "@/components/portal/billing-panel";
 import { PortalInvoiceCard } from "@/components/invoices/portal-invoice-card";
 import { EventAgreementSection } from "@/components/project/event-agreement-section";
+import { HoldToSign } from "@/components/portal/hold-to-sign";
 import type { IssuedQuote, LinkedInvoice } from "@/components/project/billing-records";
 import type { ConversationState } from "@/lib/conversation-state";
 import { GuidedTour } from "@/components/admin/guided-tour";
@@ -355,10 +356,10 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   }
 
 
-  async function handleSign() {
+  async function handleSign(): Promise<boolean> {
     if (signName.trim().length < 2) {
       setSignError("Enter your full legal name.");
-      return;
+      return false;
     }
     setSigning(true);
     setSignError(null);
@@ -371,8 +372,10 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to sign");
       await load();
+      return true;
     } catch (err) {
       setSignError(err instanceof Error ? err.message : "Something went wrong.");
+      return false;
     } finally {
       setSigning(false);
     }
@@ -751,17 +754,17 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                 </p>
               ) : (
                 <div className="flex flex-col gap-2">
-                  <p className="text-xs text-muted">Typing your full legal name below and clicking Sign counts as your electronic signature on this contract.</p>
+                  <p className="text-xs text-muted">Typing your full legal name below and holding Sign counts as your electronic signature on this contract.</p>
+                  <label htmlFor="portal-sign-name" className="text-xs font-semibold">Your full legal name</label>
                   <input
+                    id="portal-sign-name"
                     value={signName}
                     onChange={(e) => setSignName(e.target.value)}
-                    placeholder="Your full legal name"
+                    autoComplete="name"
                     className="rounded-[10px] border border-black/10 bg-panel px-4 py-2.5 text-sm focus:border-gold focus:outline-none"
                   />
                   {signError && <p className="text-xs text-status-declined">{signError}</p>}
-                  <Button variant="cta" onClick={handleSign} disabled={signing} className="w-fit">
-                    {signing ? "Signing..." : "Sign Contract"}
-                  </Button>
+                  <HoldToSign onConfirm={handleSign} disabled={signing} label="Hold to sign" />
                 </div>
               )}
             </GlassCard>

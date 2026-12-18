@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CalendarCheck, CalendarDays, Check, CheckCircle2, Clock, ExternalLink, Loader2, MapPin, MessageSquare, Phone, QrCode, Sparkles, Users } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
+import { HoldToSign } from "@/components/portal/hold-to-sign";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { cn } from "@/lib/utils";
 import { addonPriceOn, buildQuote, CAPABILITY_LABEL, isPriceable, money, NEED_QUESTIONS, recommend, type Answers, type Capability, type Need, type PlanPackage, type Quote } from "@/lib/plan/quote";
@@ -509,14 +510,16 @@ function ReserveDrawer({ view, eventId, onClose, onView, reload, onCall }: { vie
       setBusy(false);
     }
   }
-  async function sign() {
+  async function sign(): Promise<boolean> {
     setBusy(true);
     setErr(null);
     try {
       await call(`/api/portal/events/${eventId}/sign`, { method: "POST", body: JSON.stringify({ fullName: name }) });
       await reload();
+      return true;
     } catch (e) {
       setErr((e as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -597,7 +600,7 @@ function ReserveDrawer({ view, eventId, onClose, onView, reload, onCall }: { vie
                   <span className="text-xs text-muted">Type your full legal name to sign</span>
                   <input value={name} onChange={(e) => setName(e.target.value)} className="h-10 rounded-[10px] border border-black/15 bg-transparent px-3 focus:border-gold focus:outline-none" aria-label="Full legal name" autoComplete="name" />
                 </label>
-                <Button variant="cta" className="w-full justify-center" disabled={!agree || name.trim().length < 2 || busy || !canAct} onClick={() => void sign()} data-testid="agreement-sign">{busy ? "Signing…" : "Sign agreement"}</Button>
+                <div data-testid="agreement-sign"><HoldToSign className="w-full" label="Hold to sign" disabled={!agree || name.trim().length < 2 || !canAct} onConfirm={sign} /></div>
               </>
             ) : contract?.esign ? (
               <PendingNote text="Your agreement was sent by email (SignWell). Sign it there; this page updates when it's signed." />

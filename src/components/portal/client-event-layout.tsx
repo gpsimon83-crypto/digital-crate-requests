@@ -71,7 +71,13 @@ export function ClientEventHeader({
       />
       <div className="flex flex-col justify-center lg:px-2">
         {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-[3px] text-gold">{eyebrow}</p>}
-        <h1 className={cn("font-display text-4xl leading-[1.08] sm:text-[44px]", eyebrow && "mt-2")} data-testid="portal-welcome">{welcomeName ? `Welcome, ${welcomeName}` : title}</h1>
+        <h1 className={cn("font-display text-4xl leading-[1.08] sm:text-[44px]", eyebrow && "mt-2")} data-testid="portal-welcome">{welcomeName ? (
+            <>
+              Welcome, <span className="welcome-name">{welcomeName}</span>
+            </>
+          ) : (
+            title
+          )}</h1>
         {(subtitle || welcomeName) && <p className="mt-1.5 font-display text-xl italic text-gold sm:text-2xl" data-testid="portal-subtitle">{subtitle ?? title}</p>}
         <Link href={messageHref} className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-gold/60 px-3 py-1 text-xs font-semibold text-gold hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
           <MessageCircle size={13} aria-hidden /> Message your DJ
@@ -147,7 +153,7 @@ export function ClientJourneyPanel({ journey, actionHref, planning, callHref }: 
           {a && (
             <Link
               href={actionHref(a)}
-              className="inline-flex items-center justify-center gap-2.5 rounded-[12px] px-6 py-3 text-[15px] font-semibold text-[var(--on-gold)] shadow-[0_8px_24px_-10px_var(--gold)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] sm:text-base"
+              className="portal-cta inline-flex items-center justify-center gap-2.5 rounded-[12px] px-6 py-3 text-[15px] font-semibold text-[var(--on-gold)] shadow-[0_8px_24px_-10px_var(--gold)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] sm:text-base"
               style={{ background: "linear-gradient(160deg, var(--gold-light), var(--gold) 60%)" }}
               data-tour="portal-next-action"
             >

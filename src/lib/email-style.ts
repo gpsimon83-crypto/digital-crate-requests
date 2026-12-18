@@ -28,6 +28,8 @@ export interface EmailStyle {
 
 /** Email colors for each portal theme, taken from the theme's own page colors. */
 export const THEME_EMAIL_COLORS: Record<string, Pick<EmailStyle, "headerColor" | "accentColor" | "buttonTextColor" | "pageColor" | "logoUrl"> & { linkColor: string }> = {
+  // Emails stay light to read: the website's black header and copper buttons, links in a darker copper.
+  "digital-crate": { headerColor: "#070707", accentColor: "#B8763C", buttonTextColor: "#070707", pageColor: "#F5F0E8", linkColor: "#8A5224", logoUrl: "/brand/wing-logo-white.png" },
   "ink-brass": { headerColor: "#1B1D22", accentColor: "#8A5A1C", buttonTextColor: "#FFFFFF", pageColor: "#F4F0E7", linkColor: "#8A5A1C", logoUrl: "/brand/wing-logo-gold.png" },
   "indigo-apricot": { headerColor: "#2E2580", accentColor: "#3B2F8F", buttonTextColor: "#FFFFFF", pageColor: "#F3F2FA", linkColor: "#3B2F8F", logoUrl: "/brand/wing-logo-white.png" },
   "pine-copper": { headerColor: "#1F3A2E", accentColor: "#A95A2B", buttonTextColor: "#FFFFFF", pageColor: "#F2F0EA", linkColor: "#A95A2B", logoUrl: "/brand/wing-logo-white.png" },

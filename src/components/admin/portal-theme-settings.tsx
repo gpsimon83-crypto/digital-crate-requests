@@ -67,7 +67,7 @@ export function PortalThemeSettings() {
                   {PORTAL_THEMES.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
-                      {DEFAULT_PORTAL_THEME_BY_CATEGORY[c] === t.id || (!DEFAULT_PORTAL_THEME_BY_CATEGORY[c] && t.id === "ink-brass") ? " (default)" : ""}
+                      {DEFAULT_PORTAL_THEME_BY_CATEGORY[c] === t.id || (!DEFAULT_PORTAL_THEME_BY_CATEGORY[c] && t.id === "digital-crate") ? " (default)" : ""}
                     </option>
                   ))}
                 </select>

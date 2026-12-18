@@ -19,6 +19,22 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-17-portal-website-look",
+    date: "2026-12-17",
+    area: "CRM",
+    title: "Client portals now look like the website, and clients hold to sign",
+    summary: "A new Digital Crate look matches digitalcratedjs.com: near-black, copper, light serif headlines with the client's name in italic copper, and square buttons in small capitals. It's the default for every event type. Signing the agreement is now press-and-hold.",
+    bullets: [
+      "Admin → Settings → Client portal looks: Digital Crate (website) is the default for every category; pick another per category or per event as before",
+      "Event types you already set a look for keep it until you change it",
+      "Welcome, <name> in italic copper; the next-step button is a square copper button",
+      "Signing: hold the button for a second (let go to cancel); Enter signs with a keyboard",
+      "Switches give a small bounce as they flip",
+      "Emails that follow the project's look get the black header and copper buttons"
+    ],
+    link: { href: "/admin/settings", label: "Open client portal looks" }
+  },
+  {
     id: "2026-12-16-agreement-tab",
     date: "2026-12-16",
     area: "CRM",

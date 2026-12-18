@@ -18,6 +18,10 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-17-portal-website-look": [
+    { path: "/admin/settings", target: '[data-tour="settings-portal-looks"]', title: "Client portal looks", body: "Digital Crate (website) is now the default for every event type: near-black and copper, like digitalcratedjs.com. Change it per category here, or per event in Customize Portal.", waitHint: "Open Settings and scroll to Client portal looks." },
+    { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "See it as the client does", body: "Open the client's portal from any project: the welcome shows their name in italic copper, and on Contract & Payments they press and hold to sign.", waitHint: "Open any project." }
+  ],
   "2026-12-16-agreement-tab": [
     { path: "/admin/events/*", target: '[role="tablist"], [data-tour="project-header"]', title: "The Agreement tab", body: "Every project now has an Agreement tab, next to Activity, with the agreement and the invoice side by side.", waitHint: "Open any project." },
     { path: "/admin/events/*?tab=Agreement", target: '[data-tour="contract-start"], [data-tour="contract-panel"]', title: "Start the agreement", body: "Pick one of your Library templates, or Draft the standard agreement: every section, filled in from this project's package, price and due dates. Then check it, edit if needed, and send.", waitHint: "Open the project's Agreement tab." },

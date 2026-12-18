@@ -7,9 +7,11 @@
  *   3. the built-in default for that category.
  * The blurred banner backdrop is configured separately (on/off + strength).
  */
-export type PortalThemeId = "ink-brass" | "indigo-apricot" | "pine-copper" | "slate-lime" | "plum-champagne";
+export type PortalThemeId = "digital-crate" | "ink-brass" | "indigo-apricot" | "pine-copper" | "slate-lime" | "plum-champagne";
 
 export const PORTAL_THEMES: { id: PortalThemeId; name: string; swatch: [string, string]; dark: boolean }[] = [
+  // The website's own look (digitalcratedjs.com): near-black, copper, light serif headlines.
+  { id: "digital-crate", name: "Digital Crate (website)", swatch: ["#070707", "#B8763C"], dark: true },
   { id: "ink-brass", name: "Ink & Brass", swatch: ["#1B1D22", "#8A5A1C"], dark: false },
   { id: "indigo-apricot", name: "Indigo & Apricot", swatch: ["#2E2580", "#F4B183"], dark: false },
   { id: "pine-copper", name: "Pine & Copper", swatch: ["#1F3A2E", "#B8693A"], dark: false },
@@ -18,14 +20,14 @@ export const PORTAL_THEMES: { id: PortalThemeId; name: string; swatch: [string, 
 ];
 
 export const DEFAULT_PORTAL_THEME_BY_CATEGORY: Record<string, PortalThemeId> = {
-  wedding: "ink-brass",
-  corporate: "ink-brass",
-  school_dance: "indigo-apricot",
-  holiday: "pine-copper",
-  bar_nightclub: "slate-lime",
-  residency: "slate-lime",
-  private_party: "plum-champagne",
-  custom: "ink-brass"
+  wedding: "digital-crate",
+  corporate: "digital-crate",
+  school_dance: "digital-crate",
+  holiday: "digital-crate",
+  bar_nightclub: "digital-crate",
+  residency: "digital-crate",
+  private_party: "digital-crate",
+  custom: "digital-crate"
 };
 
 export const isPortalTheme = (v: unknown): v is PortalThemeId => PORTAL_THEMES.some((t) => t.id === v);
@@ -34,7 +36,7 @@ export function resolvePortalTheme(category: string | null | undefined, eventPic
   if (isPortalTheme(eventPick)) return eventPick;
   const assigned = byCategory?.[category ?? ""];
   if (isPortalTheme(assigned)) return assigned;
-  return DEFAULT_PORTAL_THEME_BY_CATEGORY[category ?? ""] ?? "ink-brass";
+  return DEFAULT_PORTAL_THEME_BY_CATEGORY[category ?? ""] ?? "digital-crate";
 }
 
 /** Blurred, desaturated banner behind the portal. Separate from the palette. */
