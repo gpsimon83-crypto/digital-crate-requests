@@ -70,7 +70,7 @@ export function FacePicker({ djId, photoUrl, onSaved }: { djId: string; photoUrl
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" size="sm" onClick={() => void find()} disabled={busy !== null}>
+        <Button variant="secondary" size="sm" onClick={() => find()} disabled={busy !== null}>
           <ScanFace size={14} aria-hidden /> {busy === "find" ? "Looking…" : "Find face"}
         </Button>
         <Button variant="primary" size="sm" onClick={() => face && void save(face)} disabled={!changed || busy !== null}>

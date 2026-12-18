@@ -416,7 +416,7 @@ function OutreachBox({ eventId, task, act, reload }: { eventId: string; task: Ta
       <textarea value={body} onChange={(e) => setBody(e.target.value)} onBlur={() => void act(task, { action: "save_draft", draft: { subject, body } })} rows={7} className="rounded-[8px] border border-black/10 bg-panel px-3 py-2 text-sm focus:border-gold focus:outline-none" aria-label="Message" />
       {msg && <p className="text-xs text-status-declined">{msg}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" size="sm" disabled={busy || held || !body.trim()} onClick={() => void send()}>
+        <Button variant="primary" size="sm" disabled={busy || held || !body.trim()} onClick={() => send()}>
           {busy ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />} Send through messages
         </Button>
         <Button variant="secondary" size="sm" onClick={() => void navigator.clipboard?.writeText(`${subject}\n\n${body}`)}>
@@ -511,7 +511,7 @@ function AddBar({ eventId, isWedding, onAdded }: { eventId: string; isWedding: b
         <div className="flex flex-col gap-2 sm:flex-row">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Task" className={cn(input, "flex-1")} />
           <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={input} />
-          <Button variant="primary" size="sm" disabled={!title.trim()} onClick={() => void submit()}>
+          <Button variant="primary" size="sm" disabled={!title.trim()} onClick={() => submit()}>
             Add
           </Button>
         </div>
@@ -527,7 +527,7 @@ function AddBar({ eventId, isWedding, onAdded }: { eventId: string; isWedding: b
             ))}
           </select>
           <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={2} placeholder="What the couple asked for, and when" className={input} />
-          <Button variant="primary" size="sm" className="self-start" disabled={!details.trim()} onClick={() => void submit()}>
+          <Button variant="primary" size="sm" className="self-start" disabled={!details.trim()} onClick={() => submit()}>
             Send to booking lead
           </Button>
         </div>

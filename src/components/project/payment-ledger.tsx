@@ -150,7 +150,7 @@ export function PaymentLedger({ eventId, payments, balanceCents, depositCents, o
           </div>
           {err && <p className="text-xs text-status-declined">{err}</p>}
           <div className="flex items-center gap-2">
-            <Button variant="primary" size="sm" disabled={busy || !f.amount.trim()} onClick={() => void save()}>
+            <Button variant="primary" size="sm" disabled={busy || !f.amount.trim()} onClick={() => save()}>
               {busy ? <Loader2 size={13} className="animate-spin" /> : null} Save payment
             </Button>
             <Button variant="text" size="sm" onClick={() => setOpen(false)}>
@@ -196,7 +196,7 @@ export function PaymentLedger({ eventId, payments, balanceCents, depositCents, o
                     {`Remove this ${money(p.amount_cents)} payment permanently? It disappears from the history and the balance, and can’t be undone (the activity log keeps a record). To keep it on file instead, use Void.`}
                   </p>
                   <div className="flex gap-2">
-                    <Button size="sm" variant="primary" disabled={busy} onClick={() => void removePayment(p.id)}>
+                    <Button size="sm" variant="primary" disabled={busy} onClick={() => removePayment(p.id)}>
                       Remove permanently
                     </Button>
                     <Button size="sm" variant="text" onClick={() => setRemoving(null)}>
@@ -209,7 +209,7 @@ export function PaymentLedger({ eventId, payments, balanceCents, depositCents, o
                 <div className="mt-1 flex flex-col gap-2 rounded-[10px] border border-status-declined/30 bg-status-declined/5 p-3 sm:flex-row sm:items-center">
                   <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. entered twice" className={cn(input, "flex-1")} aria-label="Reason for voiding" autoFocus />
                   <div className="flex gap-2">
-                    <Button size="sm" variant="primary" disabled={busy || !reason.trim()} onClick={() => void voidPayment(p.id)}>
+                    <Button size="sm" variant="primary" disabled={busy || !reason.trim()} onClick={() => voidPayment(p.id)}>
                       Void payment
                     </Button>
                     <Button size="sm" variant="text" onClick={() => setVoiding(null)}>

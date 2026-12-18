@@ -88,7 +88,7 @@ export function ProjectInvoiceCard({ eventId, reloadKey, printHref }: { eventId:
                   Agree it with the client, then save. {d.invoice.balance_rule_set_by && !d.ruleIsDefault ? `Last set by ${d.invoice.balance_rule_set_by}.` : "Uses the company default until changed."}
                 </p>
                 {dirty && (
-                  <Button variant="primary" size="sm" className="w-fit" onClick={() => void saveRule()} disabled={busy}>
+                  <Button variant="primary" size="sm" className="w-fit" onClick={() => saveRule()} disabled={busy}>
                     {busy ? "Saving…" : "Save due date"}
                   </Button>
                 )}

@@ -45,7 +45,7 @@ interface SidebarProps {
 function NavLabel({ children, variant }: { children: ReactNode; variant: "rail" | "fixed" }) {
   if (variant === "fixed") return <span className="whitespace-nowrap">{children}</span>;
   return (
-    <span className="whitespace-nowrap opacity-0 transition-opacity delay-75 duration-150 group-hover:opacity-100">
+    <span className="rail-label whitespace-nowrap">
       {children}
     </span>
   );
@@ -80,10 +80,15 @@ export function Sidebar({
   }
 
   const railClasses =
-    "group fixed inset-y-0 left-0 z-40 hidden w-16 flex-col gap-1 overflow-x-hidden overflow-y-auto border-r border-border bg-panel/95 p-3 backdrop-blur transition-[width] duration-200 hover:w-60 hover:shadow-xl md:flex";
+    // Full width all the time, revealed with clip-path (composited: no relayout per frame) on hover or
+    // keyboard focus; its labels slide in one after another (globals.css: .rail-clip, .rail-label).
+    "rail-clip group fixed inset-y-0 left-0 z-40 hidden w-60 flex-col gap-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-panel p-3 md:flex";
   const fixedClasses = "hidden w-64 shrink-0 flex-col border-r border-border bg-background p-4 md:flex";
 
   return (
+    <>
+    {/* The collapsed rail's edge (the open menu covers it). */}
+    {variant === "rail" && <div aria-hidden="true" className="pointer-events-none fixed inset-y-0 left-16 z-[39] hidden w-px bg-border md:block" />}
     <nav className={cn(variant === "rail" ? railClasses : fixedClasses, className)}>
       <Link href={brandHref} className="mb-4 flex items-center gap-2 px-1">
         <Logo variant="icon" brand="crates-djs" size={28} />
@@ -121,7 +126,7 @@ export function Sidebar({
                   rel={item.external ? "noopener noreferrer" : undefined}
                   style={fadeDelay(groupOffsets[gi] + ii)}
                   className={cn(
-                    "menu-fade-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                    "menu-fade-item rail-item flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                     item.disabled
                       ? "pointer-events-none text-muted/40"
                       : active
@@ -155,7 +160,7 @@ export function Sidebar({
 
       {identityFooter}
 
-      {footerExtra?.(variant === "rail" ? "whitespace-nowrap opacity-0 transition-opacity delay-75 duration-150 group-hover:opacity-100 group-focus-within:opacity-100" : "whitespace-nowrap")}
+      {footerExtra?.(variant === "rail" ? "rail-label whitespace-nowrap" : "whitespace-nowrap")}
 
       <button
         onClick={onSignOut}
@@ -166,5 +171,6 @@ export function Sidebar({
         <NavLabel variant={variant}>Sign Out</NavLabel>
       </button>
     </nav>
+    </>
   );
 }

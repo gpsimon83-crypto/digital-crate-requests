@@ -19,6 +19,31 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-18-smooth-motion",
+    date: "2026-12-18",
+    area: "CRM",
+    title: "Smoother menus, tabs and buttons everywhere",
+    summary: "The motion from the booking sandbox is now across the CRM, the DJ dashboard and the client portal: a side menu that glides open, tabs with a sliding highlight, and buttons that show they're working.",
+    bullets: [
+      "Side menu: opens by revealing itself (no more resizing every frame), labels slide in one after another, each option nudges as you point at it, and it scrolls on its own. Tab to it with a keyboard and it opens too",
+      "Tabs: one highlight slides to the tab you pick",
+      "Buttons: a quick press, and while saving they show a spinner, keep their size and ignore a second click",
+      "Pages fade in as you move between them",
+      "Client portal: the next-step button leans toward the mouse pointer",
+      "Fixed bars no longer blur what scrolls behind them, which kept scrolling slow",
+      "With reduced motion turned on in the device settings, the motion stops and each change still shows"
+    ],
+    link: { href: "/admin", label: "Open the dashboard" }
+  },
+  {
+    id: "2026-12-18-dj-smooth-motion",
+    date: "2026-12-18",
+    area: "Members area",
+    title: "Smoother menu, tabs and buttons",
+    summary: "Your side menu glides open with its labels sliding in, tabs slide their highlight, and buttons show a spinner while they save so a second tap doesn't send twice.",
+    bullets: ["Point at the side menu (or Tab to it) to open it", "Buttons keep their size and show a spinner while they work"]
+  },
+  {
     id: "2026-12-17-crm-website-look",
     date: "2026-12-17",
     area: "CRM",

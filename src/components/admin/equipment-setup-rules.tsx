@@ -277,7 +277,7 @@ export function EquipmentSetupRules({ inventory }: { inventory: Item[] }) {
                       <button onClick={() => setConfirmDel(r)} className="flex items-center gap-1 text-status-declined hover:underline">
                         <Trash2 size={12} /> Delete
                       </button>
-                      <Button variant={dirty.has(r.id) ? "primary" : "secondary"} size="sm" onClick={() => void save(r)} disabled={!dirty.has(r.id)}>
+                      <Button variant={dirty.has(r.id) ? "primary" : "secondary"} size="sm" onClick={() => save(r)} disabled={!dirty.has(r.id)}>
                         Save
                       </Button>
                     </div>

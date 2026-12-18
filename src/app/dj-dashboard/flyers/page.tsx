@@ -340,7 +340,7 @@ function StartDialog({ data, initialEvent, initialTemplate = null, onClose, onCr
                 {err}
               </p>
             )}
-            <Button variant="cta" onClick={() => void create()} disabled={busy || !template || (staffOnly && !djId && !event?.dj_id)}>
+            <Button variant="cta" onClick={() => create()} disabled={busy || !template || (staffOnly && !djId && !event?.dj_id)}>
               {busy ? "Starting…" : "Start editing"}
             </Button>
           </div>

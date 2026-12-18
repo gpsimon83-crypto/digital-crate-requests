@@ -117,7 +117,7 @@ function Row({ r, view, act, open, toggle, queued }: { r: Recommendation; view: 
       </div>
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
         {r.need && (
-          <Button size="sm" variant={isQueued ? "secondary" : "primary"} disabled={isQueued} onClick={() => void addToQueue(r.need!)}>
+          <Button size="sm" variant={isQueued ? "secondary" : "primary"} disabled={isQueued} onClick={() => addToQueue(r.need!)}>
             {isQueued ? <Check size={14} aria-hidden /> : <Plus size={14} aria-hidden />} {isQueued ? "In queue" : `Queue ${WANTED_LABEL[r.need]}`}
           </Button>
         )}
@@ -125,7 +125,7 @@ function Row({ r, view, act, open, toggle, queued }: { r: Recommendation; view: 
           .filter((x) => !queued.has(`${r.songKey}|${x}`))
           .slice(0, 2)
           .map((x) => (
-            <Button key={x} size="sm" variant="secondary" onClick={() => void addToQueue(x)}>
+            <Button key={x} size="sm" variant="secondary" onClick={() => addToQueue(x)}>
               <Plus size={14} aria-hidden /> Also queue {WANTED_LABEL[x]}
             </Button>
           ))}

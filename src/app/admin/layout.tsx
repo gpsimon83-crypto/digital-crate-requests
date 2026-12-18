@@ -1,4 +1,5 @@
 import { AdminSidebarNav } from "@/components/admin/admin-sidebar-nav";
+import { PageEnter } from "@/components/ui/page-enter";
 import { AdminMobileTabBar } from "@/components/admin/admin-mobile-tab-bar";
 import { Suspense } from "react";
 import { GuidedTour } from "@/components/admin/guided-tour";
@@ -13,7 +14,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <script dangerouslySetInnerHTML={{ __html: SITE_THEME_BOOT + DASH_LAYOUT_BOOT }} />
       <SiteThemeRoot />
       <AdminSidebarNav />
-      <div className="admin-main overflow-x-hidden pb-20 md:pb-0 md:pl-16">{children}</div>
+      <div className="admin-main overflow-x-hidden pb-20 md:pb-0 md:pl-16"><PageEnter>{children}</PageEnter></div>
       <AdminMobileTabBar extra={<ViewSwitch to="dj" variant="sheet" />} />
       <Suspense fallback={null}>
         <GuidedTour />

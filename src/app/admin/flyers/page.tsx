@@ -229,7 +229,7 @@ export default function AdminFlyersPage() {
                 ))}
               </select>
             </label>
-            <Button variant="primary" className="w-full" disabled={busy || !name.trim() || (!copyFrom && !sizes.length)} onClick={() => void create()}>
+            <Button variant="primary" className="w-full" disabled={busy || !name.trim() || (!copyFrom && !sizes.length)} onClick={() => create()}>
               <Plus size={15} /> Create and open editor
             </Button>
             <div className="mt-4 border-t border-black/10 pt-4">

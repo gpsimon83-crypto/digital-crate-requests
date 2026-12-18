@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { PortalSidebarNav } from "@/components/portal/portal-sidebar-nav";
 import { PortalMobileTabBar } from "@/components/portal/portal-mobile-tab-bar";
 import { pickPrimaryEvent } from "@/lib/portal-primary-event";
+import { PageEnter } from "@/components/ui/page-enter";
 
 const NO_CHROME_PREFIXES = ["/portal/login", "/portal/signup", "/portal/questionnaire"];
 // The main event page (its own top header + hero, per the luxury portal
@@ -41,7 +42,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       <Suspense fallback={null}>
         <PortalSidebarNav primaryEventId={primaryEventId} />
       </Suspense>
-      <div className="overflow-x-clip pb-20 md:pb-0 md:pl-16">{children}</div>
+      <div className="overflow-x-clip pb-20 md:pb-0 md:pl-16"><PageEnter>{children}</PageEnter></div>
       <Suspense fallback={null}>
         <PortalMobileTabBar primaryEventId={primaryEventId} />
       </Suspense>

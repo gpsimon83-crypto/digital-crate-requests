@@ -313,7 +313,7 @@ function LiveRequestsCard({ eventId, info, eventCode }: { eventId: string; info:
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Dance code</p>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span className="rounded-[10px] border border-border bg-panel px-3 py-1.5 font-mono text-xl font-bold tracking-[0.18em]">{code}</span>
-                <Button variant="secondary" size="sm" onClick={() => void copy("code", code)}>
+                <Button variant="secondary" size="sm" onClick={() => copy("code", code)}>
                   {copied === "code" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied === "code" ? "Copied" : "Copy code"}
                 </Button>
               </div>
@@ -323,7 +323,7 @@ function LiveRequestsCard({ eventId, info, eventCode }: { eventId: string; info:
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Student link</p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <span className="min-w-0 break-all text-muted">{url}</span>
-                  <Button variant="secondary" size="sm" onClick={() => void copy("link", url)}>
+                  <Button variant="secondary" size="sm" onClick={() => copy("link", url)}>
                     {copied === "link" ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied === "link" ? "Copied" : "Copy link"}
                   </Button>
                 </div>

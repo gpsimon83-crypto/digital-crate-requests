@@ -99,7 +99,7 @@ export function WeddingBasicsPanel({ eventId, clientPhone, clientFirstName }: { 
         <p className="rounded-[10px] bg-status-pending/10 p-3 text-xs text-status-pending">Run migration 0055_wedding_basics_contact.sql in Supabase to add the “best way to reach you / best days and times” questions.</p>
       )}
       {!view || !view.ready ? null : !link ? (
-        <Button variant="secondary" size="sm" className="self-start" data-tour="wb-send" disabled={busy} onClick={() => void act("create")}>
+        <Button variant="secondary" size="sm" className="self-start" data-tour="wb-send" disabled={busy} onClick={() => act("create")}>
           {busy ? <Loader2 size={14} className="animate-spin" /> : <Link2 size={14} />} Create link to send
         </Button>
       ) : (
@@ -131,15 +131,15 @@ export function WeddingBasicsPanel({ eventId, clientPhone, clientFirstName }: { 
                 <MessageSquare size={14} /> Text it{clientPhone ? ` to ${clientPhone}` : ""}
               </Button>
             </a>
-            <Button variant="secondary" size="sm" onClick={() => void copy(textBody)}>
+            <Button variant="secondary" size="sm" onClick={() => copy(textBody)}>
               <Copy size={14} /> Copy message
             </Button>
             {link.locked && (
-              <Button variant="secondary" size="sm" disabled={busy} onClick={() => void act("unlock")}>
+              <Button variant="secondary" size="sm" disabled={busy} onClick={() => act("unlock")}>
                 <Unlock size={14} /> Let them edit
               </Button>
             )}
-            <Button variant="secondary" size="sm" disabled={busy} onClick={() => void act("renew")}>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => act("renew")}>
               <RotateCcw size={14} /> New link
             </Button>
           </div>

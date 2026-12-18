@@ -19,7 +19,7 @@ export function PortalMobileTabBar({ primaryEventId }: { primaryEventId: string 
   ];
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-black/10 bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-black/10 bg-panel pb-[env(safe-area-inset-bottom)] md:hidden">
       {items.map(({ href, label, icon: Icon, tab, disabled }, i) => {
         const active = tab === null ? pathname === "/portal" : onEventPage && currentTab === tab;
         return (

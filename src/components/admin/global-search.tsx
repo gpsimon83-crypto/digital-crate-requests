@@ -80,7 +80,7 @@ export function GlobalSearch() {
         className="menu-fade-item flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-black/5 hover:text-foreground"
       >
         <Search size={18} className="shrink-0" />
-        <span className="whitespace-nowrap opacity-0 transition-opacity delay-75 duration-150 group-hover:opacity-100">Search</span>
+        <span className="rail-label whitespace-nowrap">Search</span>
       </button>
 
       {open &&

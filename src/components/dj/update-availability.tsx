@@ -23,7 +23,7 @@ export function UpdateAvailabilityButton({ variant = "rail", className }: { vari
       )}
     >
       <CalendarPlus size={18} className="shrink-0" aria-hidden />
-      <span className={cn("flex items-center gap-1.5 whitespace-nowrap", variant === "rail" && "opacity-0 transition-opacity delay-75 duration-150 group-hover:opacity-100 group-focus-within:opacity-100")}>
+      <span className={cn("flex items-center gap-1.5 whitespace-nowrap", variant === "rail" && "rail-label")}>
         Update Availability <ExternalLink size={13} aria-hidden />
         <span className="sr-only"> (opens the members-area Availability tab in a new tab)</span>
       </span>

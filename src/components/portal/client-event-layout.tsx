@@ -1,6 +1,7 @@
 "use client";
 
 import type { PlanItem } from "@/lib/portal-planning";
+import { useMagnetic } from "@/components/ui/use-magnetic";
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, CalendarDays, Check, Clock, Hourglass, Lock, MapPin, MessageCircle } from "lucide-react";
 import { mergeHeroSettings, type HeroSettings } from "@/lib/hero-settings";
@@ -138,6 +139,7 @@ export function ClientEventHeader({
 export function ClientJourneyPanel({ journey, actionHref, planning, callHref }: { journey: Journey; actionHref: (a: NonNullable<Journey["action"]>) => string; planning?: PlanItem[]; callHref?: string }) {
   const index = journey.steps.findIndex((s) => s.key === journey.current);
   const a = journey.action;
+  const magnet = useMagnetic<HTMLAnchorElement>();
   const secured = journey.lock.locked;
   const doneCount = journey.lock.items.filter((x) => x.done).length;
   return (
@@ -153,7 +155,8 @@ export function ClientJourneyPanel({ journey, actionHref, planning, callHref }: 
           {a && (
             <Link
               href={actionHref(a)}
-              className="portal-cta inline-flex items-center justify-center gap-2.5 rounded-[12px] px-6 py-3 text-[15px] font-semibold text-[var(--on-gold)] shadow-[0_8px_24px_-10px_var(--gold)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] sm:text-base"
+              ref={magnet}
+              className="magnetic portal-cta inline-flex items-center justify-center gap-2.5 rounded-[12px] px-6 py-3 text-[15px] font-semibold text-[var(--on-gold)] shadow-[0_8px_24px_-10px_var(--gold)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] sm:text-base"
               style={{ background: "linear-gradient(160deg, var(--gold-light), var(--gold) 60%)" }}
               data-tour="portal-next-action"
             >

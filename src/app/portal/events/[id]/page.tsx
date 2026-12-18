@@ -519,7 +519,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
         </div>
 
         {/* The tabs come first: the page's menu. They stay in view while scrolling (staff previews have their banner pinned there instead). */}
-        <div className={cn("-mx-[4%] mb-6 border-b border-border bg-background/90 px-[4%] backdrop-blur", !staffPreview && "sticky top-0 z-30")} data-tour="portal-tabs">
+        <div className={cn("-mx-[4%] mb-6 border-b border-border bg-background px-[4%]", !staffPreview && "sticky top-0 z-30")} data-tour="portal-tabs">
           <Tabs items={school ? SCHOOL_TABS : TABS} active={activeTab} hrefFor={tabHref} emphasis />
         </div>
 

@@ -191,7 +191,7 @@ export function CommandTopNav({
     };
   }, [open]);
   return (
-    <header className="sticky top-0 z-30 hidden border-b border-border bg-[color-mix(in_srgb,var(--background)_88%,transparent)] backdrop-blur md:block" data-tour="dash-topnav">
+    <header className="sticky top-0 z-30 hidden border-b border-border bg-background md:block" data-tour="dash-topnav">
       <div className="flex h-14 items-center gap-4 px-5 lg:px-7">
         <Link href={home.href} className={cn("flex shrink-0 items-center gap-2", FOCUS)} aria-label={`${home.label} home`}>
           <Logo variant="icon" brand="crates-djs" size={28} />

@@ -18,6 +18,13 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-18-smooth-motion": [
+    { path: "/admin", target: 'nav.rail-clip', title: "Side menu", body: "Point at it to open it: it glides out, the labels slide in, and each option nudges as you point at it. It scrolls by itself, and a keyboard Tab opens it too." },
+    { path: "/admin/events/*", target: '[role="tablist"], [data-tour="project-header"]', title: "Sliding tabs", body: "Pick a tab and the highlight slides over to it. Buttons on the page show a spinner while they save.", waitHint: "Open any project." }
+  ],
+  "2026-12-18-dj-smooth-motion": [
+    { path: "/dj-dashboard", target: 'nav.rail-clip', title: "Side menu", body: "Point at it to open it: it glides out and the labels slide in. It scrolls by itself, and a keyboard Tab opens it too." }
+  ],
   "2026-12-17-crm-website-look": [
     { path: "/admin", target: '[data-tour="site-theme"]', title: "Theme", body: "The CRM now opens in Digital Crate, the website's look. Pick another here; it's remembered on this computer." },
     { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "Clients see it too", body: "Open the client's portal from any project: sign-in, forms and payment now match it.", waitHint: "Open any project." }

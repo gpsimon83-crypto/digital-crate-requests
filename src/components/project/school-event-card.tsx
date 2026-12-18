@@ -168,7 +168,7 @@ function DuplicateDialog({ eventId, d, onClose, onDone }: { eventId: string; d: 
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="cta" onClick={() => void submit()} disabled={!date || !all || busy}>
+          <Button variant="cta" onClick={() => submit()} disabled={!date || !all || busy}>
             {busy ? "Creating…" : "Create draft"}
           </Button>
         </div>

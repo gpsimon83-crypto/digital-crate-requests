@@ -41,7 +41,7 @@ export function AdminMobileTabBar({ primary = PRIMARY_ITEMS, groups = ADMIN_NAV_
 
   return (
     <>
-      <nav className="fixed bottom-0 inset-x-0 z-20 flex border-t border-black/10 bg-panel/95 backdrop-blur-lg pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed bottom-0 inset-x-0 z-20 flex border-t border-black/10 bg-panel pb-[env(safe-area-inset-bottom)] md:hidden">
         {PRIMARY.map(({ href, label, icon: Icon, alsoActive }, i) => {
           const active = pathname === href || !!alsoActive?.includes(pathname);
           return (

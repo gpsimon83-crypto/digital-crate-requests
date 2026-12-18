@@ -85,7 +85,7 @@ export function PlaybookTimingSettings() {
         </div>
       )}
       <div className="flex items-center gap-3">
-        <Button variant="primary" size="sm" disabled={saving || !rows?.length} onClick={() => void save()}>
+        <Button variant="primary" size="sm" disabled={saving || !rows?.length} onClick={() => save()}>
           {saving ? "Saving…" : "Save timing"}
         </Button>
         {msg && <span className="text-xs text-muted">{msg}</span>}

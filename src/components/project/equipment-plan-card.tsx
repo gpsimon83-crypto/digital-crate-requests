@@ -301,11 +301,11 @@ function ReviewDialog({ eventId, view, onClose, onConfirmed }: { eventId: string
               Cancel
             </Button>
             {conflicts && conflicts.length > 0 ? (
-              <Button variant="destructive" onClick={() => void confirm(true)} disabled={busy}>
+              <Button variant="destructive" onClick={() => confirm(true)} disabled={busy}>
                 {busy && <Loader2 size={14} className="animate-spin" />} Assign anyway
               </Button>
             ) : (
-              <Button variant="primary" onClick={() => void confirm(false)} disabled={busy || chosen.length === 0}>
+              <Button variant="primary" onClick={() => confirm(false)} disabled={busy || chosen.length === 0}>
                 {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Check availability &amp; confirm ({chosen.length})
               </Button>
             )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { PageEnter } from "@/components/ui/page-enter";
 import { Sidebar, type SidebarNavGroup } from "@/components/ui/sidebar";
 import { AdminMobileTabBar } from "@/components/admin/admin-mobile-tab-bar";
 import { SiteThemeButton, SiteThemeRoot } from "@/components/admin/site-theme";
@@ -62,7 +63,7 @@ export function DjShell({ children }: { children: React.ReactNode }) {
           </>
         }
       />
-      <div className="admin-main overflow-x-hidden pb-20 md:pb-0 md:pl-16">{children}</div>
+      <div className="admin-main overflow-x-hidden pb-20 md:pb-0 md:pl-16"><PageEnter>{children}</PageEnter></div>
       <WalkthroughPrompt />
     </div>
   );

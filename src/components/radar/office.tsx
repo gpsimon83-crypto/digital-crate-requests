@@ -94,7 +94,7 @@ export function OfficeSettings({ data, act }: { data: RadarData; act: Act }) {
           </li>
         </ul>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" onClick={() => void save()} data-testid="office-save">
+          <Button variant="primary" onClick={() => save()} data-testid="office-save">
             Save for everyone
           </Button>
           <Button variant="secondary" onClick={() => setS({ ...s, defaultWeights: DEFAULT_WEIGHTS, defaultRisingMin: 5 })}>

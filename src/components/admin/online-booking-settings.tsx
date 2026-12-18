@@ -81,7 +81,7 @@ export function OnlineBookingSettings() {
         <span className="text-muted">Balance due (every invoice, unless the office or the DJ sets a different date on the project)</span>
         {s && <BalanceRulePicker idPrefix="settings-balance" value={rule} onChange={(r) => r && setRule(r)} />}
       </div>
-      <Button variant="primary" className="w-fit" onClick={() => void save()}>
+      <Button variant="primary" className="w-fit" onClick={() => save()}>
         Save
       </Button>
       <p className="text-xs text-muted">Every project with a price gets an invoice (package, add-ons, total, deposit, balance due). Sending the agreement locks it, and the client pays the deposit and balance by card from their portal. A booking with a signed agreement confirms itself when the deposit is paid.</p>

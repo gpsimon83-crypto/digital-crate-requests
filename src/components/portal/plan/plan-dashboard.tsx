@@ -275,7 +275,7 @@ export function PlanDashboard({ eventId }: { eventId: string }) {
       </div>
 
       {/* Phones: both actions stay in reach. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-[var(--panel)]/95 px-4 py-3 backdrop-blur lg:hidden" data-testid="plan-mobile-bar">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-[var(--panel)] px-4 py-3 lg:hidden" data-testid="plan-mobile-bar">
         <div className="mx-auto flex max-w-xl items-center gap-2">
           <div className="min-w-0 flex-1">
             <p className="text-[11px] uppercase tracking-wide text-muted">{view.state === "confirmed" ? "Booked" : "Total"}</p>
@@ -582,7 +582,7 @@ function ReserveDrawer({ view, eventId, onClose, onView, reload, onCall }: { vie
               </div>
             )}
             {changed && <p className="text-sm text-status-pending">Your total changed to {money(changed.totalCents)}. Reserve again to accept it.</p>}
-            <Button variant="cta" className="w-full justify-center" disabled={!avail?.available || busy || !canAct} onClick={() => void start()} data-testid="reserve-start">
+            <Button variant="cta" className="w-full justify-center" disabled={!avail?.available || busy || !canAct} onClick={() => start()} data-testid="reserve-start">
               {busy ? "Working…" : changed ? `Accept ${money(changed.totalCents)} and continue` : "Continue to the agreement"}
             </Button>
             {!canAct && <p className="text-xs text-muted">Only school staff allowed to sign and pay can reserve. Ask your business office, or book a planning call.</p>}
@@ -615,7 +615,7 @@ function ReserveDrawer({ view, eventId, onClose, onView, reload, onCall }: { vie
             <p className="text-sm">Agreement signed{contract?.signedAt ? ` ${new Date(contract.signedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}. Last step: your {money(view.booking.depositDueCents)} deposit.</p>
             {inv?.payUrl && inv.paidCents < inv.totalCents ? (
               <>
-                <Button variant="cta" className="w-full justify-center" disabled={!canAct} onClick={() => void openPay(inv.payUrl!)} data-testid="pay-quickbooks">
+                <Button variant="cta" className="w-full justify-center" disabled={!canAct} onClick={() => openPay(inv.payUrl!)} data-testid="pay-quickbooks">
                   <ExternalLink size={15} aria-hidden /> {st === "payment_pending" ? "Open the payment page again" : `Pay ${money(inv.totalCents - inv.paidCents)} deposit in QuickBooks`}
                 </Button>
                 <p className="text-xs text-muted">QuickBooks invoice {inv.number}. Pay by card or bank transfer on QuickBooks&apos; secure page.</p>
@@ -719,7 +719,7 @@ function CallDrawer({ view, eventId, onClose, onView }: { view: View; eventId: s
               <textarea value={questions} onChange={(e) => setQuestions(e.target.value)} rows={4} className="rounded-[10px] border border-black/15 bg-transparent p-3 focus:border-gold focus:outline-none" aria-label="Questions" placeholder="Anything you'd like to talk through: the timeline, lighting, the gym's layout…" />
             </label>
             {err && <p className="text-sm text-status-declined" role="alert">{err}</p>}
-            <Button variant="cta" className="w-full justify-center" disabled={!time || busy} onClick={() => void book()} data-testid="call-book">{busy ? "Booking…" : time ? `Book ${label(time)} on ${new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}` : "Pick a time"}</Button>
+            <Button variant="cta" className="w-full justify-center" disabled={!time || busy} onClick={() => book()} data-testid="call-book">{busy ? "Booking…" : time ? `Book ${label(time)} on ${new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}` : "Pick a time"}</Button>
           </>
         )}
       </div>

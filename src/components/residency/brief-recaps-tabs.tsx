@@ -50,7 +50,7 @@ export function BriefTab({ data, onChanged }: { data: ResidencyData; onChanged: 
           </label>
         ))}
         <div className="flex items-center gap-3">
-          <Button variant="primary" size="sm" disabled={busy || !dirty} onClick={() => void save()}>
+          <Button variant="primary" size="sm" disabled={busy || !dirty} onClick={() => save()}>
             {busy && <Loader2 size={13} className="animate-spin" />} Save brief
           </Button>
           {msg && <span className="text-xs text-muted">{msg}</span>}

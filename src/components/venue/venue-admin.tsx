@@ -374,17 +374,17 @@ export function VenueAdmin({ venueId }: { venueId: string }) {
 
       <div
         className={cn(
-          "fixed inset-x-0 bottom-16 z-30 border-t md:bottom-0 border-border bg-card/95 px-4 py-3 backdrop-blur transition-transform md:left-16",
+          "fixed inset-x-0 bottom-16 z-30 border-t md:bottom-0 border-border bg-card px-4 py-3 transition-transform md:left-16",
           dirty ? "translate-y-0" : "pointer-events-none translate-y-[200%] opacity-0"
         )}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <span className="text-xs text-muted">You have unsaved changes.</span>
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => void load()} disabled={saving}>
+            <Button variant="secondary" onClick={() => load()} disabled={saving}>
               Discard
             </Button>
-            <Button variant="primary" onClick={() => void save()} disabled={saving}>
+            <Button variant="primary" onClick={() => save()} disabled={saving}>
               {saving ? "Saving…" : "Save changes"}
             </Button>
           </div>
@@ -925,7 +925,7 @@ function ManagersCard({
             <input className={inputCls} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           </Field>
         </div>
-        <Button variant="primary" className="mt-3" onClick={() => void invite()} disabled={busy || !form.email.trim()}>
+        <Button variant="primary" className="mt-3" onClick={() => invite()} disabled={busy || !form.email.trim()}>
           {busy ? "Adding…" : "Add manager and get setup link"}
         </Button>
       </div>

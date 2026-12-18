@@ -53,7 +53,7 @@ export function ViewSwitch({ to, variant = "rail" }: { to: "dj" | "admin"; varia
       )}
     >
       <Icon size={18} className="shrink-0 text-gold" aria-hidden />
-      <span className={cn("whitespace-nowrap", variant === "rail" && "opacity-0 transition-opacity delay-75 duration-150 group-hover:opacity-100 group-focus-within:opacity-100")}>
+      <span className={cn("whitespace-nowrap", variant === "rail" && "rail-label")}>
         {busy ? "Switching…" : to === "dj" ? "DJ View" : "Admin View"}
       </span>
     </button>

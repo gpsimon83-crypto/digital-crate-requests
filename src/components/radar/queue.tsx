@@ -43,7 +43,7 @@ export function DownloadQueue({ items, act, pools }: { items: QueueView[]; act: 
 
   return (
     <div className="flex flex-col gap-4" data-tour="radar-queue">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-[12px] border border-black/10 bg-background/95 p-2.5 backdrop-blur">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-[12px] border border-black/10 bg-background p-2.5">
         <span className="px-1 text-sm font-medium">{chosen.length ? `${chosen.length} selected` : "Select tracks to act on them"}</span>
         <Button size="sm" variant="secondary" disabled={!chosen.length} onClick={() => void copyText(chosen.map((q) => q.searchPhrase).join("\n")).then((ok) => setMsg(ok ? `Copied ${chosen.length} search ${chosen.length === 1 ? "phrase" : "phrases"}.` : "Couldn't copy."))}>
           <ClipboardCopy size={14} aria-hidden /> Copy search terms
@@ -61,7 +61,7 @@ export function DownloadQueue({ items, act, pools }: { items: QueueView[]; act: 
         </Button>
         <span className="mx-1 h-5 w-px bg-black/10" aria-hidden />
         {(["downloaded", "already_own", "skip", "watch"] as QueueState[]).map((s) => (
-          <Button key={s} size="sm" variant={s === "downloaded" ? "primary" : "secondary"} disabled={!chosen.length} onClick={() => void mark(s)}>
+          <Button key={s} size="sm" variant={s === "downloaded" ? "primary" : "secondary"} disabled={!chosen.length} onClick={() => mark(s)}>
             {s === "downloaded" ? "Downloaded" : s === "already_own" ? "Already Own" : s === "skip" ? "Skip" : "Watch"}
           </Button>
         ))}

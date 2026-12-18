@@ -227,7 +227,7 @@ export function EmailStudio({ designId }: { designId: string }) {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Toolbar */}
-      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:px-6">
+      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-border bg-background px-4 py-3 sm:px-6">
         <Link href="/admin/communications?tab=templates" className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-muted hover:bg-black/5 hover:text-foreground" aria-label="Back to templates">
           <ArrowLeft size={18} />
         </Link>

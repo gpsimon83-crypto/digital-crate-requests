@@ -173,7 +173,7 @@ export function ContractsPanel({ eventId, contracts, onChange }: { eventId: stri
       {outOfDate && (
         <div className="flex flex-col gap-2 rounded-[10px] border border-status-pending/50 bg-status-pending/10 p-3 text-xs" role="alert" data-tour="contract-out-of-date">
           <p>{outOfDate}</p>
-          <Button variant="primary" size="sm" className="w-fit" onClick={() => void regenerate()} disabled={creating}>
+          <Button variant="primary" size="sm" className="w-fit" onClick={() => regenerate()} disabled={creating}>
             {creating ? "Regenerating…" : "Regenerate from template"}
           </Button>
           <p className="text-muted">This replaces the draft. Hand edits to it aren&apos;t kept.</p>
@@ -208,7 +208,7 @@ export function ContractsPanel({ eventId, contracts, onChange }: { eventId: stri
             <div className="flex flex-col gap-1.5 rounded-[10px] border border-border p-3">
               <p className="text-xs font-semibold">{templates.length ? "Or start with the standard agreement" : "Start with the standard agreement"}</p>
               <p className="text-xs text-muted">Event details, package and add-ons, price lines, deposit and balance due, overtime, cancellation, venue and setup, music, safety, liability and signatures, filled in from this project. It&apos;s saved to Library so you can edit the wording.</p>
-              <Button variant={templates.length ? "secondary" : "primary"} size="sm" className="w-fit" onClick={() => void createStandard()} disabled={creating} data-tour="contract-standard">
+              <Button variant={templates.length ? "secondary" : "primary"} size="sm" className="w-fit" onClick={() => createStandard()} disabled={creating} data-tour="contract-standard">
                 {creating ? "Creating…" : "Draft the standard agreement"}
               </Button>
             </div>

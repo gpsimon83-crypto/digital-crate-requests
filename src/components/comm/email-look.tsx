@@ -196,7 +196,7 @@ export function EmailLookPanel() {
           </label>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="primary" onClick={() => void save()} disabled={state === "saving" || state === "loading"}>
+            <Button variant="primary" onClick={() => save()} disabled={state === "saving" || state === "loading"}>
               {state === "saving" ? "Saving…" : "Save email look"}
             </Button>
             <button type="button" onClick={() => set(DEFAULT_EMAIL_STYLE)} className="text-xs text-muted underline">

@@ -158,7 +158,7 @@ export default function AdminWalkthroughsPage() {
                       <Send size={14} aria-hidden /> {live ? "Change who gets it" : "Send"}
                     </Button>
                     {live && (
-                      <Button variant="text" size="sm" disabled={busy} onClick={() => void stop(r)}>
+                      <Button variant="text" size="sm" disabled={busy} onClick={() => stop(r)}>
                         <Square size={13} aria-hidden /> Stop
                       </Button>
                     )}
@@ -222,7 +222,7 @@ export default function AdminWalkthroughsPage() {
                     )}
                     <p className="text-xs text-muted">DJs without a login get it once they set one up. Sending again to the same DJs doesn&apos;t restart it for anyone who already finished.</p>
                     <div className="flex gap-2">
-                      <Button variant="primary" size="sm" disabled={busy || (who === "some" && picked.size === 0)} onClick={() => void send(r)}>
+                      <Button variant="primary" size="sm" disabled={busy || (who === "some" && picked.size === 0)} onClick={() => send(r)}>
                         {busy ? "Sending…" : who === "all" ? "Send to all DJs" : `Send to ${picked.size} DJ${picked.size === 1 ? "" : "s"}`}
                       </Button>
                       <Button variant="text" size="sm" onClick={() => setOpen(null)}>

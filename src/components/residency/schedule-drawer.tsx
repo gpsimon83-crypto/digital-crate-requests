@@ -219,7 +219,7 @@ export function ScheduleDrawer({
 
         {err && <p className="text-sm text-status-declined">{err}</p>}
         <div className="flex gap-2">
-          <Button variant="primary" size="sm" disabled={busy || !f.name.trim()} onClick={() => void save()}>
+          <Button variant="primary" size="sm" disabled={busy || !f.name.trim()} onClick={() => save()}>
             {busy && <Loader2 size={13} className="animate-spin" />} {editing ? "Save this and future gigs" : "Create the schedule"}
           </Button>
           <Button variant="text" size="sm" onClick={onClose}>
@@ -280,7 +280,7 @@ export function AddDateDrawer({ eventId, data, onClose, onSaved }: { eventId: st
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={1000} className={input} />
         </label>
         {err && <p className="text-sm text-status-declined">{err}</p>}
-        <Button variant="primary" size="sm" className="self-start" disabled={busy || !date} onClick={() => void save()}>
+        <Button variant="primary" size="sm" className="self-start" disabled={busy || !date} onClick={() => save()}>
           {busy && <Loader2 size={13} className="animate-spin" />} Schedule gig
         </Button>
       </div>
