@@ -186,7 +186,7 @@ export default function AdminMeetingsPage() {
                 <div key={m.id} className="flex items-start justify-between gap-3 py-4">
                   <div className="flex flex-col gap-0.5">
                     <p className="font-medium">{meetingWhenLabel(m.starts_at)}</p>
-                    <Link href={`/admin/events/${m.event_id}?tab=Details`} className="text-sm text-gold hover:underline">
+                    <Link href={`/admin/events/${m.event_id}?tab=overview`} className="text-sm text-gold hover:underline">
                       {p.title}
                     </Link>
                     {p.client && <p className="text-xs text-muted">{p.client}</p>}
@@ -227,7 +227,7 @@ export default function AdminMeetingsPage() {
                   <div key={m.id} className="flex items-center justify-between gap-3 py-3 opacity-60">
                     <div>
                       <p className={m.status === "cancelled" ? "text-sm line-through" : "text-sm"}>{meetingWhenLabel(m.starts_at)}</p>
-                      <Link href={`/admin/events/${m.event_id}?tab=Details`} className="text-xs text-muted hover:text-gold">
+                      <Link href={`/admin/events/${m.event_id}?tab=overview`} className="text-xs text-muted hover:text-gold">
                         {projectOf(m).title}
                       </Link>
                     </div>

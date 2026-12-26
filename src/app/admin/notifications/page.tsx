@@ -35,7 +35,7 @@ export default function AdminNotificationsPage() {
       const r = await fetch("/api/admin/events?scope=work");
       const j = (await r.json()) as { events?: { id: string; title: string | null }[] };
       const sample = (j.events ?? []).find((e) => (e.title ?? "").toLowerCase().includes("sample high school winter ball"));
-      if (sample) href = `/admin/events/${sample.id}?tab=Activity`;
+      if (sample) href = `/admin/events/${sample.id}?tab=files`;
     } catch {
       // keep the projects list
     }

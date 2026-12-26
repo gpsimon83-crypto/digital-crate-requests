@@ -305,7 +305,7 @@ export default function AdminCalendarPage() {
                 </div>
               ))}
               {dayMeetings.map((m) => (
-                <Link key={m.id} href={`/admin/events/${m.event_id}?tab=Details`} className="group flex items-center gap-2.5 py-2.5 first:pt-0">
+                <Link key={m.id} href={`/admin/events/${m.event_id}?tab=overview`} className="group flex items-center gap-2.5 py-2.5 first:pt-0">
                   <CategorySwatch category="meetings" />
                   <div className="flex flex-col">
                     <span className="text-sm font-medium group-hover:text-gold">Meeting · {meetingTime(m)}</span>

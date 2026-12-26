@@ -142,7 +142,7 @@ export default function ClientPackageBuilderPage({ params }: { params: Promise<{
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 pb-28 md:py-12 md:pb-12">
+    <div className="mx-auto max-w-5xl px-4 py-10 pb-28 md:py-12 lg:pb-12">
       <Link href={`/portal/events/${id}`} className="mb-6 flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
         <ArrowLeft size={14} /> Back to event
       </Link>
@@ -184,7 +184,7 @@ export default function ClientPackageBuilderPage({ params }: { params: Promise<{
       )}
 
       {selectedTemplateId && detail && (
-        <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,640px)_380px] xl:items-start">
+        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,640px)_380px] lg:items-start">
           <div className="flex flex-col gap-4">
             <button onClick={() => setSelectedTemplateId(null)} className="w-fit text-xs font-medium text-muted hover:text-foreground">
               ← Choose a different package
@@ -233,7 +233,7 @@ export default function ClientPackageBuilderPage({ params }: { params: Promise<{
             <p className="text-xs text-muted">Saving or requesting doesn&rsquo;t reserve your date or performer — our team follows up to confirm.</p>
           </div>
 
-          <div className="hidden xl:sticky xl:top-6 xl:block">
+          <div className="hidden lg:sticky lg:top-6 lg:block">
             <GlassCard className="flex flex-col gap-4">
               <p className="text-sm font-semibold">{detail.template.name}</p>
               {breakdown ? <PriceBreakdownPanel breakdown={breakdown} /> : <p className="text-xs text-muted">Calculating…</p>}
@@ -241,7 +241,7 @@ export default function ClientPackageBuilderPage({ params }: { params: Promise<{
           </div>
 
           {/* Mobile compact total bar */}
-          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card p-3 xl:hidden">
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card p-3 lg:hidden">
             {mobileBreakdownOpen && breakdown && (
               <div className="mb-3 max-h-[50vh] overflow-y-auto rounded-[10px] border border-border bg-panel p-3">
                 <PriceBreakdownPanel breakdown={breakdown} />

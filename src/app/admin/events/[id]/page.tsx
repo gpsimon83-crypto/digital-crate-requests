@@ -6,6 +6,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
+import { OFFICE_PROJECT_TABS, SHARED_PROJECT_TABS, projectTabFor } from "@/lib/project-tabs";
+import { ClientTabLink } from "@/components/project/client-tab-link";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { cn } from "@/lib/utils";
 import { PIPELINE_STAGES } from "@/lib/pipeline-stage";
@@ -164,9 +166,9 @@ interface ClientOption {
   label: string;
 }
 
-const TABS = ["Activity", "Agreement", "Files", "Tasks", "Financials", "Notes", "Details"] as const;
-type Tab = (typeof TABS)[number];
-const TAB_ITEMS = TABS.map((t) => ({ key: t, label: t }));
+// Same tab names and order as the client's portal (then the office-only ones), so staff, DJs and clients mean the same place.
+type Tab = string;
+const TAB_ITEMS = [...SHARED_PROJECT_TABS, ...OFFICE_PROJECT_TABS].map((t) => ({ key: t.key as string, label: t.label as string }));
 
 const STAGE_OPTIONS: { value: string; label: string }[] = [
   { value: "inquiry", label: "Inquiry" },
@@ -235,7 +237,9 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
   const [residency, setResidency] = useState<ResidencyData | null | undefined>(undefined);
   const [resDrawer, setResDrawer] = useState<Drawer>(null);
   const tabParam = searchParams.get("tab");
-  const activeTab = (tabParam ?? (residency ? "Coverage" : "Activity")) as Tab;
+  // Old office tab names (?tab=billing, ?tab=overview…) still open the right tab. A recurring booking keeps its own Financials tab.
+  const residencyTab = residency && tabParam && (RESIDENCY_TABS as readonly string[]).includes(tabParam) ? tabParam : null;
+  const activeTab: Tab = residencyTab ?? projectTabFor(tabParam, typeof window !== "undefined" ? window.location.hash : "") ?? (residency ? "Coverage" : "overview");
   const resTab = !!residency && ((RESIDENCY_TABS as readonly string[]).includes(activeTab) || !(CLASSIC_TABS as readonly string[]).includes(activeTab));
   // Page look: picked in the Theme menu (remembered per project in this browser), else the event type's default.
   const [themePick, setThemePick] = useState<ProjectThemeId | null>(null);
@@ -805,7 +809,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
               <h1 className="mt-2 font-display text-4xl leading-[1.08] sm:text-[44px]">{event.title}</h1>
               {event.clients?.email && (
                 <Link
-                  href={`/admin/events/${id}?tab=Activity#compose`}
+                  href={`/admin/events/${id}?tab=files#compose`}
                   className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-gold/60 px-3 py-1 text-xs font-semibold text-gold hover:bg-gold/10"
                   data-tour="project-email-client"
                 >
@@ -814,7 +818,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
               )}
               {conversation?.owes && (
                 <Link
-                  href={`/admin/events/${id}?tab=Activity#compose`}
+                  href={`/admin/events/${id}?tab=files#compose`}
                   className={cn(
                     "mt-2 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
                     conversation.owes === "dcdjs" ? "bg-status-declined/12 text-status-declined" : "bg-[color-mix(in_srgb,var(--header-fg)_8%,transparent)] text-[var(--header-muted)]"
@@ -863,7 +867,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
               onSelect={handlePipelineStageChange}
               disabled={savingPipelineStage}
               guide={guide}
-              actionHref={(a) => `/admin/events/${id}?tab=${a.tab ?? "Activity"}${a.anchor ? `#${a.anchor}` : ""}`}
+              actionHref={(a) => `/admin/events/${id}?tab=${a.tab ?? "overview"}${a.anchor ? `#${a.anchor}` : ""}`}
               onMove={handlePipelineStageChange}
             />
           </div>
@@ -875,7 +879,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
           )}
 
           <div className="mx-6 mt-6 sm:mx-8" data-tour="project-tabs">
-            <Tabs items={noMoney ? TAB_ITEMS.filter((t) => t.key !== "Financials") : TAB_ITEMS} active={activeTab} hrefFor={(key) => `/admin/events/${id}?tab=${key}`} emphasis />
+            <Tabs items={TAB_ITEMS} active={activeTab} hrefFor={(key) => `/admin/events/${id}?tab=${key}`} emphasis />
           </div>
 
           <div className="mx-6 mt-6 sm:mx-8">
@@ -981,194 +985,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
 
               {error && <p className="mt-3 text-sm text-status-declined">{error}</p>}
 
-              {activeTab === "Activity" && (
-                <div className="mt-6 flex flex-col gap-8">
-                  <EmailThreadPanel
-                    eventId={id}
-                    hasClient={!!event.clients}
-                    clientDisplayName={clientName(event.clients)}
-                    clientEmail={event.clients?.email ?? null}
-                    mergeContext={buildMergeContext()}
-                  />
-
-                  <section className="flex flex-col divide-y divide-border border-y border-border">
-                    <p className="pb-2 text-xs font-semibold uppercase tracking-[1.5px] text-muted">Timeline</p>
-                    {activity.map((a, i) => (
-                      <div key={i} className="flex items-center justify-between py-3 last:pb-0">
-                        <span className="text-sm">{a.label}</span>
-                        <span className="text-xs text-muted">{new Date(a.at).toLocaleString()}</span>
-                      </div>
-                    ))}
-                  </section>
-                </div>
-              )}
-
-              {activeTab === "Files" && (
-                <div className="mt-6 flex flex-col gap-4">
-                  {!noMoney && <GlassCard className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <FileText size={16} className="text-gold" />
-                      <div>
-                        <p className="text-sm font-medium">Invoice</p>
-                        <p className="text-xs text-muted">Auto-built from the booking price and payments on file.</p>
-                      </div>
-                    </div>
-                    <a href={`/admin/events/${id}/invoice`} target="_blank" rel="noreferrer">
-                      <Button variant="secondary" size="sm">
-                        View Invoice
-                      </Button>
-                    </a>
-                  </GlassCard>}
-
-                  <FilesPanel eventId={id} />
-
-                  {(event.event_category === "wedding" || !event.event_category) && (
-                    <div data-tour="wb-panel" id="wedding-basics" className="scroll-mt-6"><WeddingBasicsPanel eventId={id} clientPhone={event.clients?.phone ?? null} clientFirstName={event.clients?.first_name ?? null} /></div>
-                  )}
-
-                  {event.event_category === "wedding" && (
-                    <GlassCard className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <Music2 size={16} className="text-gold" />
-                        <div>
-                          <p className="text-sm font-medium">Wedding Music Plan</p>
-                          <p className="text-xs text-muted">
-                            {event.wedding_music_plan_sent_at
-                              ? `Sent ${new Date(event.wedding_music_plan_sent_at).toLocaleDateString()}`
-                              : "Not sent yet — the client won't see this form until you send it."}
-                          </p>
-                        </div>
-                      </div>
-                      {!event.wedding_music_plan_sent_at && (
-                        <Button variant="primary" size="sm" onClick={handleSendMusicPlan} disabled={sendingMusicPlan}>
-                          {sendingMusicPlan ? "Sending…" : "Send"}
-                        </Button>
-                      )}
-                    </GlassCard>
-                  )}
-
-                  {event.event_category === "wedding" && event.wedding_music_plan_sent_at && (() => {
-                    const plan = event.wedding_music_plan ?? {};
-                    const spotifyIds = plan.spotify_ids ?? {};
-                    const rows = WEDDING_SONG_FIELDS.map(({ key, label }) => ({
-                      key,
-                      label,
-                      text: plan[key] as string | undefined,
-                      spotifyId: spotifyIds[key]
-                    })).filter((row) => row.text);
-                    const linkCount = rows.filter((row) => row.spotifyId).length;
-
-                    return (
-                      <GlassCard className="flex flex-col gap-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
-                            <Music2 size={16} className="text-gold" />
-                            <p className="text-sm font-medium">Wedding Playlist</p>
-                          </div>
-                          {linkCount > 0 && (
-                            <Button variant="secondary" size="sm" onClick={copySpotifyLinks}>
-                              {copiedLinks ? "Copied!" : `Copy ${linkCount} Spotify link${linkCount === 1 ? "" : "s"}`}
-                            </Button>
-                          )}
-                        </div>
-                        {rows.length === 0 ? (
-                          <p className="text-xs text-muted">The couple hasn&rsquo;t added any songs yet.</p>
-                        ) : (
-                          <div className="flex flex-col divide-y divide-border">
-                            {rows.map((row) => (
-                              <div key={row.key} className="flex items-center justify-between gap-3 py-2">
-                                <div className="min-w-0">
-                                  <p className="text-[10px] uppercase tracking-wide text-muted">{row.label}</p>
-                                  <p className="truncate text-sm">{row.text}</p>
-                                </div>
-                                {row.spotifyId && (
-                                  <a
-                                    href={`https://open.spotify.com/track/${row.spotifyId}`}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="flex shrink-0 items-center gap-1 text-xs text-gold hover:underline"
-                                  >
-                                    Open <ExternalLink size={11} />
-                                  </a>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </GlassCard>
-                    );
-                  })()}
-
-                </div>
-              )}
-
-              {activeTab === "Tasks" && (
-                <div className="mt-6">
-                  <PlaybookPanel eventId={id} />
-                </div>
-              )}
-
-              {activeTab === "Financials" && !noMoney && (
-                <div className="mt-6 flex flex-col gap-4">
-                  <GlassCard className="flex flex-col gap-1">
-                    <Row label="Quoted amount" value={event.quoted_amount != null ? `$${event.quoted_amount.toFixed(2)}` : "—"} />
-                    <Row label="Final amount" value={event.final_amount != null ? `$${event.final_amount.toFixed(2)}` : "—"} />
-                    <Row label="Deposit" value={event.deposit_amount != null ? `$${event.deposit_amount.toFixed(2)}` : "—"} />
-                    {balance && (
-                      <>
-                        <div className="my-1 h-px bg-border" />
-                        <Row label="Paid so far" value={money(balance.paidCents)} />
-                        <Row label="Balance due" value={money(balance.balanceCents)} bold />
-                      </>
-                    )}
-                  </GlassCard>
-
-                  <PaymentLedger
-                    eventId={id}
-                    payments={payments}
-                    balanceCents={balance?.balanceCents ?? null}
-                    depositCents={event.deposit_amount != null ? Math.round(event.deposit_amount * 100) : null}
-                    onChange={refreshPayments}
-                  />
-                </div>
-              )}
-
-              {activeTab === "Agreement" && (
-                <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-                  <div id="project-contracts" className="scroll-mt-6 flex min-w-0 flex-col gap-4">
-                    <ContractsPanel eventId={id} contracts={contracts} onChange={load} />
-                  </div>
-                  <div className="flex min-w-0 flex-col gap-4">
-                    {!noMoney && <ProjectInvoiceCard eventId={id} reloadKey={contracts} printHref={`/admin/events/${id}/invoice`} />}
-                    {!noMoney && (quotes.length > 0 || invoicesReady) && <ProjectBillingRecords eventId={id} quotes={quotes} invoices={invoices} ready={invoicesReady} onChanged={load} />}
-                    {event.clients && (
-                      <Link href={`/portal/events/${id}?tab=billing`} className="text-sm font-medium text-gold-dim underline" data-tour="agreement-client-view">
-                        See it as the client does (Contract &amp; Payments)
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {activeTab === "Notes" && (
-                <div className="mt-6 flex flex-col gap-2">
-                  <p className="text-xs text-muted">Internal only — never visible to the client.</p>
-                  <textarea
-                    value={notesDraft}
-                    onChange={(e) => setNotesDraft(e.target.value)}
-                    placeholder="Anything your team should know about this project..."
-                    className="min-h-[160px] w-full rounded-[10px] border border-black/10 bg-panel px-4 py-3 text-sm focus:border-gold focus:outline-none"
-                  />
-                  <div className="flex items-center gap-3">
-                    <Button variant="cta" onClick={handleSaveNotes} disabled={savingNotes} className="w-fit">
-                      {savingNotes ? "Saving..." : "Save notes"}
-                    </Button>
-                    {notesSaved && <span className="text-xs text-status-approved">Saved.</span>}
-                  </div>
-                </div>
-              )}
-
-              {activeTab === "Details" && (
+              {activeTab === "overview" && (
                 <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
                   <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
 
@@ -1479,7 +1296,7 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                       <p className="text-xs uppercase tracking-[1.5px] text-muted">Agreement</p>
                       <p className="text-sm">
                         {contracts.find((c) => c.status !== "void") ? `${contracts.find((c) => c.status !== "void")!.title}: ${contracts.find((c) => c.status !== "void")!.status}` : "No agreement yet."}{" "}
-                        <Link href={`/admin/events/${id}?tab=Agreement`} className="text-gold-dim underline">
+                        <Link href={`/admin/events/${id}?tab=billing`} className="text-gold-dim underline">
                           Open the Agreement tab
                         </Link>
                       </p>
@@ -1503,10 +1320,6 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                     </div>
                   )}
 
-                  <div id="project-questionnaire" className="scroll-mt-6">
-                    <QuestionnaireSummary eventId={id} />
-                  </div>
-
                   <div id="project-meetings" className="scroll-mt-6">
                     <MeetingsPanel eventId={id} />
                   </div>
@@ -1526,6 +1339,133 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
 
                     {event.event_category !== "wedding" && !workOnly && <div data-tour="event-flyer"><EventFlyerPanel eventId={id} /></div>}
 
+
+                    {event.vendor_contacts && event.vendor_contacts.length > 0 && (
+                      <GlassCard className="flex flex-col gap-1">
+                        <p className="mb-1 text-xs uppercase tracking-[1.5px] text-muted">Vendor contacts</p>
+                        {event.vendor_contacts.map((v, i) => (
+                          <Row key={i} label={v.role || "Vendor"} value={[v.name, v.phone, v.email].filter(Boolean).join(" · ") || "—"} />
+                        ))}
+                      </GlassCard>
+                    )}
+
+                    {(event.vendor_meal_count != null || event.venue_load_in_notes || event.weather_backup_plan) && (
+                      <GlassCard className="flex flex-col gap-1">
+                        <p className="mb-1 text-xs uppercase tracking-[1.5px] text-muted">Day-of logistics</p>
+                        {event.vendor_meal_count != null && <Row label="Vendor meal count" value={String(event.vendor_meal_count)} />}
+                        {event.venue_load_in_notes && <Row label="Load-in / parking" value={event.venue_load_in_notes} />}
+                        {event.weather_backup_plan && <Row label="Weather backup plan" value={event.weather_backup_plan} />}
+                      </GlassCard>
+                    )}
+
+                  </div>
+                  </div>
+
+                  <div className="flex min-w-0 flex-col gap-6 lg:col-span-4">
+                  <PortalHeroPanel
+                    eventId={id}
+                    initial={{
+                      couple_display_name: event.couple_display_name,
+                      portal_hero_image_url: event.portal_hero_image_url,
+                      portal_hero_settings: event.portal_hero_settings,
+                      portal_hero_headline_override: event.portal_hero_headline_override,
+                      portal_hero_subheading_override: event.portal_hero_subheading_override,
+                      timezone: event.timezone
+                    }}
+                    eventCategory={event.event_category}
+                  />
+
+                    {!workOnly && <div className="flex items-center justify-between gap-3 rounded-[12px] border border-status-declined/25 bg-status-declined/5 px-4 py-3" data-tour="delete-project">
+                      <p className="text-[11px] text-muted">Permanently delete this project. This can&rsquo;t be undone.</p>
+                      <Button variant="destructive" size="sm" onClick={() => setShowDeleteConfirm(true)} className="shrink-0 gap-1.5">
+                        <Trash2 size={13} />
+                        Delete Project
+                      </Button>
+                    </div>}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === "music" && (
+                <div className="mt-6 flex flex-col gap-4" data-tour="project-music">
+
+                  {(event.event_category === "wedding" || !event.event_category) && (
+                    <div data-tour="wb-panel" id="wedding-basics" className="scroll-mt-6"><WeddingBasicsPanel eventId={id} clientPhone={event.clients?.phone ?? null} clientFirstName={event.clients?.first_name ?? null} /></div>
+                  )}
+
+                  {event.event_category === "wedding" && (
+                    <GlassCard className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <Music2 size={16} className="text-gold" />
+                        <div>
+                          <p className="text-sm font-medium">Wedding Music Plan</p>
+                          <p className="text-xs text-muted">
+                            {event.wedding_music_plan_sent_at
+                              ? `Sent ${new Date(event.wedding_music_plan_sent_at).toLocaleDateString()}`
+                              : "Not sent yet — the client won't see this form until you send it."}
+                          </p>
+                        </div>
+                      </div>
+                      {!event.wedding_music_plan_sent_at && (
+                        <Button variant="primary" size="sm" onClick={handleSendMusicPlan} disabled={sendingMusicPlan}>
+                          {sendingMusicPlan ? "Sending…" : "Send"}
+                        </Button>
+                      )}
+                    </GlassCard>
+                  )}
+
+                  {event.event_category === "wedding" && event.wedding_music_plan_sent_at && (() => {
+                    const plan = event.wedding_music_plan ?? {};
+                    const spotifyIds = plan.spotify_ids ?? {};
+                    const rows = WEDDING_SONG_FIELDS.map(({ key, label }) => ({
+                      key,
+                      label,
+                      text: plan[key] as string | undefined,
+                      spotifyId: spotifyIds[key]
+                    })).filter((row) => row.text);
+                    const linkCount = rows.filter((row) => row.spotifyId).length;
+
+                    return (
+                      <GlassCard className="flex flex-col gap-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2">
+                            <Music2 size={16} className="text-gold" />
+                            <p className="text-sm font-medium">Wedding Playlist</p>
+                          </div>
+                          {linkCount > 0 && (
+                            <Button variant="secondary" size="sm" onClick={copySpotifyLinks}>
+                              {copiedLinks ? "Copied!" : `Copy ${linkCount} Spotify link${linkCount === 1 ? "" : "s"}`}
+                            </Button>
+                          )}
+                        </div>
+                        {rows.length === 0 ? (
+                          <p className="text-xs text-muted">The couple hasn&rsquo;t added any songs yet.</p>
+                        ) : (
+                          <div className="flex flex-col divide-y divide-border">
+                            {rows.map((row) => (
+                              <div key={row.key} className="flex items-center justify-between gap-3 py-2">
+                                <div className="min-w-0">
+                                  <p className="text-[10px] uppercase tracking-wide text-muted">{row.label}</p>
+                                  <p className="truncate text-sm">{row.text}</p>
+                                </div>
+                                {row.spotifyId && (
+                                  <a
+                                    href={`https://open.spotify.com/track/${row.spotifyId}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="flex shrink-0 items-center gap-1 text-xs text-gold hover:underline"
+                                  >
+                                    Open <ExternalLink size={11} />
+                                  </a>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </GlassCard>
+                    );
+                  })()}
+                  <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                     {(event.must_play?.length || event.do_not_play?.length) ? (
                       <GlassCard className="flex flex-col gap-3">
                         {event.must_play && event.must_play.length > 0 && (
@@ -1573,49 +1513,126 @@ function AdminEventDetailInner({ params }: { params: Promise<{ id: string }> }) 
                         ))}
                       </GlassCard>
                     )}
-
-                    {event.vendor_contacts && event.vendor_contacts.length > 0 && (
-                      <GlassCard className="flex flex-col gap-1">
-                        <p className="mb-1 text-xs uppercase tracking-[1.5px] text-muted">Vendor contacts</p>
-                        {event.vendor_contacts.map((v, i) => (
-                          <Row key={i} label={v.role || "Vendor"} value={[v.name, v.phone, v.email].filter(Boolean).join(" · ") || "—"} />
-                        ))}
-                      </GlassCard>
-                    )}
-
-                    {(event.vendor_meal_count != null || event.venue_load_in_notes || event.weather_backup_plan) && (
-                      <GlassCard className="flex flex-col gap-1">
-                        <p className="mb-1 text-xs uppercase tracking-[1.5px] text-muted">Day-of logistics</p>
-                        {event.vendor_meal_count != null && <Row label="Vendor meal count" value={String(event.vendor_meal_count)} />}
-                        {event.venue_load_in_notes && <Row label="Load-in / parking" value={event.venue_load_in_notes} />}
-                        {event.weather_backup_plan && <Row label="Weather backup plan" value={event.weather_backup_plan} />}
-                      </GlassCard>
-                    )}
-
                   </div>
-                  </div>
+                  <ClientTabLink eventId={id} tab="music" hasClient={!!event.clients} />
+                </div>
+              )}
 
-                  <div className="flex min-w-0 flex-col gap-6 lg:col-span-4">
-                  <PortalHeroPanel
+              {activeTab === "billing" && (
+                <div className="mt-6 flex flex-col gap-8" data-tour="project-billing">
+                <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+                  <div id="project-contracts" className="scroll-mt-6 flex min-w-0 flex-col gap-4">
+                    <ContractsPanel eventId={id} contracts={contracts} onChange={load} />
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-4">
+                    {!noMoney && <ProjectInvoiceCard eventId={id} reloadKey={contracts} printHref={`/admin/events/${id}/invoice`} />}
+                    {!noMoney && (quotes.length > 0 || invoicesReady) && <ProjectBillingRecords eventId={id} quotes={quotes} invoices={invoices} ready={invoicesReady} onChanged={load} />}
+                    {event.clients && (
+                      <Link href={`/portal/events/${id}?tab=billing`} className="text-sm font-medium text-gold-dim underline" data-tour="agreement-client-view">
+                        See it as the client does (Contract &amp; Payments)
+                      </Link>
+                    )}
+                  </div>
+                </div>
+                  {!noMoney && (
+                    <section aria-labelledby="project-payments-h" className="flex flex-col gap-1">
+                      <h2 id="project-payments-h" className="font-display text-xl">Payments</h2>
+                <div className="mt-6 flex flex-col gap-4">
+                  <GlassCard className="flex flex-col gap-1">
+                    <Row label="Quoted amount" value={event.quoted_amount != null ? `$${event.quoted_amount.toFixed(2)}` : "—"} />
+                    <Row label="Final amount" value={event.final_amount != null ? `$${event.final_amount.toFixed(2)}` : "—"} />
+                    <Row label="Deposit" value={event.deposit_amount != null ? `$${event.deposit_amount.toFixed(2)}` : "—"} />
+                    {balance && (
+                      <>
+                        <div className="my-1 h-px bg-border" />
+                        <Row label="Paid so far" value={money(balance.paidCents)} />
+                        <Row label="Balance due" value={money(balance.balanceCents)} bold />
+                      </>
+                    )}
+                  </GlassCard>
+
+                  <PaymentLedger
                     eventId={id}
-                    initial={{
-                      couple_display_name: event.couple_display_name,
-                      portal_hero_image_url: event.portal_hero_image_url,
-                      portal_hero_settings: event.portal_hero_settings,
-                      portal_hero_headline_override: event.portal_hero_headline_override,
-                      portal_hero_subheading_override: event.portal_hero_subheading_override,
-                      timezone: event.timezone
-                    }}
-                    eventCategory={event.event_category}
+                    payments={payments}
+                    balanceCents={balance?.balanceCents ?? null}
+                    depositCents={event.deposit_amount != null ? Math.round(event.deposit_amount * 100) : null}
+                    onChange={refreshPayments}
+                  />
+                </div>
+                    </section>
+                  )}
+                </div>
+              )}
+
+              {activeTab === "forms" && (
+                <div className="mt-6 flex flex-col gap-4" data-tour="project-forms">
+                  <div id="project-questionnaire" className="scroll-mt-6">
+                    <QuestionnaireSummary eventId={id} />
+                  </div>
+                  <ClientTabLink eventId={id} tab="forms" hasClient={!!event.clients} />
+                </div>
+              )}
+
+              {activeTab === "files" && (
+                <div className="mt-6 flex flex-col gap-8" data-tour="project-files">
+                  <EmailThreadPanel
+                    eventId={id}
+                    hasClient={!!event.clients}
+                    clientDisplayName={clientName(event.clients)}
+                    clientEmail={event.clients?.email ?? null}
+                    mergeContext={buildMergeContext()}
                   />
 
-                    {!workOnly && <div className="flex items-center justify-between gap-3 rounded-[12px] border border-status-declined/25 bg-status-declined/5 px-4 py-3" data-tour="delete-project">
-                      <p className="text-[11px] text-muted">Permanently delete this project. This can&rsquo;t be undone.</p>
-                      <Button variant="destructive" size="sm" onClick={() => setShowDeleteConfirm(true)} className="shrink-0 gap-1.5">
-                        <Trash2 size={13} />
-                        Delete Project
+                  <section className="flex flex-col divide-y divide-border border-y border-border">
+                    <p className="pb-2 text-xs font-semibold uppercase tracking-[1.5px] text-muted">Timeline</p>
+                    {activity.map((a, i) => (
+                      <div key={i} className="flex items-center justify-between py-3 last:pb-0">
+                        <span className="text-sm">{a.label}</span>
+                        <span className="text-xs text-muted">{new Date(a.at).toLocaleString()}</span>
+                      </div>
+                    ))}
+                  </section>
+                  <div className="flex flex-col gap-4">
+                  {!noMoney && <GlassCard className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <FileText size={16} className="text-gold" />
+                      <div>
+                        <p className="text-sm font-medium">Invoice</p>
+                        <p className="text-xs text-muted">Auto-built from the booking price and payments on file.</p>
+                      </div>
+                    </div>
+                    <a href={`/admin/events/${id}/invoice`} target="_blank" rel="noreferrer">
+                      <Button variant="secondary" size="sm">
+                        View Invoice
                       </Button>
-                    </div>}
+                    </a>
+                  </GlassCard>}
+                    <FilesPanel eventId={id} />
+                  </div>
+                  <ClientTabLink eventId={id} tab="files" hasClient={!!event.clients} />
+                </div>
+              )}
+
+              {activeTab === "tasks" && (
+                <div className="mt-6">
+                  <PlaybookPanel eventId={id} />
+                </div>
+              )}
+
+              {activeTab === "notes" && (
+                <div className="mt-6 flex flex-col gap-2">
+                  <p className="text-xs text-muted">Internal only — never visible to the client.</p>
+                  <textarea
+                    value={notesDraft}
+                    onChange={(e) => setNotesDraft(e.target.value)}
+                    placeholder="Anything your team should know about this project..."
+                    className="min-h-[160px] w-full rounded-[10px] border border-black/10 bg-panel px-4 py-3 text-sm focus:border-gold focus:outline-none"
+                  />
+                  <div className="flex items-center gap-3">
+                    <Button variant="cta" onClick={handleSaveNotes} disabled={savingNotes} className="w-fit">
+                      {savingNotes ? "Saving..." : "Save notes"}
+                    </Button>
+                    {notesSaved && <span className="text-xs text-status-approved">Saved.</span>}
                   </div>
                 </div>
               )}

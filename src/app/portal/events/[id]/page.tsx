@@ -1,5 +1,8 @@
 "use client";
 
+import { ClientPackageCard } from "@/components/project/client-package-card";
+import type { ClientPackageSummary } from "@/lib/client-package";
+import { SHARED_PROJECT_TABS } from "@/lib/project-tabs";
 import { Suspense, useEffect, useState, use as usePromise } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -157,13 +160,7 @@ interface ContractInfo {
 }
 
 /** Every event's tabs, in the order a client works through them. Old tab names (?tab=contracts…) still land on the right one. */
-const TABS = [
-  { key: "overview", label: "Overview" },
-  { key: "music", label: "Music & Planning" },
-  { key: "billing", label: "Contract & Payments" },
-  { key: "forms", label: "Forms" },
-  { key: "files", label: "Messages & Files" }
-] as const;
+const TABS = SHARED_PROJECT_TABS; // the same names and order the office and the DJ use
 
 /** A school dance: the same parts, named for school staff. */
 const SCHOOL_TABS = [
@@ -224,6 +221,8 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   const [quotes, setQuotes] = useState<IssuedQuote[]>([]);
   const [invoices, setInvoices] = useState<LinkedInvoice[]>([]);
   const [actingAs, setActingAs] = useState<{ role: "advisor" | "billing"; label: string } | null>(null);
+  // The package and price chosen on Plan Your Event (or the package builder): the same reading the office and the DJ see.
+  const [packageSummary, setPackageSummary] = useState<ClientPackageSummary | null>(null);
   const [canSignPay, setCanSignPay] = useState(true);
   const [conversation, setConversation] = useState<ConversationState | null>(null);
   const [contract, setContract] = useState<ContractInfo | null>(null);
@@ -264,6 +263,10 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
       setVendorMealCount(data.event.vendor_meal_count != null ? String(data.event.vendor_meal_count) : "");
       setVenueLoadInNotes(data.event.venue_load_in_notes ?? "");
       setDayTimeline(data.event.day_timeline ?? []);
+      fetch(`/api/portal/events/${id}/package-summary`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => setPackageSummary(d?.summary ?? null))
+        .catch(() => undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     }
@@ -429,7 +432,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
   const journey = clientJourney({
     status: event.status,
     school: !!school,
-    packageChosen: !!event.package_id || !!event.package_snapshot,
+    packageChosen: !!event.package_id || !!event.package_snapshot || !!packageSummary,
     quoted: event.quoted_amount != null || event.final_amount != null,
     contractStatus: contract?.status ?? event.contract_status,
     totalDueCents: balance?.totalDueCents ?? 0,
@@ -459,7 +462,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
     }
   });
   const headerStats = [
-    { label: "Package", value: (school?.requested?.name as string | undefined) ?? (event.package_snapshot as { name?: string } | null)?.name ?? "Not chosen yet" },
+    { label: "Package", value: (school?.requested?.name as string | undefined) ?? (event.package_snapshot as { name?: string } | null)?.name ?? packageSummary?.packageName ?? "Not chosen yet" },
     { label: "Guests", value: event.expected_guests != null ? String(event.expected_guests) : "—" },
     { label: "Your DJ", value: event.djs?.display_name ?? "To be assigned" }
   ];
@@ -576,6 +579,8 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                   }}
                 />
 
+                {!school && packageSummary && <ClientPackageCard summary={packageSummary} audience="client" eventId={id} />}
+
                 <UpcomingMeetingCard meetings={meetings} />
 
                 {isWedding && journey.lock.locked && <PlanningChecklistCard eventId={id} />}
@@ -616,7 +621,7 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
                         { label: "Venue", value: event.venues?.name ?? null },
                         { label: "Room", value: event.room || "Not given yet" },
                         { label: isSchool ? "Students" : "Guests", value: event.expected_guests != null ? String(event.expected_guests) : null },
-                        { label: "Package", value: school?.requested?.name ?? (event.package_snapshot as { name?: string } | null)?.name ?? null }
+                        { label: "Package", value: school?.requested?.name ?? (event.package_snapshot as { name?: string } | null)?.name ?? packageSummary?.packageName ?? null }
                       ]}
                     />
                   </div>
@@ -719,6 +724,12 @@ function PortalEventPageInner({ params }: { params: Promise<{ id: string }> }) {
               </h2>
               <p className="mb-3 text-xs text-muted">Draft the agreement from a template or the standard agreement, edit it, and send it. Below this box is exactly what the client sees.</p>
               <EventAgreementSection eventId={id} onChanged={() => void load()} printHref={`/admin/events/${id}/invoice`} />
+            </section>
+          )}
+          {!school && packageSummary && (
+            <section className="mb-8" aria-labelledby="your-package-h">
+              <h2 id="your-package-h" className="mb-3 font-display text-[26px] leading-tight">Your package</h2>
+              <ClientPackageCard summary={packageSummary} audience="client" eventId={id} className="max-w-xl" />
             </section>
           )}
           <h2 className="mb-3 font-display text-[26px] leading-tight">Contract</h2>

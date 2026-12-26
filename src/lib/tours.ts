@@ -1,3 +1,4 @@
+import { projectTabFor } from "@/lib/project-tabs";
 // Visual walkthroughs for What's New. Each step points at a real element
 // (data-tour="...") on a real page. The tour engine (GuidedTour) moves
 // between pages on its own when a step's page is fixed, and waits for the
@@ -22,6 +23,17 @@ export const TOURS: Record<string, TourStep[]> = {
     { path: "/admin", target: 'nav.rail-clip', title: "Side menu", body: "Point at it to open it: it glides out, the labels slide in, and each option nudges as you point at it. It scrolls by itself, and a keyboard Tab opens it too." },
     { path: "/admin/events/*", target: '[role="tablist"], [data-tour="project-header"]', title: "Sliding tabs", body: "Pick a tab and the highlight slides over to it. Buttons on the page show a spinner while they save.", waitHint: "Open any project." }
   ],
+  "2026-12-25-matching-tabs": [
+    { path: "/admin/events/*", target: '[data-tour="project-tabs"]', title: "The client's tab names", body: "Overview, Music & Planning, Contract & Payments, Forms and Messages & Files, in the order the client sees them. Tasks and Office notes come last and are office only.", waitHint: "Open any project." },
+    { path: "/admin/events/*", target: '[data-tour="client-package-card"], [data-tour="project-tabs"]', title: "The client's package", body: "The package, lines, total and status the client chose on Plan Your Event, the same card they see on their Overview. Projects without a choice yet say so here.", follow: '[data-tour="project-tabs"] a[href$="?tab=billing"]' },
+    { path: "/admin/events/*?tab=billing", target: '[data-tour="agreement-client-view"], [data-tour="project-billing"]', title: "See it as the client does", body: "Every shared tab links to the same tab in the client's portal. Here: the agreement, the invoice and payments, all under Contract & Payments.", follow: '[data-tour="agreement-client-view"]' },
+    { path: "/portal/events/*?tab=billing", target: '[data-tour="client-package-card"], [data-tour="portal-billing"]', title: "What the client sees", body: "Their package and price above the contract, with the same status words you see. It's on their Overview too.", waitHint: "Open the client's portal from the project, then Contract & Payments." }
+  ],
+  "2026-12-25-dj-matching-tabs": [
+    { path: "/dj-dashboard/projects/*", target: '[data-tour="dj-project-tabs"]', title: "Your client's tab names", body: "The same tabs, in the same order, as your client's portal, plus Tasks. When a client says \"it's under Contract & Payments\", it's here too.", waitHint: "Open one of your bookings." },
+    { path: "/dj-dashboard/projects/*", target: '[data-tour="client-package-card"], [data-tour="dj-project-tabs"]', title: "The client's package", body: "What the client chose, with the lines, total and status they see.", follow: '[data-tour="dj-project-tabs"] a[href$="?tab=billing"]' },
+    { path: "/dj-dashboard/projects/*?tab=billing", target: '[data-tour="client-tab-link"], [data-tour="dj-project-agreement"]', title: "Where they see it", body: "Each tab says where the client finds the same thing in their portal." }
+  ],
   "2026-12-18-dj-smooth-motion": [
     { path: "/dj-dashboard", target: 'nav.rail-clip', title: "Side menu", body: "Point at it to open it: it glides out and the labels slide in. It scrolls by itself, and a keyboard Tab opens it too." }
   ],
@@ -37,21 +49,22 @@ export const TOURS: Record<string, TourStep[]> = {
     { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "See it as the client does", body: "Open the client's portal from any project: the welcome shows their name in italic copper, and on Contract & Payments they press and hold to sign.", waitHint: "Open any project." }
   ],
   "2026-12-16-agreement-tab": [
-    { path: "/admin/events/*", target: '[role="tablist"], [data-tour="project-header"]', title: "The Agreement tab", body: "Every project now has an Agreement tab, next to Activity, with the agreement and the invoice side by side.", waitHint: "Open any project." },
-    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="contract-start"], [data-tour="contract-panel"]', title: "Start the agreement", body: "Pick one of your Library templates, or Draft the standard agreement: every section, filled in from this project's package, price and due dates. Then check it, edit if needed, and send.", waitHint: "Open the project's Agreement tab." },
-    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="project-invoice"], [data-tour="contract-panel"]', title: "The invoice beside it", body: "Sending the agreement locks this invoice with it." },
-    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="agreement-client-view"], [data-tour="contract-panel"]', title: "From the client's portal too", body: "In the client's portal, Contract & Payments has an Office tools box (only staff see it) with these same controls, above exactly what the client sees." }
+    { path: "/admin/events/*", target: '[role="tablist"], [data-tour="project-header"]', title: "Contract & Payments", body: "Every project has a Contract & Payments tab, the same name the client sees, with the agreement and the invoice side by side.", waitHint: "Open any project." },
+    { path: "/admin/events/*?tab=billing", target: '[data-tour="contract-start"], [data-tour="contract-panel"]', title: "Start the agreement", body: "Pick one of your Library templates, or Draft the standard agreement: every section, filled in from this project's package, price and due dates. Then check it, edit if needed, and send.", waitHint: "Open the project's Contract & Payments tab." },
+    { path: "/admin/events/*?tab=billing", target: '[data-tour="project-invoice"], [data-tour="contract-panel"]', title: "The invoice beside it", body: "Sending the agreement locks this invoice with it." },
+    { path: "/admin/events/*?tab=billing", target: '[data-tour="agreement-client-view"], [data-tour="contract-panel"]', title: "From the client's portal too", body: "In the client's portal, Contract & Payments has an Office tools box (only staff see it) with these same controls, above exactly what the client sees." }
   ],
   "2026-12-16-dj-agreement": [
-    { path: "/dj-dashboard/projects/*", target: '[data-tour="dj-project-agreement"], main', title: "Agreement & invoice", body: "On a booking you're the DJ for: draft the client's agreement from a template or the standard agreement, check it and send it. The client signs in their portal.", waitHint: "Open one of your bookings in My Gigs." },
-    { path: "/dj-dashboard/projects/*", target: '[data-tour="invoice-balance-rule"], [data-tour="dj-project-agreement"]', title: "When the balance is due", body: "Agree the due date with the client, then set it here. They see it on their invoice." }
+    { path: "/dj-dashboard/projects/*", target: '[data-tour="dj-project-tabs"] a[href$="?tab=billing"], main', title: "Contract & Payments", body: "The agreement and invoice are under Contract & Payments, the same tab name your client sees. Click Next to open it.", follow: '[data-tour="dj-project-tabs"] a[href$="?tab=billing"]', waitHint: "Open one of your bookings." },
+    { path: "/dj-dashboard/projects/*?tab=billing", target: '[data-tour="dj-project-agreement"], main', title: "Agreement & invoice", body: "On a booking you're the DJ for: draft the client's agreement from a template or the standard agreement, check it and send it. The client signs in their portal.", waitHint: "Open one of your bookings in My Gigs." },
+    { path: "/dj-dashboard/projects/*?tab=billing", target: '[data-tour="invoice-balance-rule"], [data-tour="dj-project-agreement"]', title: "When the balance is due", body: "Agree the due date with the client, then set it here. They see it on their invoice." }
   ],
   "2026-12-15-invoices-and-agreements": [
     { path: "/admin/files", target: '[data-tour="agreement-field-picker"], [data-tour="files-add"], main h1', title: "Agreement templates", body: "Edit a contract template (Contract Templates tab, then Edit). Insert a field puts package, add-ons, price lines, deposit and balance due date into the text. They fill in from the project's invoice.", waitHint: "Open Library, then Contract Templates and Edit on a template." },
     { path: "/admin/settings", target: '[data-tour="settings-balance-due"], [data-tour="online-booking-settings"]', title: "When balances are due", body: "The company default for every invoice: for example 2 weeks before the event, or 1 month after signing. A project can set its own.", waitHint: "Open Settings and find Online booking." },
-    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="project-invoice"], [data-tour="project-header"]', title: "The project's invoice", body: "It appears once the project has a package or price, and follows it while it's a draft. Sending the agreement locks it.", waitHint: "Open a project with a price, then the Agreement tab." },
-    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="invoice-balance-rule"], [data-tour="project-invoice"]', title: "Due date for this project", body: "You or the DJ on the gig can agree a different balance due date with the client here." },
-    { path: "/admin/events/*?tab=Agreement", target: '[data-tour="contract-send"], [data-tour="project-invoice"]', title: "Send locks it in", body: "When you send the agreement, the invoice is issued with it. To change the price after that, void the agreement and send a new one." },
+    { path: "/admin/events/*?tab=billing", target: '[data-tour="project-invoice"], [data-tour="project-header"]', title: "The project's invoice", body: "It appears once the project has a package or price, and follows it while it's a draft. Sending the agreement locks it.", waitHint: "Open a project with a price, then the Contract & Payments tab." },
+    { path: "/admin/events/*?tab=billing", target: '[data-tour="invoice-balance-rule"], [data-tour="project-invoice"]', title: "Due date for this project", body: "You or the DJ on the gig can agree a different balance due date with the client here." },
+    { path: "/admin/events/*?tab=billing", target: '[data-tour="contract-send"], [data-tour="project-invoice"]', title: "Send locks it in", body: "When you send the agreement, the invoice is issued with it. To change the price after that, void the agreement and send a new one." },
     { path: "/admin/events/*", target: '[data-tour="event-client-portal"], [data-tour="project-header"]', title: "What the client sees", body: "In the client's portal, Payments shows this invoice with Pay deposit and Pay in full buttons, and a printable copy." }
   ],
   "2026-12-15-student-requests-client-switch": [
@@ -116,7 +129,7 @@ export const TOURS: Record<string, TourStep[]> = {
   ],
   "2026-12-10-alert-card": [
     { path: "/admin/notifications", target: '[data-tour="alert-preview"], main', title: "Preview the alert card", body: "Click Preview alert to see a sample alert in the corner. It's a preview only: nothing is sent or recorded." },
-    { path: "/admin/notifications", target: '[data-tour="alert-toast"]', title: "The alert card", body: "What happened, the email subject and the project, with View activity to jump to that project's Activity tab. Close it with the × or Escape.", waitHint: "Click Preview alert first." }
+    { path: "/admin/notifications", target: '[data-tour="alert-toast"]', title: "The alert card", body: "What happened, the email subject and the project, with View activity to jump to that project's Messages & Files tab. Close it with the × or Escape.", waitHint: "Click Preview alert first." }
   ],
   "2026-12-10-email-theme": [
     { path: "/admin/communications?tab=settings", target: '[data-tour="comm-email-theme"], [data-tour="comm-email-look"], main', title: "Emails in each project's colors", body: "With this on, an email about a project uses the colors of that client's page. Tap a theme under \"Preview as\" to see the sample email in it. The colors below are for emails not tied to a project." },
@@ -185,7 +198,7 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events/*",
       target: '[data-tour="project-portal-chip"], [data-tour="project-header"]',
       title: "Has the client opened their portal?",
-      body: "This shows whether the client has signed in to their portal for this event, how many visits, and when they last looked. Visits also show in Activity.",
+      body: "This shows whether the client has signed in to their portal for this event, how many visits, and when they last looked. Visits also show under Messages & Files.",
       waitHint: "Open any project from All Projects."
     },
     {
@@ -285,8 +298,8 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events/*",
       target: '[data-tour="project-school-card"], [data-tour="event-details"]',
       title: "A school dance's project",
-      body: "On a school dance (Details tab), this card shows the package the school asked for. The request also appears under Asked about.",
-      waitHint: "Open a school dance from All Projects, then the Details tab."
+      body: "On a school dance (Overview tab), this card shows the package the school asked for. The request also appears under Asked about.",
+      waitHint: "Open a school dance from All Projects, then the Overview tab."
     },
     {
       path: "/admin/events/*",
@@ -363,8 +376,8 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events/*",
       target: '[data-tour="project-venue-select"], [data-tour="client-received"]',
       title: "On an existing project",
-      body: "On the Details tab press Edit, open the Venue list and choose + Add a new venue…. It's added to your venue list when you press Save. If the client typed a venue, Edit offers to add it for you.",
-      waitHint: "Open any project, then its Details tab."
+      body: "On the Overview tab press Edit, open the Venue list and choose + Add a new venue…. It's added to your venue list when you press Save. If the client typed a venue, Edit offers to add it for you.",
+      waitHint: "Open any project, then its Overview tab."
     }
   ],
   "2026-12-07-photos-on-faces": [
@@ -400,14 +413,14 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events",
       target: "main",
       title: "Open any project",
-      body: "The client's details live on each project's Details tab."
+      body: "The client's details live on each project's Overview tab."
     },
     {
       path: "/admin/events/*",
       target: '[data-tour="client-contact"], [data-tour="client-received"]',
       title: "Client contact",
       body: "Name, email, phone and how they found you. Tap the email or phone to write or call. Edit contact changes them.",
-      waitHint: "Open a project, then its Details tab."
+      waitHint: "Open a project, then its Overview tab."
     },
     {
       path: "/admin/events/*",
@@ -434,7 +447,7 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events/*",
       target: '[data-tour="project-email-client"], [data-tour="project-header"]',
       title: "From a project",
-      body: "On a project, Email client under the title takes you straight to the email box on the Activity tab, where you can also start from a template.",
+      body: "On a project, Email client under the title takes you straight to the email box under Messages & Files, where you can also start from a template.",
       waitHint: "Open any project to continue."
     },
     {
@@ -469,14 +482,14 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events",
       target: '[data-tour="project-link"], main',
       title: "Open a project",
-      body: "Email with a client lives on each project's Activity tab. Open any project to continue."
+      body: "Email with a client lives on each project's Messages & Files tab. Open any project to continue."
     },
     {
       path: "/admin/events/*",
       target: '[data-tour="project-email"]',
       title: "Email the client",
       body: "Write here and press Preview & Send. The preview shows exactly what they get, who it's from, and any problem if it doesn't send.",
-      waitHint: "Open a project, then its Activity tab."
+      waitHint: "Open a project, then its Messages & Files tab."
     },
     {
       path: "/admin/events/*",
@@ -1233,10 +1246,10 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/djs",
       target: "main",
       title: "What DJs see",
-      body: "Open a DJ, click View as, then open one of their bookings. The email box on its Activity tab says when a copy goes to the office."
+      body: "Open a DJ, click View as, then open one of their bookings. The email box under Messages & Files says when a copy goes to the office."
     },
     {
-      path: "/dj-dashboard/projects/*",
+      path: "/dj-dashboard/projects/*?tab=files",
       target: '[data-tour="office-copy-note"], [data-tour="project-email"], main',
       title: "The DJ's email box",
       body: "DJs write to clients from their own mailbox here. For Digital Crate DJs clients, a line under the box says a hidden copy goes to the office.",
@@ -1507,7 +1520,7 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events/*",
       target: '[data-tour="residency-more"]',
       title: "Project records",
-      body: "Activity, Files, Tasks, Notes and Details are all still here."
+      body: "Overview, Music & Planning, Contract & Payments, Forms, Messages & Files, Tasks and Office notes are all still here."
     },
     {
       path: "/admin/events/*",
@@ -1524,21 +1537,21 @@ export const TOURS: Record<string, TourStep[]> = {
     },
     {
       path: "/admin/events/*",
-      target: 'a[href$="?tab=Financials"]',
-      title: "Financials tab",
+      target: 'a[href$="?tab=billing"]',
+      title: "Contract & Payments tab",
       body: "Click Next to open it.",
-      follow: 'a[href$="?tab=Financials"]',
+      follow: 'a[href$="?tab=billing"]',
       waitHint: "Open any project to continue."
     },
     {
-      path: "/admin/events/*?tab=Financials",
+      path: "/admin/events/*?tab=billing",
       target: '[data-tour="remove-payment"]',
       title: "Remove",
       body: "On any payment you recorded by hand. You'll be asked to confirm; it's permanent, and the activity log keeps a record. Card payments are refunded in Stripe instead.",
       waitHint: "Only payments recorded by hand have Remove. Record one first, or open a project that has one."
     },
     {
-      path: "/admin/events/*?tab=Financials",
+      path: "/admin/events/*?tab=billing",
       title: "What the client sees",
       body: "Their portal balance updates as soon as the payment is removed."
     }
@@ -1552,26 +1565,26 @@ export const TOURS: Record<string, TourStep[]> = {
     },
     {
       path: "/admin/events/*",
-      target: 'a[href$="?tab=Financials"]',
-      title: "Financials tab",
+      target: 'a[href$="?tab=billing"]',
+      title: "Contract & Payments tab",
       body: "Payments live here. Click Next to open it.",
-      follow: 'a[href$="?tab=Financials"]',
+      follow: 'a[href$="?tab=billing"]',
       waitHint: "Open any project to continue."
     },
     {
-      path: "/admin/events/*?tab=Financials",
+      path: "/admin/events/*?tab=billing",
       target: '[data-tour="record-payment"]',
       title: "Record a payment",
       body: "For cash, check, Zelle, Venmo and the like: amount, date paid, deposit or balance, how they paid, and an optional check # or note. It counts toward the balance right away."
     },
     {
-      path: "/admin/events/*?tab=Financials",
+      path: "/admin/events/*?tab=billing",
       target: '[data-tour="payment-ledger"]',
       title: "Payment history",
       body: "Every payment, with how it was paid. A hand-entered payment that was a mistake can be voided with a reason; it stays listed but stops counting."
     },
     {
-      path: "/admin/events/*?tab=Financials",
+      path: "/admin/events/*?tab=billing",
       title: "What the client sees",
       body: "The client portal's Payments tab and Overview show the new Paid so far and Balance due. Your notes and voided entries aren't shown to them. Use View client portal at the top to check."
     }
@@ -1585,26 +1598,26 @@ export const TOURS: Record<string, TourStep[]> = {
     },
     {
       path: "/admin/events/*",
-      target: 'a[href$="?tab=Tasks"]',
+      target: 'a[href$="?tab=tasks"]',
       title: "Tasks tab",
       body: "The playbook lives here. Click Next to open it.",
-      follow: 'a[href$="?tab=Tasks"]',
+      follow: 'a[href$="?tab=tasks"]',
       waitHint: "Open any wedding project to continue."
     },
     {
-      path: "/admin/events/*?tab=Tasks",
+      path: "/admin/events/*?tab=tasks",
       target: '[data-tour="playbook-next-up"]',
       title: "Next up",
       body: "The one task to do now, who owns it and when it's due. The button opens the right record."
     },
     {
-      path: "/admin/events/*?tab=Tasks",
+      path: "/admin/events/*?tab=tasks",
       target: '[data-tour="playbook"] [data-task]',
       title: "Coached tasks",
       body: "Tasks are grouped by stage; finished stages fold away. Open one for Your next move, a Coach's tip, the Ready when checklist, and Mark waiting / Mark ready. Record-based tasks finish themselves."
     },
     {
-      path: "/admin/events/*?tab=Tasks",
+      path: "/admin/events/*?tab=tasks",
       target: '[data-tour="playbook-request"]',
       title: "Requests",
       body: "Add your own task, or log a request for extra coverage, overtime or a package change. Requests go to the booking lead, who handles pricing."
@@ -1626,31 +1639,31 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events",
       target: '[data-tour="project-link"]',
       title: "Open a project",
-      body: "Click any project to see the new Details tab."
+      body: "Click any project to see the Overview tab."
     },
     {
       path: "/admin/events/*",
-      target: 'a[href$="?tab=Details"]',
-      title: "Details tab",
+      target: 'a[href$="?tab=overview"]',
+      title: "Overview tab",
       body: "Click Next to open it.",
-      follow: 'a[href$="?tab=Details"]',
+      follow: 'a[href$="?tab=overview"]',
       waitHint: "Open any project to continue."
     },
     {
-      path: "/admin/events/*?tab=Details",
+      path: "/admin/events/*?tab=overview",
       target: '[data-tour="event-details"]',
       title: "Event Details",
       body: "Event type, date, venue, guests, service and DJ at a glance; Edit works as before. Final amount is the agreed total from an approved proposal or signed contract, or “Not finalized”.",
-      waitHint: "Open the Details tab to continue."
+      waitHint: "Open the Overview tab to continue."
     },
     {
-      path: "/admin/events/*?tab=Details",
+      path: "/admin/events/*?tab=overview",
       target: '[data-tour="equipment-plan"]',
       title: "Equipment, recommended",
       body: "What the proposal is based on, the setup per space (open a row for why each item and how many are free that date), anything missing, and what's actually assigned. Manual assigning is still at the bottom."
     },
     {
-      path: "/admin/events/*?tab=Details",
+      path: "/admin/events/*?tab=overview",
       target: '[data-tour="equipment-review"]',
       title: "Review recommendations",
       body: "Adjust items and quantities, then confirm. Nothing is assigned until you do; confirming again updates the same assignments. If guests, venue, timing or setup change later, the card asks for a review and keeps your assignments."
@@ -1671,18 +1684,18 @@ export const TOURS: Record<string, TourStep[]> = {
     },
     {
       path: "/admin/events/*",
-      target: 'a[href$="?tab=Details"]',
-      title: "Details tab",
-      body: "Click Next to open the Details tab, where Customize Portal lives.",
-      follow: 'a[href$="?tab=Details"]',
+      target: 'a[href$="?tab=overview"]',
+      title: "Overview tab",
+      body: "Click Next to open the Overview tab, where Customize Portal lives.",
+      follow: 'a[href$="?tab=overview"]',
       waitHint: "Open any project to continue."
     },
     {
-      path: "/admin/events/*?tab=Details",
+      path: "/admin/events/*?tab=overview",
       target: '[data-tour="portal-view-link"]',
       title: "See it as the client does",
       body: "View Client Portal opens their portal. Music now shows songs and notes beside vendors and logistics, Contracts puts signing beside the contract, Forms and Documents sit in a grid, and Payments keeps a readable width. On phones it all stacks.",
-      waitHint: "Open the Details tab to continue."
+      waitHint: "Open the Overview tab to continue."
     }
   ],
   "2026-11-18-client-portal-redesign": [
@@ -1700,21 +1713,21 @@ export const TOURS: Record<string, TourStep[]> = {
     },
     {
       path: "/admin/events/*",
-      target: 'a[href$="?tab=Details"]',
-      title: "Details tab",
-      body: "Customize Portal is on the Details tab. Click Next to open it.",
-      follow: 'a[href$="?tab=Details"]',
+      target: 'a[href$="?tab=overview"]',
+      title: "Overview tab",
+      body: "Customize Portal is on the Overview tab. Click Next to open it.",
+      follow: 'a[href$="?tab=overview"]',
       waitHint: "Open any project to continue."
     },
     {
-      path: "/admin/events/*?tab=Details",
+      path: "/admin/events/*?tab=overview",
       target: '[data-tour="portal-look"]',
       title: "Portal look for this event",
       body: "Choose a palette for just this client, or the event type's default. Below it: turn the blurred banner backdrop on or off and set its strength. Click Save to apply.",
-      waitHint: "Open the Details tab to continue."
+      waitHint: "Open the Overview tab to continue."
     },
     {
-      path: "/admin/events/*?tab=Details",
+      path: "/admin/events/*?tab=overview",
       title: "What the client sees",
       body: "A split header with their banner photo and a countdown, photo tabs, Contract / Balance / Music plan tiles, their next step as one big button, recent messages, and their DJ. Use View Client Portal at the top of Customize Portal to see it as they do."
     }
@@ -1743,7 +1756,7 @@ export const TOURS: Record<string, TourStep[]> = {
       path: "/admin/events/*",
       target: '[data-tour="project-tabs"]',
       title: "Tabs",
-      body: "Activity, Files, Tasks, Financials, Notes and Details, on their own row."
+      body: "Overview, Music & Planning, Contract & Payments, Forms and Messages & Files (the same tabs the client sees), then the office-only Tasks and Office notes."
     },
     {
       path: "/admin/events/*",
@@ -1767,27 +1780,27 @@ export const TOURS: Record<string, TourStep[]> = {
     },
     {
       path: "/admin/events/*",
-      target: 'a[href$="?tab=Files"]',
-      title: "Files tab",
-      body: "Wedding Basics is on the Files tab. Click Next to open it.",
-      follow: 'a[href$="?tab=Files"]',
+      target: 'a[href$="?tab=music"]',
+      title: "Music & Planning tab",
+      body: "Wedding Basics is on the Music & Planning tab. Click Next to open it.",
+      follow: 'a[href$="?tab=music"]',
       waitHint: "Open any wedding project to continue."
     },
     {
-      path: "/admin/events/*?tab=Files",
+      path: "/admin/events/*?tab=music",
       target: '[data-tour="wb-recommend"]',
       title: "Recommended for this couple",
       body: "Up to three published wedding packages, best fit first, priced with the extras their day needs. Each one says why it fits and what to watch. Send to client portal puts it in their portal as a draft.",
-      waitHint: "Open the Files tab to continue."
+      waitHint: "Open the Music & Planning tab to continue."
     },
     {
-      path: "/admin/events/*?tab=Files",
+      path: "/admin/events/*?tab=music",
       target: '[data-tour="wb-panel"]',
       title: "What their day needs, and their details",
       body: "Below the packages: the reason for each extra, what was filled into the client and event, and “Use their answer” wherever their answer differs from the CRM. The DJ sees this same card on their project page."
     },
     {
-      path: "/admin/events/*?tab=Files",
+      path: "/admin/events/*?tab=music",
       target: '[data-tour="wb-send"]',
       title: "Links with their name",
       body: "New links read like cratesdjs.com/w/caroline-catlin-7k2pxq9mab, and texts show them as a tappable Wedding Basics card."
@@ -1802,27 +1815,27 @@ export const TOURS: Record<string, TourStep[]> = {
     },
     {
       path: "/admin/events/*",
-      target: 'a[href$="?tab=Files"]',
-      title: "Files tab",
-      body: "Wedding Basics is on the project's Files tab. Click Next to open it.",
-      follow: 'a[href$="?tab=Files"]',
+      target: 'a[href$="?tab=music"]',
+      title: "Music & Planning tab",
+      body: "Wedding Basics is on the project's Music & Planning tab. Click Next to open it.",
+      follow: 'a[href$="?tab=music"]',
       waitHint: "Open any wedding project to continue."
     },
     {
-      path: "/admin/events/*?tab=Files",
+      path: "/admin/events/*?tab=music",
       target: '[data-tour="wb-panel"]',
       title: "Wedding Basics questionnaire",
       body: "For couples you can't email yet: a private link, no login, with the must-know questions one at a time, just like the planning questionnaire. Every question is required. Preview questions opens the exact screens they'll see, without saving anything.",
-      waitHint: "Open the Files tab to continue."
+      waitHint: "Open the Music & Planning tab to continue."
     },
     {
-      path: "/admin/events/*?tab=Files",
+      path: "/admin/events/*?tab=music",
       target: '[data-tour="wb-send"]',
       title: "Create it, then text it",
       body: "Create link to send makes the private link. Text it opens Messages with the link and a short note filled in; Copy message pastes into any app. New link retires the old one and keeps their answers."
     },
     {
-      path: "/admin/events/*?tab=Files",
+      path: "/admin/events/*?tab=music",
       target: '[data-tour="wb-panel"]',
       title: "Locked in when they submit",
       body: "Watch it go from Not opened to In progress to Submitted. Submitted answers lock (Let them edit unlocks them), empty event and client fields fill in, any differences are listed, and the best way and time to reach them shows at the top."
@@ -1977,18 +1990,18 @@ export const TOURS: Record<string, TourStep[]> = {
     },
     {
       path: "/admin/events/*",
-      target: 'a[href$="?tab=Details"]',
-      title: "Details tab",
-      body: "The Flyer card is on the project's Details tab. Click Next to open it.",
-      follow: 'a[href$="?tab=Details"]',
+      target: 'a[href$="?tab=overview"]',
+      title: "Overview tab",
+      body: "The Flyer card is on the project's Overview tab. Click Next to open it.",
+      follow: 'a[href$="?tab=overview"]',
       waitHint: "Open any project that isn't a wedding to continue."
     },
     {
-      path: "/admin/events/*?tab=Details",
+      path: "/admin/events/*?tab=overview",
       target: '[data-tour="event-flyer"]',
       title: "Flyer card",
       body: "Set this night's drink specials (or use the venue default), pick a template just for this event, and start a flyer that's already linked to it.",
-      waitHint: "Open the Details tab to continue."
+      waitHint: "Open the Overview tab to continue."
     }
   ],
   "2026-11-11-inquiry-security": [
@@ -2361,8 +2374,12 @@ export function pathMatches(pattern: string, pathname: string, search: URLSearch
   if (a.length !== b.length || !a.every((seg, i) => seg === "*" || seg === b[i])) return false;
   if (!q) return true;
   const want = new URLSearchParams(q);
-  for (const [k, v] of want) {
-    const got = search.get(k);
+  // Project pages: old office tab names (Details, Agreement…) count as the matching shared tab.
+  const project = /^\/(admin\/events|dj-dashboard\/projects)\/\*/.test(p);
+  const norm = (k: string, v: string | null) => (project && k === "tab" && v ? (projectTabFor(v) ?? v) : v);
+  for (const [k, raw] of want) {
+    const v = norm(k, raw) as string;
+    const got = norm(k, search.get(k));
     // A missing ?tab= means the page's default tab ("overview").
     if (got !== v && !(got === null && v === "overview")) return false;
   }

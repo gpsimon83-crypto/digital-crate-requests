@@ -87,7 +87,7 @@ export function ProjectDayCards({
       bits: [day?.setting, day?.setupAccess],
       // The venue record's photo; schools without one get the generic school entrance.
       photo: venuePhoto(venuePhotoUrl, isSchool),
-      href: venueHref ?? (venueId ? `/admin/venues/${venueId}` : `${base}?tab=Details`)
+      href: venueHref ?? (venueId ? `/admin/venues/${venueId}` : `${base}?tab=overview`)
     }
   ];
   if (isWedding) {
@@ -99,7 +99,7 @@ export function ProjectDayCards({
       title: covered === false ? "Not booked with us" : day?.ceremonyLocation ? (CEREMONY_TITLE[day.ceremonyLocation] ?? day.ceremonyLocation) : "Ceremony",
       bits: covered === false ? ["Reception only"] : [day ? (day.ceremonyLocation ? "Ceremony sound + mic" : "Location to confirm") : "Details come from Wedding Basics"],
       photo: "/project/ceremony.jpg",
-      href: `${base}?tab=Files#wedding-basics`
+      href: `${base}?tab=music#wedding-basics`
     });
     cards.push({
       key: "reception",
@@ -109,7 +109,7 @@ export function ProjectDayCards({
       bits: [range, day?.setting],
       photo: roomPhotoUrl ?? "/project/reception.jpg",
       photoPosition: roomPhotoUrl ? undefined : "70% 50%",
-      href: `${base}?tab=Files#wedding-basics`
+      href: `${base}?tab=music#wedding-basics`
     });
   } else {
     cards.push({
@@ -120,7 +120,7 @@ export function ProjectDayCards({
       title: roomName || serviceType || (category ? EVENT_CATEGORY_LABELS[category] : null) || "The event",
       bits: [venue, range, guests != null ? `${guests} guests` : null],
       photo: roomPhotoUrl ?? eventTypePhoto(category, "event", { school: isSchool }),
-      href: eventHref ?? `${base}?tab=Details`
+      href: eventHref ?? `${base}?tab=overview`
     });
   }
 

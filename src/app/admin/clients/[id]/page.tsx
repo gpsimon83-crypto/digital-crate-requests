@@ -357,7 +357,7 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
                 {messages.map((m) => (
                   <Link
                     key={m.id}
-                    href={`/admin/events/${m.event_id}?tab=Activity`}
+                    href={`/admin/events/${m.event_id}?tab=files`}
                     className={cn(
                       "flex flex-col gap-1 rounded-[10px] border p-3 text-sm transition-colors hover:border-gold/50",
                       m.direction === "outbound" ? "border-black/10 bg-panel" : "border-gold/30 bg-gold/5"
@@ -389,7 +389,7 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
             {contracts !== null && contracts.length > 0 && (
               <div className="flex flex-col divide-y divide-border">
                 {contracts.map((c) => (
-                  <Link key={c.id} href={`/admin/events/${c.event_id}?tab=Details`} className="group flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                  <Link key={c.id} href={`/admin/events/${c.event_id}?tab=overview`} className="group flex items-center justify-between gap-3 py-2.5 first:pt-0">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium group-hover:text-gold">{c.title}</p>
                       <p className="truncate text-xs text-muted">{c.events?.title ?? "Unknown event"}</p>
@@ -411,7 +411,7 @@ function ClientDetailInner({ params }: { params: Promise<{ id: string }> }) {
             {payments !== null && payments.length > 0 && (
               <div className="flex flex-col divide-y divide-border">
                 {payments.map((p) => (
-                  <Link key={p.id} href={`/admin/events/${p.event_id}?tab=Financials`} className="group flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                  <Link key={p.id} href={`/admin/events/${p.event_id}?tab=billing`} className="group flex items-center justify-between gap-3 py-2.5 first:pt-0">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium capitalize group-hover:text-gold">{p.kind}</p>
                       <p className="truncate text-xs text-muted">{p.events?.title ?? "Unknown event"}</p>

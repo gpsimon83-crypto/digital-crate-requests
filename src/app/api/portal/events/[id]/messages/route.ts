@@ -69,7 +69,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const subject = `Message from ${client.first_name ?? "your client"} [${event.event_code}]`;
     const footer = account
       ? `Sent from ${clientName}'s client portal (${event.title}). Reply to this email to answer them: it goes to ${client.email} and shows in their portal.`
-      : `Sent from ${clientName}'s client portal (${event.title})${event.dj_id ? ". Their DJ hasn't connected a mailbox yet" : ". No DJ is assigned yet"}. Answer them from the project so it shows in their portal: ${appOrigin()}/admin/events/${id}?tab=Activity`;
+      : `Sent from ${clientName}'s client portal (${event.title})${event.dj_id ? ". Their DJ hasn't connected a mailbox yet" : ". No DJ is assigned yet"}. Answer them from the project so it shows in their portal: ${appOrigin()}/admin/events/${id}?tab=files`;
 
     let sentId: string | null = null;
     if (testProject) {

@@ -19,6 +19,35 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-25-matching-tabs",
+    date: "2026-12-25",
+    area: "CRM",
+    title: "Same tabs as the client, and their package and price on every side",
+    summary: "A project now has the client's tab names in the client's order: Overview, Music & Planning, Contract & Payments, Forms, Messages & Files. Then the office-only Tasks and Office notes. The package and price a client chose show the same way for them, the office and the DJ.",
+    bullets: [
+      "\"It's under Contract & Payments\" now means the same place for you, the DJ and the client. Links use the same tab in the address too (?tab=billing)",
+      "Overview: event details, packages and the DJ offer. Music & Planning: Wedding Basics, the music plan, must-play lists and the day's timeline. Contract & Payments: the agreement, the invoice and payments together. Forms: the questionnaire. Messages & Files: email, the timeline of what happened, the invoice link and files",
+      "Each tab has a See it as the client does link that opens the same tab in their portal",
+      "The package a client picks on Plan Your Event now shows on the project (it used to say they hadn't built one), on the DJ's project page, and on the client's own Overview and Contract & Payments, with the lines, total, deposit and status: Saved quote, Agreement next, Deposit next or Booked",
+      "The client's checklist and event summary count that package as chosen",
+      "The package builder's price panel now shows on laptops, not only wide screens",
+      "Old links (bookmarks, emails, Tasks) still open the right tab"
+    ],
+    link: { href: "/admin/events", label: "Open a project" }
+  },
+  {
+    id: "2026-12-25-dj-matching-tabs",
+    date: "2026-12-25",
+    area: "CRM",
+    title: "Your project page has the client's tabs",
+    summary: "A booking's project page is now in tabs with the same names the client sees: Overview, Music & Planning, Contract & Payments, Forms, Messages & Files, plus Tasks. The package and price the client chose are on Overview.",
+    bullets: [
+      "Each tab says where the client sees the same thing in their portal",
+      "Overview shows the client's package, lines and total exactly as they see it"
+    ],
+    link: { href: "/dj-dashboard/bookings", label: "Open your bookings" }
+  },
+  {
     id: "2026-12-18-smooth-motion",
     date: "2026-12-18",
     area: "CRM",

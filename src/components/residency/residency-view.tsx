@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { projectTabLabel } from "@/lib/project-tabs";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, Repeat2 } from "lucide-react";
@@ -17,7 +18,8 @@ import { FinancialsTab } from "./financials-tab";
 import type { ResGig, ResidencyData } from "./types";
 
 export const RESIDENCY_TABS = ["Coverage", "Brief", "Recaps", "Financials"] as const;
-export const CLASSIC_TABS = ["Activity", "Agreement", "Files", "Tasks", "Notes", "Details"] as const;
+/** The regular project tabs, under More (same names as the client portal). */
+export const CLASSIC_TABS = ["overview", "music", "billing", "forms", "files", "tasks", "notes"] as const;
 const LABEL: Record<string, string> = { Brief: "Venue Brief" };
 
 /** Header, next-gig strip and tab row for a recurring Bar / Club project. */
@@ -42,7 +44,7 @@ export function ResidencyTop({ eventId, data, activeTab, projectPhoto, onAddPhot
             <div className="absolute right-0 z-30 mt-1 w-48 rounded-[12px] border border-border bg-card p-1 shadow-[var(--shadow-card)]" onMouseLeave={() => setMore(false)}>
               {CLASSIC_TABS.map((t) => (
                 <Link key={t} href={`/admin/events/${eventId}?tab=${t}`} onClick={() => setMore(false)} className={cn("block rounded-[8px] px-3 py-2 text-sm hover:bg-panel", activeTab === t && "text-gold")}>
-                  {t}
+                  {projectTabLabel(t)}
                 </Link>
               ))}
             </div>

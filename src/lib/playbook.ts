@@ -81,7 +81,7 @@ export const TEMPLATES: Template[] = [
     kind: "judgment",
     title: "Check availability and confirm the client's details",
     nextMove: "Check the date on the calendar, then confirm venue, guest count, what to cover and how to reach them.",
-    link: { label: "Open Event Details", staff: `${ADMIN}?tab=Details` },
+    link: { label: "Open Event Details", staff: `${ADMIN}?tab=overview` },
     tip: "Reuse what the inquiry and Wedding Basics already told you: anything filled in there shows in Event Details and the planning questionnaire, so don't ask the couple twice.",
     readyWhen: ["Date is open on the calendar", "Venue, guest count and coverage (ceremony, cocktail hour, reception) are confirmed", "Phone and email are on file"],
     watch: ["venue", "date", "guests"]
@@ -94,7 +94,7 @@ export const TEMPLATES: Template[] = [
     kind: "judgment",
     title: "Confirm hours, spaces and add-ons",
     nextMove: "Settle the hours, which spaces need sound, and any add-ons. A consultation call is optional.",
-    link: { label: "Open packages", staff: `${ADMIN}?tab=Details#project-packages` },
+    link: { label: "Open packages", staff: `${ADMIN}?tab=overview#project-packages` },
     tip: "The Wedding Basics package picks are a good start: they price in extra speakers for the guest count and ceremony sound for a separate space.",
     readyWhen: ["Hours and end time agreed", "Spaces needing sound are known", "Add-ons decided"],
     watch: ["guests", "coverage"]
@@ -107,7 +107,7 @@ export const TEMPLATES: Template[] = [
     objective: (f) => f.proposalSent,
     title: "Prepare and send the proposal",
     nextMove: "Send the package to the client's portal.",
-    link: { label: "Open packages", staff: `${ADMIN}?tab=Details#project-packages` },
+    link: { label: "Open packages", staff: `${ADMIN}?tab=overview#project-packages` },
     tip: "Completes itself once a package is in the client's portal.",
     readyWhen: ["A package is in the client's portal"]
   },
@@ -120,7 +120,7 @@ export const TEMPLATES: Template[] = [
     objective: (f) => f.contractSigned,
     title: "Sign the contract",
     nextMove: "Review and sign your contract to lock in the date.",
-    link: { label: "Open contract", staff: `${ADMIN}?tab=Agreement#project-contracts`, client: `${PORTAL}?tab=contracts` },
+    link: { label: "Open contract", staff: `${ADMIN}?tab=billing#project-contracts`, client: `${PORTAL}?tab=billing` },
     tip: "Completes itself when the contract is signed.",
     readyWhen: ["Contract signed"]
   },
@@ -132,7 +132,7 @@ export const TEMPLATES: Template[] = [
     objective: (f) => f.retainerPaid,
     title: "Pay the retainer",
     nextMove: "Pay the retainer to confirm the booking.",
-    link: { label: "Open payments", staff: `${ADMIN}?tab=Financials`, client: `${PORTAL}?tab=payments` },
+    link: { label: "Open payments", staff: `${ADMIN}?tab=billing`, client: `${PORTAL}?tab=billing` },
     tip: "Completes itself when a payment is recorded.",
     readyWhen: ["Retainer payment recorded"]
   },
@@ -144,7 +144,7 @@ export const TEMPLATES: Template[] = [
     objective: (f) => f.djAssigned,
     title: "Assign the DJ",
     nextMove: "Assign a DJ so the booking can be handed off.",
-    link: { label: "Open Event Details", staff: `${ADMIN}?tab=Details` },
+    link: { label: "Open Event Details", staff: `${ADMIN}?tab=overview` },
     tip: "Once the contract is signed, the retainer is in and a DJ is assigned, the DJ's planning tasks open and the couple sees their planning checklist.",
     readyWhen: ["A DJ is assigned"]
   },
@@ -157,7 +157,7 @@ export const TEMPLATES: Template[] = [
     needsHandoff: true,
     title: "Review what was booked before contacting the couple",
     nextMove: "Read the booking: package, hours, spaces, venue, guest count and the recommended equipment.",
-    link: { label: "Open the project", staff: `${ADMIN}?tab=Details`, dj: DJP },
+    link: { label: "Open the project", staff: `${ADMIN}?tab=overview`, dj: DJP },
     tip: "Know the booking cold before the first call. If something looks off (hours too short for the timeline, a space with no sound), raise it with booking staff rather than promising the couple a change.",
     readyWhen: ["You know the package, hours and spaces", "You've checked the venue and guest count", "You've looked at the recommended equipment"],
     watch: ["venue", "date", "guests", "coverage"]
@@ -171,7 +171,7 @@ export const TEMPLATES: Template[] = [
     needsHandoff: true,
     title: "Complete the planning questionnaire",
     nextMove: "Tell us about your day: style, timeline, setup and must-knows.",
-    link: { label: "Open questionnaire", client: "/portal/questionnaire/{id}", staff: `${ADMIN}?tab=Details#project-questionnaire` },
+    link: { label: "Open questionnaire", client: "/portal/questionnaire/{id}", staff: `${ADMIN}?tab=forms#project-questionnaire` },
     tip: "Completes itself when the couple submits the questionnaire.",
     readyWhen: ["Questionnaire submitted"]
   },
@@ -184,7 +184,7 @@ export const TEMPLATES: Template[] = [
     blockedBy: ["client_questionnaire"],
     title: "Read the questionnaire and note the couple's priorities",
     nextMove: "Read every answer and write down their top three priorities and anything unusual.",
-    link: { label: "Open answers", staff: `${ADMIN}?tab=Details#project-questionnaire`, dj: DJP },
+    link: { label: "Open answers", staff: `${ADMIN}?tab=forms#project-questionnaire`, dj: `${DJP}?tab=forms` },
     tip: "Couples rarely rank their priorities, so listen for repetition: if the dance floor comes up three times, that's the priority, not the cake cutting.",
     readyWhen: ["Questionnaire read end to end", "Top priorities noted", "Open questions listed for the planning call"]
   },
@@ -196,7 +196,7 @@ export const TEMPLATES: Template[] = [
     needsHandoff: true,
     title: "Planning call: priorities, decision-maker, load-in, timeline, sound, cues, weather",
     nextMove: "Walk the couple through the day and confirm who can approve changes on the day.",
-    link: { label: "Open the project", staff: `${ADMIN}?tab=Details`, dj: DJP },
+    link: { label: "Open the project", staff: `${ADMIN}?tab=overview`, dj: DJP },
     tip: "Ask: “If something changes on the day and we can't reach you, who decides?” Write that name down. Then walk the day in order: load-in, ceremony, cocktail hour, reception, last dance, and where each needs sound.",
     readyWhen: ["Priorities confirmed with the couple", "Day-of decision-maker named", "Load-in, timeline and sound spaces confirmed", "Cues and the weather backup agreed"],
     watch: ["venue", "date", "coverage"]
@@ -209,7 +209,7 @@ export const TEMPLATES: Template[] = [
     objective: (f) => f.equipmentConfirmed,
     title: "Review and confirm the equipment recommendations",
     nextMove: "Check the recommended gear for the guest count and spaces, adjust, and confirm the assignments.",
-    link: { label: "Review equipment", staff: `${ADMIN}?tab=Details`, dj: DJP },
+    link: { label: "Review equipment", staff: `${ADMIN}?tab=overview`, dj: DJP },
     tip: "Recommendations aren't assignments until staff confirm them. Completes itself when the equipment plan is confirmed.",
     readyWhen: ["Equipment plan confirmed in Details → Equipment"]
   },
@@ -223,7 +223,7 @@ export const TEMPLATES: Template[] = [
     needsHandoff: true,
     title: "Complete the music plan",
     nextMove: "Choose your key songs: entrances, first dance and special dances.",
-    link: { label: "Open music", client: `${PORTAL}?tab=music`, staff: `${ADMIN}?tab=Details` },
+    link: { label: "Open music", client: `${PORTAL}?tab=music`, staff: `${ADMIN}?tab=music` },
     tip: "Completes itself once the couple has filled in their music plan (first dance included).",
     readyWhen: ["Music plan filled in, first dance included"]
   },
@@ -236,7 +236,7 @@ export const TEMPLATES: Template[] = [
     blockedBy: ["client_music_plan"],
     title: "Verify the first-dance song",
     nextMove: "Find the exact version they chose, test it, and record the start and fade cues.",
-    link: { label: "Open music plan", staff: `${ADMIN}?tab=Details`, dj: DJP },
+    link: { label: "Open music plan", staff: `${ADMIN}?tab=music`, dj: `${DJP}?tab=music` },
     tip: "Couples often mean a specific version (live, acoustic, radio edit). If the length matters, ask whether they want the full song or a fade around 2:30 and agree the exact fade point.",
     readyWhen: ["The exact track is tested", "Start and fade cues are recorded", "An offline copy is on your playback device"]
   },
@@ -249,7 +249,7 @@ export const TEMPLATES: Template[] = [
     blockedBy: ["client_music_plan"],
     title: "Review all music and pronunciations",
     nextMove: "Check versions, cues, clean edits, must-plays, do-not-plays, requests and name pronunciations.",
-    link: { label: "Open music plan", staff: `${ADMIN}?tab=Details`, dj: DJP },
+    link: { label: "Open music plan", staff: `${ADMIN}?tab=music`, dj: `${DJP}?tab=music` },
     tip: "Say every name out loud from the pronunciation notes. If one's unclear, text the couple now, not on the day.",
     readyWhen: ["Song versions and cues checked", "Clean edits ready where needed", "Must-plays and do-not-plays loaded", "Every name's pronunciation confirmed"]
   },
@@ -261,7 +261,7 @@ export const TEMPLATES: Template[] = [
     needsHandoff: true,
     title: "Prepare the opening set and alternates",
     nextMove: "Build the cocktail-hour and dinner opening set, plus alternates for the key moments.",
-    link: { label: "Open the project", staff: `${ADMIN}?tab=Details`, dj: DJP },
+    link: { label: "Open the project", staff: `${ADMIN}?tab=overview`, dj: DJP },
     tip: "Have an alternate ready for every formal moment, in case the chosen file won't play.",
     readyWhen: ["Opening set built", "Alternate tracks ready for each formal moment"]
   },

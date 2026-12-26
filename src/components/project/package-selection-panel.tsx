@@ -8,15 +8,20 @@ import { StatusChip } from "@/components/ui/status-chip";
 import { PriceBreakdownPanel } from "@/components/packages/price-breakdown-panel";
 import { isStaffRole } from "@/lib/roles";
 import type { EventPackageSelectionRow } from "@/lib/data/package-builder";
+import type { ClientPackageSummary } from "@/lib/client-package";
+import { ClientPackageCard } from "@/components/project/client-package-card";
 
 /**
  * Staff-facing: shows the client's current package selection (if any)
  * and the explicit "Approve & Send for Payment" action — the only thing
  * that ever copies a computed total into events.quoted_amount/deposit_amount,
- * unlocking the existing Payment tab. Never automatic.
+ * unlocking Contract & Payments. Never automatic.
+ * Above it, the package the client chose on Plan Your Event, in the same card
+ * and words the client sees on their event page.
  */
 export function PackageSelectionPanel({ eventId }: { eventId: string }) {
   const [selection, setSelection] = useState<EventPackageSelectionRow | null | undefined>(undefined);
+  const [summary, setSummary] = useState<ClientPackageSummary | null>(null);
   const [canApprove, setCanApprove] = useState(false);
   const [approving, setApproving] = useState(false);
   const [recommending, setRecommending] = useState(false);
@@ -26,7 +31,10 @@ export function PackageSelectionPanel({ eventId }: { eventId: string }) {
   function load() {
     fetch(`/api/admin/events/${eventId}/package-selection`)
       .then((r) => r.json())
-      .then((data) => setSelection(data.selection ?? null))
+      .then((data) => {
+        setSelection(data.selection ?? null);
+        setSummary(data.summary ?? null);
+      })
       .catch(() => setSelection(null));
   }
 
@@ -83,22 +91,29 @@ export function PackageSelectionPanel({ eventId }: { eventId: string }) {
   }
 
   if (selection === undefined) return null;
+  // Chosen on Plan Your Event: show exactly what the client sees. (A builder selection, if any, follows below.)
+  const planCard = summary?.source === "plan" ? <ClientPackageCard summary={summary} audience="staff" eventId={eventId} portalLink={canApprove} /> : null;
   if (selection === null) {
+    if (planCard) return planCard;
     return (
       <GlassCard className="flex flex-col gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[1.5px] text-muted">Package Builder</p>
-        <p className="text-sm text-muted">This client hasn&rsquo;t built a package yet.</p>
-        <Link href={`/portal/events/${eventId}/package`} className="w-fit text-xs font-medium text-gold hover:underline">
-          Open the package builder for this event →
-        </Link>
+        <p className="text-xs font-semibold uppercase tracking-[1.5px] text-muted">Client&rsquo;s package</p>
+        <p className="text-sm text-muted">This client hasn&rsquo;t chosen a package yet. When they do, it shows here and on their event page.</p>
+        {canApprove && (
+          <Link href={`/portal/events/${eventId}/plan`} className="w-fit text-xs font-medium text-gold hover:underline">
+            Open their Plan Your Event page →
+          </Link>
+        )}
       </GlassCard>
     );
   }
 
   return (
+    <>
+    {planCard}
     <GlassCard className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-[1.5px] text-muted">Client&rsquo;s Package Selection</p>
+        <p className="text-xs font-semibold uppercase tracking-[1.5px] text-muted">Package builder selection</p>
         <StatusChip
           tone={selection.status === "confirmed" ? "approved" : selection.status === "requested" ? "pending" : "muted"}
           variant="dot"
@@ -119,7 +134,7 @@ export function PackageSelectionPanel({ eventId }: { eventId: string }) {
       )}
 
       {selection.status === "confirmed" ? (
-        <p className="text-xs text-status-approved">Approved — this total is now on the event and the client can pay through the Payment tab.</p>
+        <p className="text-xs text-status-approved">Approved: this total is now on the event and the client can pay under Contract &amp; Payments.</p>
       ) : canApprove ? (
         <>
           <Button variant="primary" size="sm" onClick={approve} disabled={approving} className="w-fit">
@@ -131,5 +146,6 @@ export function PackageSelectionPanel({ eventId }: { eventId: string }) {
         <p className="text-xs text-muted">Waiting on staff to review and approve this before it becomes payable.</p>
       )}
     </GlassCard>
+    </>
   );
 }

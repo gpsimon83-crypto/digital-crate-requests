@@ -95,7 +95,7 @@ export function SchoolEventCard({ eventId, eventCode }: { eventId: string; event
           </a>
         )}
       </div>
-      {dupOpen && <DuplicateDialog eventId={eventId} d={d} onClose={() => setDupOpen(false)} onDone={(newId) => router.push(`/admin/events/${newId}?tab=Details`)} />}
+      {dupOpen && <DuplicateDialog eventId={eventId} d={d} onClose={() => setDupOpen(false)} onDone={(newId) => router.push(`/admin/events/${newId}?tab=overview`)} />}
     </GlassCard>
   );
 }
