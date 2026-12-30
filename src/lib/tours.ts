@@ -18,6 +18,16 @@ export interface TourStep {
 }
 
 export const TOURS: Record<string, TourStep[]> = {
+  "2026-12-30-monthly-dj-schedule": [
+    { path: "/admin/schedule/monthly", target: '[data-tour="sched-controls"]', title: "Pick a month", body: "Choose the month and, if you like, one venue. Each venue location is its own night, even on the same date." },
+    { path: "/admin/schedule/monthly", target: '[data-tour="sched-generate"]', title: "Generate the draft", body: "Reads the members area's availability and the shared calendar and suggests a DJ and a backup for every open night. It books nothing and tells no one. Regenerate any time: locked nights stay." },
+    { path: "/admin/schedule/monthly", target: '[data-tour="sched-list"], [data-tour="sched-controls"]', title: "Check each night", body: "Each night shows who's suggested and why, their availability (\"Didn't answer\" means they haven't marked the month), and anything blocking it. Swap a DJ and it's checked at once; Lock keeps your pick." },
+    { path: "/admin/schedule/monthly", target: '[data-tour="sched-approve"]', title: "Approve", body: "Rechecks every night first, then confirms the ones that pass in the Availability Hub. Anything that changed since the draft is held back with the reason." },
+    { path: "/admin/schedule/monthly?tab=links", target: '[data-tour="sched-links"], main h1', title: "Link the accounts once", body: "Match each members-area account to its CRM DJ. Same-email pairs are suggested; nothing is linked until you press Link.", waitHint: "Open the Account links tab." },
+    { path: "/admin/schedule/monthly?tab=notes", target: '[data-tour="sched-notes"], main h1', title: "Office notes", body: "Strengths, readiness for growing DJs, venue requirements and preferences, and the kind of night each location runs. Only the office sees these.", waitHint: "Open the Office notes tab." },
+    { path: "/admin/agents", target: '[data-tour="agents-list"], main h1', title: "Agents", body: "Every automated job, whether its last run worked, and where to fix it. A failure also sends you a notification." },
+    { path: "/admin/agents", target: '[data-tour="agents-check"]', title: "Health check", body: "Tests the members-area link and the Google calendar access right now." }
+  ],
   "2026-12-18-smooth-motion": [
     { path: "/admin", target: 'nav.rail-clip', title: "Side menu", body: "Point at it to open it: it glides out, the labels slide in, and each option nudges as you point at it. It scrolls by itself, and a keyboard Tab opens it too." },
     { path: "/admin/events/*", target: '[role="tablist"], [data-tour="project-header"]', title: "Sliding tabs", body: "Pick a tab and the highlight slides over to it. Buttons on the page show a spinner while they save.", waitHint: "Open any project." }

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { ADMIN_NAV_GROUPS, workNavGroups } from "@/lib/admin-nav";
 import { useWorkAccess } from "@/lib/use-work-access";
+import { useIsOwner, withoutOwnerOnly } from "@/lib/use-is-owner";
 import { useWhatsNewCount } from "@/lib/use-whats-new";
 import { SiteThemeList } from "@/components/admin/site-theme";
 import { LayoutDashboard, Briefcase, Users, CalendarDays, Menu, ExternalLink, Inbox, MapPin } from "lucide-react";
@@ -37,7 +38,9 @@ export function AdminMobileTabBar({ primary = PRIMARY_ITEMS, groups = ADMIN_NAV_
   // Work access (lib/work-access) in the admin area: only the Work tabs.
   const workOnly = useWorkAccess() === true && primary === PRIMARY_ITEMS;
   const PRIMARY = workOnly ? WORK_PRIMARY : primary;
+  const isOwner = useIsOwner();
   if (workOnly) groups = workNavGroups() as unknown as NavGroup[];
+  else groups = withoutOwnerOnly(groups as unknown as { items: { ownerOnly?: boolean }[] }[], isOwner) as unknown as NavGroup[];
 
   return (
     <>

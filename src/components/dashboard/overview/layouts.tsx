@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Bell, ChevronDown, LayoutGrid, LogOut, Search } from "lucide-react";
 import { Logo } from "@/components/site/logo";
 import { ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
+import { useIsOwner, withoutOwnerOnly } from "@/lib/use-is-owner";
 import { cn } from "@/lib/utils";
 import { DASH_LAYOUTS, setDashLayout, type DashLayout } from "@/lib/dashboard-layout";
 import { useAdminSignOut, useUnreadNotifications } from "@/components/admin/admin-sidebar-nav";
@@ -173,6 +174,8 @@ export function CommandTopNav({
   search?: boolean;
   notificationsHref?: string;
 } = {}) {
+  const isOwner = useIsOwner();
+  groups = withoutOwnerOnly(groups as (NavGroup & { items: { ownerOnly?: boolean }[] })[], isOwner);
   const pathname = usePathname();
   const unread = useUnreadNotifications();
   const signOut = useAdminSignOut();

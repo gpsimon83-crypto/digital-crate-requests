@@ -19,6 +19,26 @@ export interface UpdateEntry {
 
 export const UPDATES: UpdateEntry[] = [
   {
+    id: "2026-12-30-monthly-dj-schedule",
+    date: "2026-12-30",
+    area: "CRM",
+    title: "Monthly DJ Schedule and the Agents page (owner only)",
+    summary: "Draft a whole month of venue nights in one go from the members area's availability, the shared calendar and your notes, check it, then approve. Nothing is booked and no DJ hears anything until you approve. A new Agents page shows whether each automated job is working.",
+    bullets: [
+      "A DJ counts as available unless they marked the day off (or Limited without covering the night), are posted N/A on the shared calendar, or are already booked on either site. DJs who didn't answer show as \"Didn't answer\"",
+      "Confirmed and tagged nights are left alone; each North 48 location (and every venue branch) is its own night, even on the same date",
+      "Venue requests, your requirements and preferences, DJ strengths and readiness decide who's suggested, with a backup for each night",
+      "Swap a DJ and it's checked at once; lock a night to keep it when you regenerate",
+      "Approve rechecks every night, then confirms it in the Availability Hub the same way as confirming there",
+      "Agents page: each job's last run, what broke and where to fix it. A failure also sends you a notification",
+      "The DJ schedule calendar can be read by a Google service account, so it keeps flowing when the office Google sign-in expires",
+      "Only you (the owner) see these two pages; other admins and managers don't",
+      "Members area: a DJ's private availability notes are now only visible to that DJ"
+    ],
+    link: { href: "/admin/schedule/monthly", label: "Open the Monthly DJ Schedule" },
+    action: "Run supabase/migrations/0087_monthly_dj_schedule.sql in Supabase, upload the updated Availability Hub files to the members area, and link each DJ's members-area account under Account links."
+  },
+  {
     id: "2026-12-18-smooth-motion",
     date: "2026-12-18",
     area: "CRM",

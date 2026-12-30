@@ -12,6 +12,7 @@ import { SiteThemeButton } from "@/components/admin/site-theme";
 import { ViewSwitch } from "@/components/admin/view-switch";
 import { useWorkAccess } from "@/lib/use-work-access";
 import { workNavGroups } from "@/lib/admin-nav";
+import { useIsOwner, withoutOwnerOnly } from "@/lib/use-is-owner";
 
 /** Unread notifications, refreshed on each page change (shared with the dashboard's top menu). */
 export function useUnreadNotifications() {
@@ -42,12 +43,13 @@ export function AdminSidebarNav() {
   const handleLogout = useAdminSignOut();
 
   const workOnly = useWorkAccess() === true;
+  const isOwner = useIsOwner();
   if (workOnly) {
     // Work access: just the Work tabs (and a way back to the DJ dashboard).
     return <Sidebar brandHref="/admin/events" brandTitle="Admin" brandSubtitle="Digital Crate DJs" groups={workNavGroups()} onSignOut={handleLogout} variant="rail" className="admin-rail" footerExtra={(labelClass) => <SiteThemeButton labelClass={labelClass} />} />;
   }
 
-  const groups: SidebarNavGroup[] = ADMIN_NAV_GROUPS.map((group) => ({
+  const groups: SidebarNavGroup[] = withoutOwnerOnly(ADMIN_NAV_GROUPS, isOwner).map((group) => ({
     label: group.label,
     items: group.items.map((item) =>
       item.href === "/admin/notifications"

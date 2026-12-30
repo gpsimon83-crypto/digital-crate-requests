@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { realOnly } from "@/lib/test-projects";
 import { getConnectionWithSecrets, updateAccessToken, updateSyncToken, updateScheduleSyncToken, recordSyncResult } from "@/lib/data/calendar-connection";
 import { upsertBusyBlock, removeBusyBlock, clearAllBusyBlocks } from "@/lib/data/external-busy-blocks";
+import { serviceAccountToken, scheduleCalendarIdFromEnv } from "@/lib/google-service-account";
 import { refreshAccessToken, upsertGoogleEvent, deleteGoogleEvent, listGoogleEvents, listGoogleCalendars, isOwnEvent, getGoogleEvent } from "@/lib/google-calendar";
 
 const DEFAULT_DURATION_MS = 6 * 60 * 60 * 1000;
@@ -260,24 +261,63 @@ async function pushMeetingsToGoogle(accessToken: string, calendarId: string): Pr
  * instead of only the changes since last time: the "Pull the whole calendar
  * again" button in Settings.
  */
-export async function runCalendarSync(opts: { full?: boolean } = {}): Promise<{ connected: boolean; pushed: number; pulled: number }> {
-  const auth = await getValidAccessToken();
-  if (!auth) return { connected: false, pushed: 0, pulled: 0 };
+export async function runCalendarSync(opts: { full?: boolean } = {}): Promise<{ connected: boolean; pushed: number; pulled: number; scheduleVia?: ScheduleVia }> {
+  let auth: Awaited<ReturnType<typeof getValidAccessToken>> = null;
+  let authError: unknown = null;
+  try {
+    auth = await getValidAccessToken();
+  } catch (err) {
+    authError = err;
+  }
+  const conn = await getConnectionWithSecrets().catch(() => null);
+
+  // The DJ schedule is read first, and with the service account when one is
+  // set up, so an expired office sign-in doesn't stop DJs' calendars.
+  const schedule = await pullScheduleBestEffort(auth?.accessToken ?? null, conn, opts.full === true);
+
+  if (!auth) {
+    if (authError) {
+      await recordSyncResult("error", authError instanceof Error ? authError.message : "Unknown error");
+      if (!schedule.via) throw authError;
+    }
+    return { connected: false, pushed: 0, pulled: schedule.pulled, scheduleVia: schedule.via };
+  }
 
   try {
-    const conn = await getConnectionWithSecrets();
     const pushed =
       (await pushEventsToGoogle(auth.accessToken, auth.calendarId)) + (await pushMeetingsToGoogle(auth.accessToken, auth.calendarId));
-    let pulled = await pullExternalEvents(auth.accessToken, auth.calendarId, opts.full ? null : (conn?.syncToken ?? null));
-    if (conn?.scheduleCalendarId) {
-      pulled += await pullScheduleCalendar(auth.accessToken, conn.scheduleCalendarId, opts.full ? null : conn.scheduleSyncToken);
-    }
+    const pulled = (await pullExternalEvents(auth.accessToken, auth.calendarId, opts.full ? null : (conn?.syncToken ?? null))) + schedule.pulled;
     await recordSyncResult("ok");
-    return { connected: true, pushed, pulled };
+    return { connected: true, pushed, pulled, scheduleVia: schedule.via };
   } catch (err) {
     await recordSyncResult("error", err instanceof Error ? err.message : "Unknown error");
     throw err;
   }
+}
+
+export type ScheduleVia = "service_account" | "office_sign_in" | null;
+
+/**
+ * Reads the shared DJ schedule calendar into dj_schedule_entries. Tries the
+ * service account first (never expires), then the office's own Google
+ * sign-in. Returns which one worked, or via: null when neither is set up.
+ */
+async function pullScheduleBestEffort(
+  oauthToken: string | null,
+  conn: Awaited<ReturnType<typeof getConnectionWithSecrets>>,
+  full: boolean
+): Promise<{ pulled: number; via: ScheduleVia }> {
+  const calendarId = conn?.scheduleCalendarId ?? scheduleCalendarIdFromEnv();
+  if (!calendarId) return { pulled: 0, via: null };
+  const syncToken = full ? null : (conn?.scheduleSyncToken ?? null);
+  const saToken = await serviceAccountToken();
+  if (saToken) {
+    return { pulled: await pullScheduleCalendar(saToken, calendarId, syncToken), via: "service_account" };
+  }
+  if (oauthToken) {
+    return { pulled: await pullScheduleCalendar(oauthToken, calendarId, syncToken), via: "office_sign_in" };
+  }
+  return { pulled: 0, via: null };
 }
 
 /**
@@ -290,12 +330,19 @@ export async function runCalendarSync(opts: { full?: boolean } = {}): Promise<{ 
  * the caller only says which event changed.
  */
 export async function syncChangedGig(googleEventId: string | null): Promise<{ connected: boolean; pulled: number; bookingUpdated: boolean }> {
-  const auth = await getValidAccessToken();
-  if (!auth) return { connected: false, pulled: 0, bookingUpdated: false };
-  const conn = await getConnectionWithSecrets();
-  let pulled = 0;
-  if (conn?.scheduleCalendarId) {
-    pulled = await pullScheduleCalendar(auth.accessToken, conn.scheduleCalendarId, conn.scheduleSyncToken);
+  let auth: Awaited<ReturnType<typeof getValidAccessToken>> = null;
+  let authError: unknown = null;
+  try {
+    auth = await getValidAccessToken();
+  } catch (err) {
+    authError = err;
+  }
+  const conn = await getConnectionWithSecrets().catch(() => null);
+  const schedule = await pullScheduleBestEffort(auth?.accessToken ?? null, conn, false);
+  const pulled = schedule.pulled;
+  if (!auth) {
+    if (authError && !schedule.via) throw authError;
+    return { connected: false, pulled, bookingUpdated: false };
   }
 
   let bookingUpdated = false;

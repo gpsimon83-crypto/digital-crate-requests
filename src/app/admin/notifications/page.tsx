@@ -116,8 +116,8 @@ export default function AdminNotificationsPage() {
               </div>
             </div>
           );
-          // Venue portal requests link to that venue's admin page.
-          const href = n.event_id ? `/admin/events/${n.event_id}` : n.entity_type === "venue" && n.entity_id ? `/admin/venues/${n.entity_id}` : null;
+          // Venue portal requests link to that venue's admin page; a failed agent links to the Agents page.
+          const href = n.event_id ? `/admin/events/${n.event_id}` : n.entity_type === "venue" && n.entity_id ? `/admin/venues/${n.entity_id}` : n.entity_type === "agent" ? "/admin/agents" : null;
           return href ? (
             <Link key={n.id} href={href} onClick={() => !n.read_at && markRead(n.id)}>
               {content}

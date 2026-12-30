@@ -30,7 +30,9 @@ import {
   Image,
   Inbox,
   GraduationCap,
-  Compass
+  Compass,
+  Bot,
+  CalendarRange
 } from "lucide-react";
 import { ACADEMY_URL, MEMBERS_AREA } from "@/lib/external-links";
 import type { LucideIcon } from "lucide-react";
@@ -41,6 +43,8 @@ export interface AdminNavItem {
   label: string;
   icon: LucideIcon;
   external?: boolean;
+  /** Only the owner sees it (other admins and managers don't). */
+  ownerOnly?: boolean;
 }
 
 export interface AdminNavGroup {
@@ -77,6 +81,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "Team",
     items: [
       { href: "/admin/djs", label: "DJ Team", icon: Disc3 },
+      { href: "/admin/schedule/monthly", label: "Monthly DJ Schedule", icon: CalendarRange, ownerOnly: true },
       { href: "/admin/walkthroughs", label: "DJ Walkthroughs", icon: Compass },
       { href: "/admin/invite-codes", label: "Invite Codes", icon: KeyRound },
       { href: "/admin/equipment", label: "Equipment", icon: Boxes }
@@ -124,6 +129,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "System",
     items: [
       { href: "/admin/settings", label: "Company Settings", icon: Settings },
+      { href: "/admin/agents", label: "Agents", icon: Bot, ownerOnly: true },
       { href: "/admin/resources", label: "Help & Resources", icon: LifeBuoy }
     ]
   }

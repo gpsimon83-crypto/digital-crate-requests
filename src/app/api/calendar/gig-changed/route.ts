@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isPartnerRequest, readJson } from "@/lib/security/request-context";
 import { syncChangedGig } from "@/lib/calendar-sync";
+import { recordRun } from "@/lib/agents/runs";
 import { errorMessage } from "@/lib/error-message";
 
 /**
@@ -16,8 +17,10 @@ export async function POST(req: Request) {
   const eventId = raw && raw.length <= 1024 && /^[A-Za-z0-9_\-@.]+$/.test(raw) ? raw : null;
   try {
     const result = await syncChangedGig(eventId);
+    await recordRun("hub_link", "ok", `The members area reported a gig change; read ${result.pulled} calendar changes.`);
     return NextResponse.json({ ok: true, ...result });
   } catch (err) {
+    await recordRun("hub_link", "error", "The members area reported a gig change but the CRM couldn't read the calendar.", { error: errorMessage(err) });
     return NextResponse.json({ error: errorMessage(err) }, { status: 503 });
   }
 }
