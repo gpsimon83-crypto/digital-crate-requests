@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 let cached: Promise<boolean> | null = null;
 
 /**
- * True when the signed-in login is the owner (not another admin or manager).
+ * True when the signed-in login may use the owner-only tools (the owner role,
+ * or named in schedule_access), not other admins or managers.
  * Used only to hide owner-only menu items; the server checks again.
  */
 export function useIsOwner(): boolean {
@@ -13,7 +14,7 @@ export function useIsOwner(): boolean {
   useEffect(() => {
     cached ??= fetch("/api/me")
       .then((r) => (r.ok ? r.json() : {}))
-      .then((d: { user?: { role?: string } }) => d.user?.role === "owner")
+      .then((d: { scheduleAccess?: boolean }) => d.scheduleAccess === true)
       .catch(() => false);
     let live = true;
     cached.then((x) => live && setV(x));

@@ -102,3 +102,11 @@ alter table venue_shift_tags enable row level security;
 alter table schedule_items enable row level security;
 alter table schedule_drafts enable row level security;
 alter table agent_runs enable row level security;
+
+-- Who may use the Monthly DJ Schedule and the Agents page besides the owner role (named logins only).
+create table if not exists schedule_access (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  note text,
+  added_at timestamptz not null default now()
+);
+alter table schedule_access enable row level security;

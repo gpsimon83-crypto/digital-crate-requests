@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { djRowForUser, viewAsDjId } from "@/lib/view-as";
 import { hasWorkAccess } from "@/lib/work-access";
+import { hasScheduleAccess } from "@/lib/schedule/guard";
 
 export async function GET() {
   const supabase = await createClient();
@@ -42,5 +43,7 @@ export async function GET() {
 
   // Work access: the admin Work tabs without money (lib/work-access).
   const workAccess = !viewAs && !isStaffRole(accountRole(user)) && hasWorkAccess(user);
-  return NextResponse.json({ user: { id: user.id, email: viewAs ? null : user.email, role }, dj, viewAs, viewMode, canSwitchView, workAccess });
+  // Owner-only tools (Monthly DJ Schedule, Agents): the owner role or schedule_access.
+  const scheduleAccess = !viewAs && (await hasScheduleAccess(user));
+  return NextResponse.json({ user: { id: user.id, email: viewAs ? null : user.email, role }, dj, viewAs, viewMode, canSwitchView, workAccess, scheduleAccess });
 }
