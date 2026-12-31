@@ -90,6 +90,11 @@ export interface DraftInput {
   nightRequests: NightRequest[];
   /** `${venueId}|${locationId}|${djId}` -> how many nights the venue asked for this DJ (recent) */
   requestCounts: Map<string, number>;
+  /**
+   * Who actually played each venue location: `${venueId}|${locationId}|${djId}` ->
+   * nights last month and nights in the months before. Last month counts most.
+   */
+  recentPlays?: Map<string, { last: number; older: number }>;
   /** Locked shifts: shiftKey -> DJ (kept as they are). */
   locks: Map<string, { djId: string | null; backupDjId: string | null }>;
 }
@@ -253,6 +258,15 @@ function score(input: DraftInput, shift: ShiftInput, dj: DjInput, el: Eligibilit
   if (pref) {
     points += 35;
     reasons.push({ code: "preferred", text: `${shift.locationName ?? shift.venueName} prefers ${dj.name}${pref.weekdays ? " on this night" : ""}.` });
+  }
+  const played = input.recentPlays?.get(`${shift.venueId}|${shift.locationId}|${dj.id}`) ?? (shift.locationId ? input.recentPlays?.get(`${shift.venueId}||${dj.id}`) : undefined);
+  if (played && played.last > 0) {
+    points += 30 + Math.min(played.last - 1, 4) * 4;
+    reasons.push({ code: "played_last_month", text: `Played here last month (${played.last} night${played.last === 1 ? "" : "s"}).` });
+  }
+  if (played && played.older > 0) {
+    points += Math.min(played.older, 6) * 2;
+    reasons.push({ code: "played_before", text: `Played here ${played.older} time${played.older === 1 ? "" : "s"} in the months before.` });
   }
   const asked = input.requestCounts.get(`${shift.venueId}|${shift.locationId}|${dj.id}`) ?? 0;
   if (asked >= 2 && !night) {

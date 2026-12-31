@@ -18,7 +18,7 @@ type Item = {
   reasons: Reason[]; blockers: Reason[];
   info: { venueName?: string; locationName?: string | null; state?: string; currentDjName?: string | null; allDay?: boolean; backupAlsoOn?: string[]; eligible?: number };
 };
-type Needs = { unlinkedAccounts: { wp_user_id: number; name: string }[]; unlinkedDjs: { id: string; name: string }[]; looseMatches: { name: string; date: string }[]; feedProblems: { venue: string; error: string }[]; djsWithoutNotes: number };
+type Needs = { autoLinked?: { name: string; djName: string }[]; unlinkedAccounts: { wp_user_id: number; name: string }[]; unlinkedDjs: { id: string; name: string }[]; looseMatches: { name: string; date: string }[]; feedProblems: { venue: string; error: string }[]; djsWithoutNotes: number };
 type Draft = { generated_at: string; counts: Record<string, number>; needs: Needs | null } | null;
 type Dj = { id: string; name: string; linked: boolean };
 type Result = { key: string; ok: boolean; message: string };
@@ -105,7 +105,8 @@ function MonthlySchedule() {
     const r = await fetch("/api/admin/schedule/monthly", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "generate", month }) });
     const j = await r.json();
     if (!r.ok) return setError(j.error || "Couldn't make the draft.");
-    setNotice(`Draft ready: ${j.counts.proposed} suggested, ${j.counts.open} still open, ${j.counts.already} already set. Nothing has been booked and no DJ has been told.`);
+    const linked = (j.needs?.autoLinked ?? []) as { name: string }[];
+    setNotice(`Draft ready: ${j.counts.proposed} suggested, ${j.counts.open} still open, ${j.counts.already} already set.${linked.length ? ` Linked ${linked.length} DJ account${linked.length === 1 ? "" : "s"} by matching name: ${linked.map((l) => l.name).join(", ")}.` : ""} Nothing has been booked and no DJ has been told.`);
     await load();
   }
 

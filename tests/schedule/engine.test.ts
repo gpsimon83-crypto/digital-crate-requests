@@ -178,3 +178,19 @@ describe("drafting rules", () => {
     expect(JSON.stringify(draftMonth(p))).toBe(JSON.stringify(draftMonth(p)));
   });
 });
+
+describe("last month counts most", () => {
+  const d = "2027-02-06";
+  it("the DJ who played the venue last month beats one with more older nights", () => {
+    const s = shift({ key: "s1", date: d, venueId: "v-ck" });
+    const recentPlays = new Map([["v-ck||a", { last: 0, older: 9 }], ["v-ck||b", { last: 1, older: 0 }]]);
+    const it = draftMonth(input({ shifts: [s], djs: [dj("a", 1), dj("b", 2)], recentPlays }))[0];
+    expect(it.djId).toBe("b");
+    expect(it.reasons[0].text).toMatch(/last month/);
+  });
+  it("older history breaks ties between last month's DJs", () => {
+    const s = shift({ key: "s1", date: d, venueId: "v-ck" });
+    const recentPlays = new Map([["v-ck||a", { last: 1, older: 1 }], ["v-ck||b", { last: 1, older: 8 }]]);
+    expect(draftMonth(input({ shifts: [s], djs: [dj("a", 1), dj("b", 2)], recentPlays }))[0].djId).toBe("b");
+  });
+});

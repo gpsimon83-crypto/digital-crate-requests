@@ -31,7 +31,7 @@ export async function recordRun(agent: AgentKey, status: "ok" | "warning" | "err
   }
 }
 
-/** One notification per owner, at most one per agent per 6 hours. */
+/** One notification per owner (and per login on the schedule access list), at most one per agent per 6 hours. */
 async function alertOwners(title: string, body: string) {
   const db = createAdminClient();
   const since = new Date(Date.now() - 6 * 3600000).toISOString();
@@ -44,6 +44,8 @@ async function alertOwners(title: string, body: string) {
     for (const u of users) if ((u.app_metadata as { role?: string } | null)?.role === "owner") owners.push(u.id);
     if (users.length < 200) break;
   }
+  const { data: named } = await db.from("schedule_access").select("user_id");
+  for (const r of (named ?? []) as { user_id: string }[]) if (!owners.includes(r.user_id)) owners.push(r.user_id);
   if (!owners.length) return;
   await db.from("notifications").insert(owners.map((user_id) => ({ user_id, type: "agent_failed", title, body: body.slice(0, 500), entity_type: "agent" })));
 }

@@ -18,7 +18,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchVenueNights, type CalendarNight } from "@/lib/venue/calendar-feed";
 import { locationForMatched, locationForText, locationSearchNames, normalizeLocations, type VenueLocation } from "@/lib/venue/locations";
-import { venueSearchNames, type CalendarDjName } from "@/lib/venue/calendar-options";
+import { venueSearchNames, resolveDjName, fold, type CalendarDjName } from "@/lib/venue/calendar-options";
 import { fetchHubMonth, type HubMonth } from "@/lib/schedule/hub";
 import { addDays, draftMonth, localInstant, type BusyBlock, type DayAvailability, type DraftInput, type DraftItem, type DjInput, type ShiftInput } from "@/lib/schedule/engine";
 
@@ -43,6 +43,8 @@ export interface MonthNeeds {
   feedProblems: { venue: string; status: string }[];
   /** DJs with no placement notes yet (blank on purpose: for the office to fill in). */
   djsWithoutNotes: number;
+  /** Members-area accounts linked automatically this run (same name or email, one match each way). */
+  autoLinked?: { name: string; djName: string }[];
 }
 
 export interface MonthInput {
@@ -57,6 +59,31 @@ const monthRange = (month: string) => {
   const [y, m] = month.split("-").map(Number);
   return { first: `${month}-01`, last: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) };
 };
+
+/** "DJ J.Prime", "J Prime", "jprime" and "Omertà" / "Omerta" all compare equal. */
+export function djKey(name: string | null | undefined): string {
+  return fold(String(name ?? "")).replace(/^\s*dj\s+/i, "").replace(/[^a-z0-9]+/g, "");
+}
+
+function addMonths(month: string, n: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/**
+ * The shared calendar often uses placeholder times (a 1-hour entry at 4 AM or
+ * 8 AM for a night gig). Unless an entry looks like a real evening booking
+ * (2+ hours, starting from noon on), treat it as that date's night: 5 PM to 3 AM.
+ */
+export function nightWindow(date: string, startsAt: string | null, endsAt: string | null, allDay: boolean, tz = SCHEDULE_TZ): { start: string; end: string } {
+  if (!allDay && startsAt && endsAt) {
+    const hours = (Date.parse(endsAt) - Date.parse(startsAt)) / 3600000;
+    const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(new Date(startsAt)));
+    if (hours >= 2 && hour >= 12) return { start: startsAt, end: endsAt };
+  }
+  return { start: localInstant(date, "17:00", tz), end: localInstant(addDays(date, 1), "03:00", tz) };
+}
 
 async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
@@ -94,6 +121,31 @@ export async function loadMonth(db: SupabaseClient, month: string, emailsByAuthI
   type DjRow = { id: string; display_name: string; auth_user_id: string | null; is_test: boolean | null };
   const djRows = ((djRes.data ?? []) as DjRow[]).filter((d) => !d.is_test);
   const links = new Map(((linkRes.data ?? []) as { dj_id: string; wp_user_id: number }[]).map((l) => [l.dj_id, Number(l.wp_user_id)]));
+  // Link members-area accounts to CRM DJs when the name (or email) matches exactly one each way.
+  const autoLinked: { name: string; djName: string }[] = [];
+  {
+    const linkedWpNow = new Set(links.values());
+    const free = djRows.filter((d) => !links.has(d.id));
+    const claimed = new Set<string>();
+    const rows: { dj_id: string; wp_user_id: number; linked_at: string }[] = [];
+    for (const r of hub.roster) {
+      if (linkedWpNow.has(r.wp_user_id)) continue;
+      const byName = free.filter((d) => djKey(d.display_name) && djKey(d.display_name) === djKey(r.name));
+      const byEmail = emailsByAuthId && r.email ? free.filter((d) => d.auth_user_id && emailsByAuthId.get(d.auth_user_id) === r.email) : [];
+      const pick = byName.length === 1 ? byName[0] : byEmail.length === 1 ? byEmail[0] : null;
+      if (!pick || claimed.has(pick.id)) continue;
+      const rivals = hub.roster.filter((x) => x.wp_user_id !== r.wp_user_id && djKey(x.name) === djKey(r.name));
+      if (byName.length === 1 && rivals.length) continue;
+      claimed.add(pick.id);
+      rows.push({ dj_id: pick.id, wp_user_id: r.wp_user_id, linked_at: new Date().toISOString() });
+      links.set(pick.id, r.wp_user_id);
+      autoLinked.push({ name: r.name, djName: pick.display_name });
+    }
+    if (rows.length) {
+      const { error } = await db.from("dj_hub_links").upsert(rows, { onConflict: "dj_id" });
+      if (error) throw error;
+    }
+  }
   const djByWp = new Map([...links].map(([dj, wp]) => [wp, dj]));
   const place = new Map(((placeRes.data ?? []) as { dj_id: string; strengths: string[] | null; readiness: DjInput["readiness"] }[]).map((p) => [p.dj_id, p]));
   const djs: DjInput[] = djRows.map((d) => ({ id: d.id, name: d.display_name, wpUserId: links.get(d.id) ?? null, strengths: place.get(d.id)?.strengths ?? [], readiness: place.get(d.id)?.readiness ?? null }));
@@ -121,7 +173,9 @@ export async function loadMonth(db: SupabaseClient, month: string, emailsByAuthI
   const feeds = await pool(venues, 4, async (v) => {
     const locs = normalizeLocations(v.locations);
     const names = [...new Set([...locationSearchNames(locs), ...venueSearchNames(v.name, v.calendar_names ?? [], djMap)])].slice(0, 20);
-    return { v, locs, feed: names.length ? await fetchVenueNights(names, month, 1) : { nights: [] as CalendarNight[], status: "ok" as const } };
+    const none = { nights: [] as CalendarNight[], status: "ok" as const };
+    const [feed, past] = names.length ? await Promise.all([fetchVenueNights(names, month, 1), fetchVenueNights(names, addMonths(month, -3), 3)]) : [none, none];
+    return { v, locs, feed, past };
   });
   const locName = (locs: VenueLocation[], id: string) => locs.find((l) => l.id === id)?.name ?? null;
   const tagsFor = (venueId: string, locationId: string, date: string) => {
@@ -141,11 +195,43 @@ export async function loadMonth(db: SupabaseClient, month: string, emailsByAuthI
       const key = `hub:${n.id}:${v.id}:${locationId || "-"}`;
       shifts.push({
         key, source: "hub", nightId: n.id, residencyGigId: null, venueId: v.id, venueName: v.name, locationId, locationName: locName(locs, locationId),
-        date: n.date, startsAt: n.starts_at, endsAt: n.ends_at, allDay: n.all_day, state,
+        date: n.date, startsAt: nightWindow(n.date, n.starts_at, n.ends_at, n.all_day).start, endsAt: nightWindow(n.date, n.starts_at, n.ends_at, n.all_day).end, allDay: false, state,
         currentDjId: state === "open" ? null : djForWp(wp), currentDjName: state === "open" ? null : (g?.dj_name ?? n.dj?.name ?? null),
         tags: tagsFor(v.id, locationId, n.date)
       });
       meta.set(key, { key, venueName: v.name, locationName: locName(locs, locationId), feedState: n.state });
+    }
+  }
+
+  // Who played each venue location: last month, and the two months before (from the shared calendar).
+  const lastMonth = addMonths(month, -1);
+  const recentPlays = new Map<string, { last: number; older: number }>();
+  const djByKey = new Map<string, string>();
+  for (const d of djs) if (djKey(d.name)) djByKey.set(djKey(d.name), d.id);
+  const djFromText = (...texts: (string | null | undefined)[]): string | null => {
+    for (const t of texts) { const hit = djByKey.get(djKey(t)); if (hit) return hit; }
+    const mapped = resolveDjName(djMap, ...texts);
+    if (mapped) return djByKey.get(djKey(mapped.display_name)) ?? null;
+    // "Venue/DJ" titles: try each part after a slash.
+    for (const t of texts) for (const part of String(t ?? "").split("/").slice(1)) { const hit = djByKey.get(djKey(part)); if (hit) return hit; }
+    return null;
+  };
+  for (const { v, locs, past } of feeds) {
+    const seen = new Set<string>();
+    for (const n of past.nights) {
+      if (n.state === "open" || seen.has(n.id) || n.date >= first) continue;
+      seen.add(n.id);
+      const dj = djFromText(n.dj?.name, n.dj_text);
+      if (!dj) continue;
+      const k = `${v.id}|${locationForMatched(locs, n.matched) ?? ""}|${dj}`;
+      const cur = recentPlays.get(k) ?? { last: 0, older: 0 };
+      if (n.date.startsWith(lastMonth)) cur.last++; else cur.older++;
+      recentPlays.set(k, cur);
+      if (locs.length) {
+        const vk = `${v.id}||${dj}`;
+        const vc = recentPlays.get(vk) ?? { last: 0, older: 0 };
+        if (vk !== k) { if (n.date.startsWith(lastMonth)) vc.last++; else vc.older++; recentPlays.set(vk, vc); }
+      }
     }
   }
 
@@ -187,9 +273,8 @@ export async function loadMonth(db: SupabaseClient, month: string, emailsByAuthI
     const dj = djForWp(g.dj_wp_user_id);
     if (!dj || g.state === "open") continue;
     const s = shifts.find((x) => x.nightId === g.id);
-    const w = g.starts_at && !g.all_day
-      ? { start: g.starts_at, end: g.ends_at ?? new Date(Date.parse(g.starts_at) + 5 * 3600000).toISOString() }
-      : { start: localInstant(g.date, "17:00", SCHEDULE_TZ), end: localInstant(addDays(g.date, 1), "03:00", SCHEDULE_TZ) };
+    const nw = nightWindow(g.date, g.starts_at, g.ends_at, g.all_day);
+    const w = { start: nw.start, end: nw.end };
     busy.push({ djId: dj, startsAt: w.start, endsAt: w.end, label: s ? `${s.locationName ?? s.venueName} on ${g.date}` : `another booked gig on ${g.date}`, shiftKey: s?.key });
   }
   const { data: evs, error: eErr } = await db
@@ -236,9 +321,12 @@ export async function loadMonth(db: SupabaseClient, month: string, emailsByAuthI
   const input: DraftInput = {
     month, timeZone: SCHEDULE_TZ, bufferMinutes: DEFAULT_BUFFER_MINUTES, shifts: shifts.sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key)), djs, availability, calendarOff, busy,
     demand: ((demandRes.data ?? []) as { venue_id: string; location_id: string | null; dj_id: string; kind: "required" | "preferred"; weekdays: number[] | null }[]).map((d) => ({ venueId: d.venue_id, locationId: d.location_id ?? "", djId: d.dj_id, kind: d.kind, weekdays: d.weekdays })),
-    nightRequests, requestCounts, locks
+    nightRequests, requestCounts, recentPlays, locks
   };
-  return { input, meta, hub, djNames, needs: { unlinkedAccounts, unlinkedDjs, looseMatches, feedProblems, djsWithoutNotes: djs.filter((d) => !place.has(d.id)).length } };
+  if (!djs.some((d) => d.wpUserId != null)) {
+    throw new Error("No DJs are linked to their members-area accounts yet, so nobody can be scheduled. Open Account links and link them (same-name accounts are linked automatically).");
+  }
+  return { input, meta, hub, djNames, needs: { unlinkedAccounts, unlinkedDjs, looseMatches, feedProblems, djsWithoutNotes: djs.filter((d) => !place.has(d.id)).length, autoLinked } };
 }
 
 /** Make (or remake) the month's draft. Locked and approved rows stay exactly as they are. */
