@@ -5,6 +5,9 @@ import { loadMonth } from "@/lib/schedule/data";
 import { checkManualPick } from "@/lib/schedule/engine";
 import { errorMessage } from "@/lib/error-message";
 
+// Reading the members area can take a while (two months of the shared calendar).
+export const maxDuration = 60;
+
 /**
  * Staff changes to one night: lock, unlock, swap the DJ (checked at once
  * against availability, N/A posts and every other booking), or clear it.

@@ -6,6 +6,9 @@ import { recordRun } from "@/lib/agents/runs";
 import { authEmails, validMonth } from "@/lib/schedule/guard";
 import { errorMessage } from "@/lib/error-message";
 
+// Reading the members area can take a while (two months of the shared calendar).
+export const maxDuration = 60;
+
 /** The members-area "Generate Draft" button (site admins only, checked there). Makes a draft; confirms nothing. */
 export async function POST(req: Request) {
   if (!isPartnerRequest(req.headers)) return NextResponse.json({ error: "Not allowed" }, { status: 401 });

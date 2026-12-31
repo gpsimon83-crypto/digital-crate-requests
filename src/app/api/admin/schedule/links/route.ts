@@ -4,6 +4,9 @@ import { requireScheduleOwner, authEmails } from "@/lib/schedule/guard";
 import { fetchHubMonth } from "@/lib/schedule/hub";
 import { errorMessage } from "@/lib/error-message";
 
+// Reading the members area can take a while (two months of the shared calendar).
+export const maxDuration = 60;
+
 /** Members-area accounts and CRM DJs, with suggested pairs (same email). Staff confirm each link. */
 export async function GET() {
   const who = await requireScheduleOwner();

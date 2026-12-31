@@ -6,6 +6,9 @@ import { approveMonth } from "@/lib/schedule/approve";
 import { recordRun } from "@/lib/agents/runs";
 import { errorMessage } from "@/lib/error-message";
 
+// Reading the members area can take a while (two months of the shared calendar).
+export const maxDuration = 60;
+
 /** The month's current draft (no members-area call: instant). */
 export async function GET(req: NextRequest) {
   const who = await requireScheduleOwner();

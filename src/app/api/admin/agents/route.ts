@@ -7,6 +7,9 @@ import { getConnection } from "@/lib/data/calendar-connection";
 import { serviceAccountConfigured, serviceAccountEmail, scheduleCalendarIdFromEnv, serviceAccountToken } from "@/lib/google-service-account";
 import { errorMessage } from "@/lib/error-message";
 
+// Reading the members area can take a while (two months of the shared calendar).
+export const maxDuration = 60;
+
 type Run = { id: string; agent: AgentKey; status: "ok" | "warning" | "error"; started_at: string; finished_at: string | null; summary: string | null; error: string | null };
 
 /** Admin → Agents: each automated job's last run, history, and a live health check. Owner only. */

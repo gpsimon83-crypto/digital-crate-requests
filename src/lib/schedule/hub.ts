@@ -30,12 +30,15 @@ function headers() {
   return { "x-dcdj-partner-key": secret, accept: "application/json", "content-type": "application/json", "user-agent": "CratesDJs-CRM/1.0 (+https://www.cratesdjs.com)" };
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function call<T>(path: string, init: RequestInit = {}, timeoutMs = 20000): Promise<T> {
   let res: Response;
+  const started = Date.now();
   try {
-    res = await fetch(`${SITE}${path}`, { ...init, headers: headers(), cache: "no-store", signal: AbortSignal.timeout(20000) });
-  } catch {
-    throw new HubError("The members area didn't answer.", 0);
+    res = await fetch(`${SITE}${path}`, { ...init, headers: headers(), cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+  } catch (err) {
+    const secs = Math.round((Date.now() - started) / 1000);
+    const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    throw new HubError(timedOut ? `The members area didn't answer within ${secs} seconds.` : `Couldn't reach the members area (${err instanceof Error ? err.message : "network error"}).`, 0);
   }
   const body = (await res.json().catch(() => null)) as (T & { message?: string; code?: string }) | null;
   if (!res.ok) {
@@ -48,7 +51,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 /** One month from the Hub: roster (stable account ids), availability (no notes), N/A posts, and every gig's state. */
 export async function fetchHubMonth(month: string): Promise<HubMonth> {
-  const m = await call<HubMonth>(`/wp-json/dcdj/v1/schedule-month?month=${encodeURIComponent(month)}`);
+  // Reading a month means two months of the shared calendar on the members area's side: allow it time.
+  const m = await call<HubMonth>(`/wp-json/dcdj/v1/schedule-month?month=${encodeURIComponent(month)}`, {}, 50000);
   return {
     month: m.month,
     timezone: m.timezone || "America/Chicago",
